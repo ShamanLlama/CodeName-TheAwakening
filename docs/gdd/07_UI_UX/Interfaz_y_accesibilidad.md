@@ -181,7 +181,7 @@ Interfaz de `alignment-7` (U1), alimentada por `GameEngine` (`MadnessDread`, `Ma
 
 ## Menos datos a la vista (0.9.4 — 2026-12-07)
 
-Respuesta a un tester externo (Discord, 2026-12-05): «un quilombo de data y variables», mucho texto que podría resumirse, y el aviso de que ya no podía ganar llegó después de su primer sitio, sin que viera venir el plazo. No cambia reglas ni la identidad 1908–1926: mismo papel, mismas fuentes, menos cosas a la vez.
+Respuesta a una persona externa que probó el juego (Discord, 2026-12-05): «un quilombo de data y variables», mucho texto que podría resumirse, y el aviso de que ya no podía ganar llegó después de su primer sitio, sin que viera venir el plazo. No cambia reglas ni la identidad 1908–1926: mismo papel, mismas fuentes, menos cosas a la vez.
 
 - **Un solo reloj.** La barra superior ya no cuenta los meses hasta la alineación mientras faltan sitios: dice **«FUND N MORE SITES · M MONTHS LEFT»**, con el mismo corte que usa el margen del rito (`Notes.FundByMonth`). Pasa a ámbar con 24 meses o menos y a rojo con 12; con los tres sitios financiados vuelve a contar hasta la alineación. La fecha queda solo en el título de la barra y en la crónica; plazos, metas y franja del rito hablan en meses.
 - **Franja del rito.** Una tira de tiempo de enero de 1908 al cierre de la alineación (meses pasados en tinta, meses para financiar en verdigris, preparación en ámbar, alineación en violeta) y una línea corta: «Sites 1/3 · fund the rest within 92 months» o «Rite can begin in 22 months · 5 months to spare». En compacto queda solo la línea.

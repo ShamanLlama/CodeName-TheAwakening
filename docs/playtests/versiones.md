@@ -16,8 +16,8 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.9.4 | 2026-12-07 | sin commit todavía | `alignment-7` | `awakening-6` | Pendiente | En desarrollo |
-| 0.9.3 | 2026-11-27 | `8db7d66` | `alignment-7` | `awakening-6` | «0.9.3 demo público · avisos sin parpadeo», abierta hasta 2026-12-12 (UTC) | En itch.io (demo público) |
+| 0.9.4 | 2026-12-07 | `e6673a5` | `alignment-7` | `awakening-6` | «0.9.4 demo público · menos datos a la vista», abierta hasta 2026-12-21 (UTC) | En itch.io (demo público) |
+| 0.9.3 | 2026-11-27 | `8db7d66` | `alignment-7` | `awakening-6` | «0.9.3 demo público · avisos sin parpadeo», cerrada el 2026-12-07 (UTC) con 18 partidas | Reemplazada por 0.9.4 |
 | 0.9.2 | 2026-11-27 | `6a6c718`, `20496c8`; exportada desde `2908275` | `alignment-7` | `awakening-6` | «0.9.2 demo público · texto legible», cerrada el 2026-11-28 (UTC) con 1 partida | Reemplazada por 0.9.3 |
 | 0.9.1 | 2026-11-25 | `54760ea` | `alignment-7` | `awakening-6` | «0.9.1 demo público · South America», cerrada el 2026-11-28 (UTC) con 2 partidas | Reemplazada por 0.9.2 |
 | 0.9.0 | 2026-11-23 | `c66ca8e`; exportada desde `73c0599` | `alignment-7` | `awakening-6` | «0.9.0 playtest por invitación · Madness como recurso», abierta del 2026-11-23 al 2026-12-07 (UTC) | Reemplazada por 0.9.1; demo público desde 2026-11-24 |
@@ -39,8 +39,8 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 ### 0.9.4 — Menos datos a la vista
 
-- **Commit:** pendiente; los cambios están en el árbol de trabajo de `main`.
-- **Motivo:** un tester externo (Borza, Discord, 2026-12-05) escribió que el concepto le encantó, pero que la pantalla era «un quilombo de data y variables», que había muchísimo texto que podía resumirse y que revisáramos cómo enseña Plague Inc. Hizo un sitio y después el juego le avisó que ya no podía ganar. Conteo sobre la captura `mid --select africa` de 0.9.3: unos 70 números en pantalla, y el plazo de los sitios repetido en cinco lugares con formatos distintos («104 months to the alignment», «Three sites before January 1923», «fund by September 1923», «5 MO», «seal in 8 mo»). La meta y la franja daban dos fechas distintas para el mismo plazo.
+- **Commit:** `e6673a5` en `main`, exportada desde el mismo commit.
+- **Motivo:** una persona externa que probó el juego (Discord, 2026-12-05) escribió que el concepto le encantó, pero que la pantalla era «un quilombo de data y variables», que había muchísimo texto que podía resumirse y que revisáramos cómo enseña Plague Inc. Hizo un sitio y después el juego le avisó que ya no podía ganar. Conteo sobre la captura `mid --select africa` de 0.9.3: unos 70 números en pantalla, y el plazo de los sitios repetido en cinco lugares con formatos distintos («104 months to the alignment», «Three sites before January 1923», «fund by September 1923», «5 MO», «seal in 8 mo»). La meta y la franja daban dos fechas distintas para el mismo plazo.
 - **Cambios (solo interfaz y texto; reglas, adaptador, contrato y textos del núcleo sin cambios):**
   - **Un solo reloj.** La barra superior muestra «FUND N MORE SITES · M MONTHS LEFT» mientras faltan sitios, con el corte de `Forecast.Margin` (último inicio del rito menos los meses de sitio). Pasa a ámbar con ≤24 meses y a rojo con ≤12. Con tres sitios financiados vuelve a «N MONTHS TO THE ALIGNMENT». Metas, franja y fichas de sitio sin financiar cuentan en meses.
   - **Franja del rito.** Tira de tiempo 1908 → cierre de la alineación (pasado, meses para financiar, preparación, alineación) y una línea corta en meses. En compacto, solo la línea.
@@ -58,8 +58,10 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
   - `unity/layout-check.sh`: 60/60 combinaciones aprobadas. La primera corrida falló 4: con amenazas en todas las regiones, la tarjeta breve medía lo mismo que la plegada (la recuperación esperaba tres alturas distintas) y, a 844×390 táctil al 200 %, la franja del rito tapaba los recortes. Se corrigió quitando el titular de la tarjeta breve y de compacto, y la tira de tiempo en compacto.
   - Capturas a 1600×900 de `early`, `mid --select africa`, `late --select europe`, guía y talentos revisadas a ojo. Conteo en `mid --select africa`: de unos 70 a unos 40 números visibles.
   - Sin partida humana con esta build.
-- **Medición pendiente:** en la próxima ronda, preguntar antes del final cuántos meses quedan para financiar el próximo sitio y comparar con la barra; registrar en qué mes se financia cada sitio frente a 0.9.3 (en 0.8.0 el primer sitio estuvo listo en los meses 157 y 149); y pedir a Borza que la juegue otra vez y diga si sigue viendo «un quilombo».
-- **Publicación:** pendiente. Al publicar, la build en GTC lleva este resumen en «cambios de esta build».
+- **Medición pendiente:** en la próxima ronda, preguntar antes del final cuántos meses quedan para financiar el próximo sitio y comparar con la barra; registrar en qué mes se financia cada sitio frente a 0.9.3 (en 0.8.0 el primer sitio estuvo listo en los meses 157 y 149); y pedir a esa misma persona que la juegue otra vez y diga si sigue viendo «un quilombo».
+- **Publicación (2026-12-07):** export WebGL de Unity 6000.3.25f1 desde una copia limpia de `e6673a5`, con la configuración de la ronda nueva. Upload `21188821`, `the-awakening-0.9.4-pilot.zip` (8.982.723 bytes), seleccionado como único archivo jugable en el navegador; la 0.9.3 (`20885765`) queda oculta como respaldo. La descripción de itch.io pasa a v0.9.4 con la nota «New in 0.9.4». El texto del juego sigue solo en inglés.
+- **GTC:** build «The Awakening 0.9.4 · alignment-7 · Unity» y ronda «0.9.4 demo público · menos datos a la vista», con cierre el 2026-12-21. Se abrió en pausa y se habilitó tras el smoke alojado; al habilitarla se cerró la ronda 0.9.3 con 18 partidas. Mismas reglas y contrato que 0.9.3, así que los datos son comparables salvo por la interfaz.
+- **Comprobaciones:** smoke local del ZIP (IDs de la ronda en los datos, almacenamiento escribible, ningún envío antes del consentimiento) y smoke alojado desde el iframe del CDN de itch.io (los seis archivos coinciden con el export, cero envíos antes del consentimiento, sin errores de consola). La página pública muestra v0.9.4. No se probó en un teléfono físico.
 
 ### 0.9.3 — Recortes de amenazas sin parpadeo
 
