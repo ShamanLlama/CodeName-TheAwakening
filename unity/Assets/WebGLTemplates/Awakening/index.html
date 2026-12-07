@@ -181,9 +181,10 @@ h1 em {
 	// A slow first visit gets a word of explanation instead of a bar that seems stuck.
 	const hintTimer = setTimeout(() => statusHint.classList.add('shown'), 8000);
 
-	// Arrow keys and Space belong to the game, not to the page that embeds it.
+	// Keep navigation in the game. Unity cancels printable keypress events itself;
+	// cancelling Space's keydown here would prevent its text event from being generated.
 	window.addEventListener('keydown', (e) => {
-		if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key)) e.preventDefault();
+		if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key)) e.preventDefault();
 	}, { passive: false });
 
 	function fail(message) {

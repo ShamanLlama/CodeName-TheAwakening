@@ -83,6 +83,40 @@ namespace Awakening.UI
         static bool Close(Color a, Color b) => Mathf.Abs(a.r - b.r) < .02f && Mathf.Abs(a.g - b.g) < .02f && Mathf.Abs(a.b - b.b) < .02f && Mathf.Abs(a.a - b.a) < .02f;
         static void Press(VisualElement root, string text) => ((Action)Find(root, text).userData)();
 
+        static IEnumerator TypeIntoField(TextField field)
+        {
+            field.value = "";
+            field.Focus();
+            yield return Layout();
+            const string text = "My first tdhcrn12 WASD wasd!?";
+            string expected = "";
+            foreach (char character in text)
+            {
+                // WebGL sends physical keys separately from printable characters. Dispatch
+                // through the panel so the focused TextElement receives its normal editing events.
+                KeyCode key = (KeyCode)char.ToLowerInvariant(character);
+                using (var down = KeyDownEvent.GetPooled(new Event { type = EventType.KeyDown, keyCode = key }))
+                    field.panel.visualTree.SendEvent(down);
+                using (var typed = KeyDownEvent.GetPooled(new Event { type = EventType.KeyDown, character = character }))
+                    field.panel.visualTree.SendEvent(typed);
+                // Legacy Input Manager also maps WASD to navigation, after the key events.
+                Vector2 move = char.ToLowerInvariant(character) switch
+                {
+                    'w' => Vector2.up, 'a' => Vector2.left, 's' => Vector2.down, 'd' => Vector2.right,
+                    _ => Vector2.zero,
+                };
+                if (move != Vector2.zero)
+                    using (var navigation = NavigationMoveEvent.GetPooled(move))
+                        field.panel.visualTree.SendEvent(navigation);
+                yield return Layout();
+                expected += character;
+                Check(field.value == expected, $"text input retains every character: expected [{expected}], got [{field.value}]");
+                var focused = field.panel.focusController.focusedElement as VisualElement;
+                Check(focused == field || (focused != null && field.Contains(focused)), "legacy navigation keeps text input focused after " + character);
+            }
+            Debug.Log("UI_CHECK: text input [" + field.value + "]");
+        }
+
         public static IEnumerator Run(GameController game)
         {
             game.Blocked = true;
@@ -99,6 +133,9 @@ namespace Awakening.UI
             Press(start, "Hard");
             Check(ruleLabel.text.Contains(GameData.Difficulties["hard"].Rule), "start screen shows Hard difficulty rules");
             var seed = start.Q<TextField>();
+            yield return TypeIntoField(seed);
+            Find(start, "Begin").Focus();
+            yield return Layout();
             seed.value = " keyboard seed ";
             start.HandleKey(KeyCode.Return);
             Check(game.State.Difficulty == "hard" && game.State.Seed == "keyboard seed", "difficulty and seed reach Begin");
@@ -707,6 +744,7 @@ namespace Awakening.UI
                 Check(Find(screen.Dialogs, "Try this world again") != null && Find(screen.Dialogs, "New World") != null, outcome + " offers retry and new world");
                 var comment = screen.Dialogs.Q<TextField>();
                 Check(comment != null && comment.maxLength == 1000, outcome + " offers optional comment");
+                yield return TypeIntoField(comment);
                 int pending = game.Lab.PendingEvents();
                 comment.value = "A comment from the UI integration check.";
                 Press(screen.Dialogs, "Queue Comment");

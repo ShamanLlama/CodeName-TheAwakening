@@ -16,6 +16,7 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
+| 0.9.5 | 2026-12-07 | Pendiente | `alignment-7` | `awakening-6` | Pendiente | Corrección local; publicación pendiente |
 | 0.9.4 | 2026-12-07 | `e6673a5` | `alignment-7` | `awakening-6` | «0.9.4 demo público · menos datos a la vista», abierta hasta 2026-12-21 (UTC) | En itch.io (demo público) |
 | 0.9.3 | 2026-11-27 | `8db7d66` | `alignment-7` | `awakening-6` | «0.9.3 demo público · avisos sin parpadeo», cerrada el 2026-12-07 (UTC) con 18 partidas | Reemplazada por 0.9.4 |
 | 0.9.2 | 2026-11-27 | `6a6c718`, `20496c8`; exportada desde `2908275` | `alignment-7` | `awakening-6` | «0.9.2 demo público · texto legible», cerrada el 2026-11-28 (UTC) con 1 partida | Reemplazada por 0.9.3 |
@@ -36,6 +37,24 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 | 0.3.1 | 2026-11-02 | `2256c6c` | `alignment-2` | `awakening-1` | «0.3.1 playtest por invitación · decisiones económicas», cerrada el 2026-11-03 con 2 partidas | Reemplazada por 0.3.2 |
 | 0.3.0 | 2026-11-02 | `85f5905`; exportada desde `dbfb07f` | `alignment-2` | `awakening-1` | «0.3.0 playtest por invitación · decisiones económicas», cerrada el mismo día sin partidas | Reemplazada por 0.3.1 |
 | 0.2.0 | 2026-10-30 / 2026-10-31 | `ae38ec0`; adaptador E4–E6 en `6aa2419` | `alignment-1` | `awakening-1` | QA técnica E7 y «E7 piloto interno de gameplay» (abierta hasta 2026-11-09) | Reemplazada en itch.io por 0.3.0 el 2026-11-02 |
+
+### 0.9.5 — Escritura completa en los campos de texto
+
+- **Commit:** pendiente.
+- **Motivo:** dos comentarios de jugadores llegaron como «Myfirs» y «My1s». La reproducción en WebGL confirmó dos causas: la plantilla cancelaba `keydown` de Space e impedía generar el carácter; además, la navegación WASD del Input Manager movía el foco fuera del campo al escribir «s», por lo que las letras siguientes llegaban a un botón.
+- **Cambios (solo interfaz; reglas `alignment-7`, adaptador `awakening-6` y contrato sin cambios):**
+  - La plantilla deja que Unity procese el espacio y cancele su `keypress`, conservando el carácter de texto.
+  - La navegación de las hojas indica al controlador de foco que ignore los movimientos automáticos de UI Toolkit, además de detener su propagación. El juego conserva su navegación y sus atajos.
+  - `UiChecks` escribe mediante eventos de teclado enviados al panel y reproduce la navegación WASD en la semilla y en los comentarios de victoria y derrota; comprueba el texto y el foco tras cada carácter.
+- **Verificación:**
+  - La build local anterior reprodujo exactamente «Mys» al pulsar M, y, Space, s, t, x: Space no generó `keypress` y «s» movió el foco a Begin antes de «t». Quitando solo la cancelación del espacio apareció «My ».
+  - La regresión nueva falla con el código anterior: `UI_CHECK_FAILED: legacy navigation keeps text input focused after s`. Con la corrección, `unity/shots.sh … "start --check-ui 1"` imprime `UI_CHECKS_PASSED`, sin excepciones. La semilla y los comentarios de victoria y derrota retienen «My first tdhcrn12 WASD wasd!?» y el foco tras cada carácter.
+  - `dotnet test core-tests/Tests`: 310/310 pruebas aprobadas.
+  - `SKIP_BUILD=1 LAYOUT_JOBS=4 unity/layout-check.sh`: `LAYOUT_MATRIX: 60/60 passed; 0 failed`, reutilizando la build de desarrollo comprobada.
+  - Export WebGL local de Unity 6000.3.25f1, v0.9.5, servido en loopback y probado en Chromium: pulsaciones reales conservan «My stx», «t d h c r n 1 2 wasd WASD» y los 95 caracteres ASCII imprimibles, verificados seleccionando y copiando el campo. Space cambia la velocidad de 1 a 0 fuera del campo; T abre Talents; Escape lo cierra; Tab pasa del campo a Begin y selecciona una región durante la partida.
+  - La configuración extraída del export tiene `enabled: false`, endpoint e IDs vacíos. No se aceptó consentimiento en el navegador ni hubo solicitudes de playtest o errores de consola. Los comentarios se probaron en el harness local en memoria; no se verificaron en navegador, itch.io, teléfono físico ni con IME. Sin partida humana con esta build.
+- **Medición pendiente:** confirmar en una próxima partida humana que las frases de los comentarios conservan espacios y letras y que se puede seguir escribiendo sin volver a hacer clic en el campo.
+- **Publicación:** pendiente. No se publicó en itch.io ni se modificó GTC.
 
 ### 0.9.4 — Menos datos a la vista
 
@@ -80,6 +99,14 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 - **Publicación (2026-11-27, 2026-11-28 UTC):** export WebGL de Unity 6000.3.25f1 desde una copia limpia de `8db7d66`, con la configuración de la ronda nueva. Upload `20885765`, `the-awakening-0.9.3-pilot.zip` (8.976.595 bytes), seleccionado como único archivo jugable en el navegador; la 0.9.2 (`20885069`) queda oculta como respaldo. La descripción de itch.io pasa a v0.9.3 con la nota «New in 0.9.3».
 - **GTC:** build «The Awakening 0.9.3 · alignment-7 · Unity» y ronda «0.9.3 demo público · avisos sin parpadeo», con cierre el 2026-12-12. Se abrió en pausa y se habilitó tras el smoke alojado; al habilitarla se cerró la ronda 0.9.2 con 1 partida. Mismas reglas y contrato que 0.9.2, así que los datos son comparables salvo por la interfaz.
 - **Comprobaciones:** smoke local del ZIP (IDs de la ronda en los datos, almacenamiento escribible, ningún envío antes del consentimiento) y smoke alojado desde el iframe del CDN de itch.io (los seis archivos coinciden con el export, cero envíos antes del consentimiento, sin errores de consola). La página pública muestra v0.9.3. No se probó en un teléfono físico.
+- **Resultado de la ronda (leído el 2026-12-07, base para comparar con 0.9.4):** 18 partidas; no se sabe cuántas personas distintas hay detrás, y puede haber partidas del equipo.
+  - 7 de 18 se fueron antes de jugar (mes ≤5, ninguna acción); 5 de esas 7 habían pasado la guía. 1 más dejó correr el reloj hasta el mes 120 sin hacer ninguna acción.
+  - 10 de 18 llegaron al mes 160 o más. Victorias: 0 (tampoco hubo ninguna en las 7 partidas de 0.9.0–0.9.2). Finales: 5 rendidas, 2 por awareness, 2 por plazo y 1 sin terminar.
+  - De esas 10, 4 no financiaron ningún sitio. Las otras 6 lo prepararon por primera vez en los meses 57, 85, 91, 146, 153 y 170. Solo 1 financió los tres (fácil, el tercero cerca del mes 156); llegó al rito y perdió por awareness en el mes 202.
+  - Amenazas ignoradas hasta vencer: 100 de 266 en esas 10 partidas, 63 de ellas en una sola; sin esa partida, 37 de 193.
+  - Tiempo real de juego de las 10: entre 7 y 65 minutos, con mediana cercana a 14.
+  - La partida del 2026-12-05 (Middle East, normal, primer sitio en el mes 153, rendida en el 200) coincide con lo que contó la persona de Discord; es una inferencia, porque los datos no identifican a nadie.
+  - Comentarios: 2, «Myfirs» y «My1s». En la build alojada de 0.9.4, el campo de semilla perdió los espacios en las dos pruebas y una «t». Los comentarios de fin de partida tenían el mismo defecto; causa y arreglo en 0.9.5.
 
 ### 0.9.2 — Contraste y tamaño del texto
 

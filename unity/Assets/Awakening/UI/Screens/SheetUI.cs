@@ -130,7 +130,12 @@ namespace Awakening.UI
         public static void LegacyNavigation(VisualElement root)
         {
             root.RegisterCallback<NavigationSubmitEvent>(e => { e.StopImmediatePropagation(); }, TrickleDown.TrickleDown);
-            root.RegisterCallback<NavigationMoveEvent>(e => { e.StopImmediatePropagation(); }, TrickleDown.TrickleDown);
+            root.RegisterCallback<NavigationMoveEvent>(e =>
+            {
+                // Stopping propagation alone still lets the panel's focus ring handle WASD/Tab.
+                root.focusController.IgnoreEvent(e);
+                e.StopImmediatePropagation();
+            }, TrickleDown.TrickleDown);
             root.RegisterCallback<NavigationCancelEvent>(e => { e.StopImmediatePropagation(); }, TrickleDown.TrickleDown);
             root.RegisterCallback<KeyDownEvent>(e =>
             {
