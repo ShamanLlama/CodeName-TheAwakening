@@ -305,6 +305,13 @@ Label {
     color: rgb(25, 18, 10);
 }
 
+/* A tab holding the action the current first-run goal asks for. */
+.aw-tab.aw-goal {
+    border-bottom-width: 3px;
+    border-bottom-color: rgb(36, 66, 30);
+    color: rgb(36, 66, 30);
+}
+
 /* Unity dims disabled controls to half opacity. The game's unavailable rows, stamps and buttons
    carry their own legible inks (5.3:1 or better), so they stay fully opaque. */
 .aw-row:disabled, .aw-stamp:disabled, .aw-button:disabled, .aw-primary:disabled, .aw-tab:disabled, .aw-link:disabled, .aw-icon:disabled {

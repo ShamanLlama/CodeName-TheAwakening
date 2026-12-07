@@ -117,10 +117,10 @@ namespace Awakening.UI
             Check(!promptTexts.Any(t => t.Contains("small regions are easier to hold")), "placing subtitle no longer pushes starting in a small region");
             screen.Select("africa");
             yield return Layout();
-            Check(screen.Panel.Q<Label>("mysticism-note-profile")?.text == Derived.MysticismNote("africa"), "placing profile shows MysticismNote for Africa");
+            Check(screen.Panel.Q<Label>("mysticism-note-profile")?.text == Notes.MysticismShort("africa") && screen.Panel.Q<Label>("mysticism-note-profile").tooltip == Derived.MysticismNote("africa"), "placing profile shows the short Mysticism line for Africa, full note on hover");
             screen.Select("europe");
             yield return Layout();
-            Check(screen.Panel.Q<Label>("mysticism-note-profile")?.text == Derived.MysticismNote("europe"), "placing profile shows MysticismNote for Europe");
+            Check(screen.Panel.Q<Label>("mysticism-note-profile")?.text == Notes.MysticismShort("europe"), "placing profile shows the short Mysticism line for Europe");
             screen.Deselect();
             yield return Layout();
 
@@ -149,12 +149,18 @@ namespace Awakening.UI
             screen.Select("africa");
             yield return Layout();
             Check(!Kit.IsVisible(screen.Panel.Q("tab-guide")), "tab explanation does not reappear once seen");
+            screen.Select("europe");
+            yield return Layout();
+            Check(screen.Panel.Q<Button>("expand").ClassListContains("aw-goal"), "the active goal marks Establish a cell in a neighbouring file");
+            Check(!Kit.IsVisible(screen.Panel.Q<Button>("recruit")) && Kit.IsVisible(screen.Panel.Q("no-cell-note")), "a file without a cell shows Establish a cell and one note, not a column of NO CELL HERE");
+            int fundLeft = Notes.FundByMonth(game.State, Forecast.Margin(game.State)) - game.State.ElapsedMonths;
+            Check(screen.LayoutCountdown == $"FUND 3 MORE SITES · {fundLeft} MONTHS LEFT", "top bar counts down the months left to fund the sites: " + screen.LayoutCountdown);
             screen.Deselect();
             yield return Layout();
 
             var goalsBox = screen.Q("first-run-goals");
             Check(goalsBox != null && Kit.IsVisible(goalsBox), "first-run goals appear during preparation");
-            Check(goalsBox.Query<Label>().ToList().Any(l => l.text.Contains("Three cells before " + Format.Date(Format.MonthOf(1911)))), "first goal uses calendar date for 1911");
+            Check(goalsBox.Query<Label>().ToList().Any(l => l.text.Contains("Open three cells")) && goalsBox.Query<Label>().ToList().Any(l => l.text.Contains(Format.Months(Format.MonthOf(1911) - game.State.ElapsedMonths) + " left")), "first goal counts months to 1911");
             // Verify chained progression and calendar overdue checks on isolated states.
             var gState = game.State.Clone();
             Check(Notes.ActiveGoal(gState).Id == "three_cells" && !Notes.ActiveGoal(gState).Overdue, "goal 1 active before 1911");
@@ -165,14 +171,15 @@ namespace Awakening.UI
             Check(Notes.ActiveGoal(gState).Id == "first_sacrifice", "goal 2 active after three cells");
             gState.Telemetry.Sacrificed = Balance.SacrificeFollowers;
             var g3 = Notes.ActiveGoal(gState);
-            Check(g3.Id == "first_site" && g3.Title.Contains(Format.Date(Format.MonthOf(1917))) && g3.Detail.ToLowerInvariant().Contains("small regions hold rites cheaply"), "goal 3 shows 1917 target and small-region hint");
+            Check(g3.Id == "first_site" && g3.DeadlineMonth == Format.MonthOf(1917) && g3.Action == "prepare" && g3.Detail.ToLowerInvariant().Contains("small regions hold rites cheaply"), "goal 3 targets 1917, points at Prepare and keeps the small-region hint");
             gState.ElapsedMonths = Format.MonthOf(1917);
             Check(Notes.ActiveGoal(gState).Overdue, "goal 3 overdue in January 1917");
             gState.Regions["oceania"].Site.Invested = true;
             var g4 = Notes.ActiveGoal(gState);
-            Check(g4.Id == "three_sites" && g4.Title.Contains(Format.Date(Format.MonthOf(1923))), "goal 4 shows 1923 target");
-            gState.ElapsedMonths = Format.MonthOf(1923);
-            Check(Notes.ActiveGoal(gState).Overdue, "goal 4 overdue in January 1923");
+            int fundBy = Notes.FundByMonth(gState, Forecast.Margin(gState));
+            Check(g4.Id == "three_sites" && g4.DeadlineMonth == fundBy, "goal 4 shares the timetable's site cutoff");
+            gState.ElapsedMonths = fundBy;
+            Check(Notes.ActiveGoal(gState).Overdue, "goal 4 overdue at the site cutoff");
             gState.Regions["africa"].Site.Invested = true;
             gState.Regions["europe"].Site.Invested = true;
             Check(Notes.ActiveGoal(gState) == null, "goals clear once three sites are funded");
@@ -235,7 +242,8 @@ namespace Awakening.UI
             yield return Layout();
             Check(screen.Dialogs.Q<Label>("talent-seals-summary").text.Contains("0/5 SEALS OPEN") && screen.Dialogs.Q<Label>("talent-seals-summary").text.Contains("0 UNBROKEN"), "tree header reports 0 open seals");
             Check(screen.Dialogs.Q<Label>("talent-next-seal").text.Contains(Format.Date(24).ToUpperInvariant()), "tree header reports next seal calendar date");
-            Check(screen.Dialogs.Q<Label>("talent-reason-swelling_flock").text == "The next seal opens in 12 months.", "root node explains waiting for seal");
+            Check(screen.Dialogs.Q<Label>("talent-reason-swelling_flock") == null && screen.Dialogs.Q<Label>("talent-state-swelling_flock").text == "SEALED", "sealed root says SEALED once, without repeating the header's date");
+            Check(screen.Dialogs.Q<Label>("talent-effect-swelling_flock").text == Notes.TalentEffect("swelling_flock") && screen.Dialogs.Q("talent-node-swelling_flock").tooltip == GameData.Talents["swelling_flock"].Description, "talent card shows one plain line, full rule on hover");
             Check(screen.Dialogs.Q<Label>("talent-reason-open_worship").text == "Requires Swelling flock.", "tier 2 node explains root requirement");
             Check(screen.Dialogs.Q<Button>("take-swelling_flock") == null, "locked root has no Take button");
             screen.Dialogs.Close();
@@ -248,7 +256,7 @@ namespace Awakening.UI
             yield return Layout();
             yield return Layout();
             Check(screen.Q<Label>("talents-note").text == "1 SEAL UNBROKEN", "ledger shows unbroken seal notice");
-            Check(screen.Query<Label>().ToList().Any(l => l.text.Contains("cannot be completed")), "first-time talents note explains tree cannot be completed in one run");
+            Check(screen.Query<Label>().ToList().Any(l => l.text.Contains("seals open in this run")), "first-time talents note says how many seals open in this run");
             Check(game.HintSeen("talents"), "talents note marks talents hint seen");
             screen.HandleKey(KeyCode.N, false);
             yield return Layout();
@@ -478,7 +486,7 @@ namespace Awakening.UI
             Check(haltedBox != null && Kit.IsVisible(haltedBox), "rite band displays RITE HALTED box when Forecast.Rite is not advancing");
             string haltedText = screen.Q<Label>("rite-halted-reasons")?.text ?? "";
             Check(haltedText.Contains("RITE HALTED") && haltedText.Contains("South America: scattered") && haltedText.Contains("West Asia: unsupported") && haltedText.Contains("Oceania: dormant"), "rite halted box names all blocking regions and reasons: " + haltedText);
-            Check(screen.Query<Label>().ToList().Any(l => l.text.Contains("RITE HALTED  3 / 12")), "ledger sites caption shows RITE HALTED Progress/Required");
+            Check(screen.Query<Label>().ToList().Any(l => l.text == "RITE HALTED") && screen.Q<Label>("sites-value")?.text == "3/12", "ledger sites caption shows RITE HALTED and Progress/Required large");
             Debug.Log("UI_CHECK: rite halted, scatter/sacrifice halt warnings, and Dreams of R'lyeh");
 
             // Mysticism in active file, Bury the record, and Restore the site (highlight only when recoverable).
@@ -495,10 +503,14 @@ namespace Awakening.UI
             screen = (GameScreen)game.CurrentScreen;
             screen.Select("africa");
             yield return Layout();
-            Check(screen.Panel.Q<Label>("mysticism-note")?.text == Derived.MysticismNote("africa"), "active file displays Derived.MysticismNote for Africa");
+            Check(!Kit.IsVisible(screen.Panel.Q("mysticism-panel")), "Mysticism stays out of the CULT tab");
+            screen.Panel.LayoutSetGroup("RITES");
+            yield return Layout();
+            Check(screen.Panel.Q<Label>("mysticism-note")?.text == Notes.MysticismShort("africa") && screen.Panel.Q<Label>("mysticism-note").tooltip == Derived.MysticismNote("africa"), "RITES tab shows the short Mysticism line for Africa, full note on hover");
             screen.Select("europe");
             yield return Layout();
-            Check(screen.Panel.Q<Label>("mysticism-note")?.text == Derived.MysticismNote("europe"), "active file displays Derived.MysticismNote for Europe");
+            Check(screen.Panel.Q<Label>("mysticism-note")?.text == Notes.MysticismShort("europe"), "RITES tab shows the short Mysticism line for Europe");
+            screen.Panel.LayoutSetGroup("CULT");
             screen.Select("africa");
             yield return Layout();
             var buryRow = screen.Panel.Q<Button>("bury");
@@ -565,6 +577,22 @@ namespace Awakening.UI
             var fileThreatTexts = screen.Panel.Query<Label>().ToList().Select(l => l.text).ToList();
             Check(fileThreatTexts.Any(t => t.Contains("counter rests 9 more months")) && fileThreatTexts.Any(t => t.Contains("need 40 Dread")), "case file threat card shows Threats.Options reasons");
             screen.Deselect();
+            // A distant threat arrives folded to its headline; clicking it unfolds the answers.
+            var foldState = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "fold-ui"), "africa").State;
+            foldState.ElapsedMonths = 80;
+            foldState.Influence = 200;
+            Derived.Recruit(foldState.Regions["africa"], 300);
+            foldState.Regions["africa"].Threat = new Threat { Kind = "raid", Severity = 1, DueMonth = 88 };
+            game.State = foldState;
+            game.ShowGame();
+            yield return Layout();
+            screen = (GameScreen)game.CurrentScreen;
+            var folded = screen.Q("threat-card-africa");
+            Check(folded?.Q("threat-fold-africa") != null && !folded.Query<Button>().ToList().Any(b => b.text.StartsWith("OBSTRUCT")), "a threat due in 8 months shows only its headline");
+            Check(folded.Q<Label>("threat-headline-africa").text.StartsWith("If ignored: kills"), "folded clipping names the worst it does");
+            screen.LayoutToggleThreat("africa");
+            yield return Layout();
+            Check(screen.Q("threat-card-africa").Query<Button>().ToList().Any(b => b.text.StartsWith("OBSTRUCT")), "clicking the clipping unfolds its answers");
             Debug.Log("UI_CHECK: cornered threat and options");
 
             // Madness UI (ledger Dread/mo, region panel MadnessText + quickened site + action previews), threat grace, and Easy 20-month sites.
@@ -582,7 +610,7 @@ namespace Awakening.UI
             game.ShowGame();
             yield return Layout();
             screen = (GameScreen)game.CurrentScreen;
-            Check(screen.Q<Label>("dread-madness-rate")?.text == "+4/mo from Madness", "ledger shows total Madness Dread per month: " + screen.Q<Label>("dread-madness-rate")?.text);
+            Check(screen.Q<Label>("dread-madness-rate")?.text == "+4 / MONTH", "ledger shows total Madness Dread per month: " + screen.Q<Label>("dread-madness-rate")?.text);
             screen.Select("africa");
             yield return Layout();
             Check(screen.Panel.Q<Label>("stat-madness-value")?.text == "60%", "region panel shows Madness percentage");
@@ -593,10 +621,10 @@ namespace Awakening.UI
             Check(screen.Panel.Q<Label>("site-madness-quickened") != null, "preparing site with Madness displays quickened note");
             screen.Panel.LayoutSetGroup("RITES");
             yield return Layout();
-            Check(screen.Panel.Q<Button>("manifest")?.Query<Label>().ToList().Any(l => l.text == "+20 MADNESS") == true, "manifest row shows +20 MADNESS");
-            Check(screen.Panel.Q<Button>("sacrifice")?.Query<Label>().ToList().Any(l => l.text == "+10 MADNESS") == true, "sacrifice row shows +10 MADNESS");
+            Check(screen.Panel.Q<Button>("manifest")?.Query<Label>().ToList().Any(l => l.text == "+20 MADNESS") == false, "manifest row keeps one price; Madness waits in its explanation");
             screen.Panel.LayoutExplain("manifest");
             yield return Layout();
+            Check(screen.Panel.Query<Label>().ToList().Any(l => l.text == "+20 MADNESS"), "manifest explanation shows +20 MADNESS");
             Check(screen.Panel.Query<Label>().ToList().Any(l => l.text.Contains("Madness here +20")), "manifest detail mentions Madness gain");
             screen.Panel.LayoutExplain("sacrifice");
             yield return Layout();
@@ -709,7 +737,7 @@ namespace Awakening.UI
             yield return Layout();
             concealRow = screen.Panel.Q<Button>("conceal");
             string expectedStamp = $"GLOBAL EFFECT IN {Balance.ConcealWorldMonths} MO";
-            Check(concealRow.Query<Label>().ToList().Any(l => l.text == expectedStamp), "conceal row shows global cooldown stamp");
+            Check(!concealRow.Query<Label>().ToList().Any(l => l.text == expectedStamp), "conceal row leaves the global cooldown stamp to its explanation");
             screen.Panel.LayoutExplain("conceal");
             yield return Layout();
             var panelTexts = screen.Panel.Query<Label>().ToList().Select(l => l.text).ToList();
@@ -738,9 +766,10 @@ namespace Awakening.UI
             var riteBanner = screen.Q("rite-banner");
             Check(riteBanner != null && Kit.IsVisible(riteBanner), "rite margin strip appears when sites are funded");
             string marginLine = screen.Q<Label>("rite-margin-line").text;
-            Check(marginLine.Contains(Format.Date(207)) && marginLine.Contains(Format.Date(212)) && marginLine.Contains("margin 5 months"), "rite margin line uses calendar dates and margin: " + marginLine);
+            Check(marginLine.Contains("Rite can begin in 22 months") && marginLine.Contains("5 months to spare"), "rite margin line counts months from now: " + marginLine);
             Check(screen.Q<Label>("rite-margin-dread").text == "DREAD 85/100", "rite margin strip displays Dread out of 100");
             Check(!Kit.IsVisible(screen.Q("concede-button")), "concede button stays hidden while the rite fits");
+            Check(screen.LayoutCountdown == $"{Balance.PreparationMonths - 185} MONTHS TO THE ALIGNMENT", "with three sites funded the top bar counts down to the alignment: " + screen.LayoutCountdown);
             var siteChips = Enumerable.Range(0, 3).Select(i => screen.Q<Button>("rite-site-" + i)).ToList();
             Check(siteChips.All(c => c != null), "rite margin strip renders three site chips");
             Check(siteChips.Any(c => c.text.Contains("scattered")), "site chip flags scattered flock");

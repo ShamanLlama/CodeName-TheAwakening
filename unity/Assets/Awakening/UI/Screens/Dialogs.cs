@@ -172,19 +172,19 @@ namespace Awakening.UI
             _width = 620;
             Title("How the Awakening Works");
             int siteMonths = _game.State != null ? GameEngine.SiteMonths(_game.State) : Balance.SiteMonths;
+            // Four lines a player can hold in mind; the rest is taught by notes and goals as it comes up.
             var steps = new[]
             {
-                ("Grow", "Cells recruit and earn Influence. Spread to neighbouring regions."),
-                ("Sacrifice", "Followers become Dread for the rites. Sacrifices and manifestations leave Madness: monthly Dread and faster sites, but occultists notice."),
-                ("Build three sites", $"Each takes {Format.Months(siteMonths)} and needs a quarter of its region as followers."),
-                ("Stay hidden", "Answer each threat: obstruct it, scatter the cell or silence the witnesses. Conceal evidence or bury the record. At 100% world awareness the run is lost."),
-                ("Awaken", "From September 1924, spend 100 Dread and hold three sites for 12 months."),
+                ("Grow", "Open cells in neighbouring regions. Followers earn Influence."),
+                ("Fund three ritual sites", $"Sacrifice followers for Dread, then prepare sites. Each takes {Format.Months(siteMonths)}: the top bar counts down the months left to fund them."),
+                ("Stay hidden", "Answer the threats on the left. At 100% world awareness the run is lost."),
+                ("Awaken", $"From {Format.Date(Balance.PreparationMonths)}, spend {Balance.FinalDread} Dread and hold three sites for {Balance.FinalMonths} months."),
             };
             for (int i = 0; i < steps.Length; i++)
             {
                 var row = Kit.HBox(16);
                 row.style.alignItems = Align.Stretch;
-                var number = SheetUI.Label(new[] { "I", "II", "III", "IV", "V" }[i], 28, Palette.Cult, Fonts.Display);
+                var number = SheetUI.Label(new[] { "I", "II", "III", "IV" }[i], 28, Palette.Cult, Fonts.Display);
                 number.style.width = 44;
                 number.style.flexShrink = 0;
                 number.style.height = StyleKeyword.Auto;
@@ -197,8 +197,19 @@ namespace Awakening.UI
                 row.Add(text);
                 _content.Add(row);
             }
-            _content.Add(SheetUI.Body("Time runs by itself; pause whenever you like, every action works while paused. Notes appear the first time something new happens.", 15, Palette.Text, Fonts.Italic));
-            if (!Kit.Touch) _content.Add(Keys());
+            _content.Add(SheetUI.Body("Time runs by itself. Pause whenever you like; every action works while paused.", 16, Palette.Text));
+            if (!Kit.Touch)
+            {
+                VisualElement keys = Keys();
+                Kit.SetVisible(keys, false);
+                Action toggleKeys = () => Kit.SetVisible(keys, !Kit.IsVisible(keys));
+                Button keysLink = Kit.Link("KEYBOARD SHORTCUTS", toggleKeys);
+                keysLink.name = "guide-keys-toggle";
+                keysLink.userData = toggleKeys;
+                keysLink.style.alignSelf = Align.FlexStart;
+                _content.Add(keysLink);
+                _content.Add(keys);
+            }
             Buttons(Primary("Understood", () => { _game.CompleteTutorial(); Close(); }));
         }
 
@@ -397,10 +408,10 @@ namespace Awakening.UI
             sealsBar.Add(topLine);
 
             string subLine = taken < total
-                ? $"Next talent costs {cost} Influence (you have {Format.Count(s.Influence)}). Only {total} seals open on {diff.Name} — the tree cannot be completed in one run, and no choice is undone."
-                : $"All {total} seals of this run are spent. Chosen talents are permanent.";
+                ? $"Next talent: {cost} Influence (you have {Format.Count(s.Influence)}). {total} seals per run; choices are permanent."
+                : $"All {total} seals of this run are spent.";
             bool shortOnInf = taken < total && unused > 0 && s.Influence < cost;
-            sealsBar.Add(SheetUI.Body(subLine, Kit.Compact ? 13 : 14, shortOnInf ? Palette.Warn : Palette.Muted, Fonts.Italic));
+            sealsBar.Add(SheetUI.Body(subLine, Kit.Compact ? 13 : 15, shortOnInf ? Palette.Warn : Palette.Text, Fonts.Body));
             _content.Add(sealsBar);
 
             if (Kit.Compact)
@@ -606,9 +617,12 @@ namespace Awakening.UI
                 excluded || spent ? Fonts.Italic : Fonts.DisplaySc);
             card.Add(title);
 
-            var desc = Kit.Body(t.Description, 14, excluded || spent ? Palette.Muted : Palette.Text);
+            // One plain line; the full rule, numbers included, is the card's tooltip.
+            var desc = Kit.Body(Notes.TalentEffect(t.Id), 15, excluded || spent ? Palette.Muted : Palette.Text);
+            desc.name = "talent-effect-" + t.Id;
             desc.style.flexGrow = 1;
             card.Add(desc);
+            card.tooltip = t.Description;
 
             if (capstone)
             {
@@ -722,9 +736,10 @@ namespace Awakening.UI
                     }
                 }
             }
-            else if (!taken)
+            else if (!taken && !sealLocked)
             {
-                var why = Kit.Body(reason, Kit.Compact ? 12 : 14, excluded ? Palette.Danger : shortInf ? Palette.Warn : Palette.Muted, excluded ? Fonts.BodyBold : Fonts.Italic);
+                // A sealed card says SEALED in its corner; the next seal's date is in the header.
+                var why = Kit.Body(reason, Kit.Compact ? 12 : 14, excluded ? Palette.Danger : shortInf ? Palette.Warn : Palette.Muted, excluded ? Fonts.BodyBold : Fonts.Body);
                 why.name = "talent-reason-" + t.Id;
                 card.Add(why);
             }

@@ -147,4 +147,53 @@ namespace Awakening.UI
             }
         }
     }
+
+    /// <summary>
+    /// The ritual timetable as one ruled strip from January 1908 to the close of the alignment: ink for
+    /// the months gone, verdigris for the months left to fund the missing sites, amber while sites
+    /// prepare, violet for the alignment itself. A brass stroke marks today.
+    /// </summary>
+    public sealed class RiteTimeline : VisualElement
+    {
+        public int Now, FundBy = -1;
+        public bool Late;
+
+        public RiteTimeline()
+        {
+            pickingMode = PickingMode.Position;
+            style.height = 12;
+            style.flexShrink = 0;
+            style.marginTop = 2;
+            style.marginBottom = 2;
+            generateVisualContent += Draw;
+        }
+
+        void Draw(MeshGenerationContext context)
+        {
+            Painter2D p = context.painter2D;
+            Rect r = contentRect;
+            if (r.width <= 0) return;
+            float total = Balance.Deadline;
+            float X(int month) => r.x + r.width * Mathf.Clamp01(month / total);
+            var track = new Rect(r.x, r.y + 2, r.width, r.height - 4);
+            Draw2D.Rect(p, track, Palette.Alpha(Palette.Text, 0.10f));
+            void Span(int from, int to, Color color)
+            {
+                if (to <= from) return;
+                Draw2D.Rect(p, new Rect(X(from), track.y, X(to) - X(from), track.height), color);
+            }
+            Span(0, Now, Palette.Alpha(Palette.Text, 0.38f));
+            int prepFrom = Now;
+            if (FundBy >= Now)
+            {
+                Span(Now, FundBy, Late ? Palette.Danger : Palette.Cult);
+                prepFrom = FundBy;
+            }
+            Span(Mathf.Max(prepFrom, Now), Balance.PreparationMonths, Palette.Alpha(Palette.Warn, 0.55f));
+            Span(Mathf.Max(Balance.PreparationMonths, Now), Balance.Deadline, Palette.Alpha(Palette.Omen, 0.75f));
+            if (FundBy >= 0 && FundBy < Now)
+                Draw2D.Line(p, new Vector2(X(FundBy), r.y), new Vector2(X(FundBy), r.yMax), Palette.Danger, 2f);
+            Draw2D.Line(p, new Vector2(X(Now), r.y), new Vector2(X(Now), r.yMax), Palette.Text, 2.5f);
+        }
+    }
 }

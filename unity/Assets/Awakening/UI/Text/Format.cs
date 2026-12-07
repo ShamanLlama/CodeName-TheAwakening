@@ -20,11 +20,17 @@ namespace Awakening.UI
             return (whole < 0 ? "-" : "") + digits + grouped;
         }
 
-        /// <summary>Monthly rates read to one decimal: +4.1. Two decimals suggested a precision nobody plans with.</summary>
+        /// <summary>
+        /// Monthly rates: whole numbers from 10 up (+14), one decimal below (+3.5, +0.6), where the
+        /// decimal still changes a plan.
+        /// </summary>
         public static string Rate(double value)
         {
             double rounded = Math.Round(value / 0.1, MidpointRounding.AwayFromZero) * 0.1;
-            return (rounded >= 0 ? "+" : "−") + Math.Abs(rounded).ToString("0.0", CultureInfo.InvariantCulture);
+            string sign = rounded >= 0 ? "+" : "−";
+            if (Math.Abs(rounded) >= 10)
+                return sign + Math.Round(Math.Abs(rounded), MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
+            return sign + Math.Abs(rounded).ToString("0.0", CultureInfo.InvariantCulture);
         }
 
         public static string Months(int value) => value + " month" + (value == 1 ? "" : "s");

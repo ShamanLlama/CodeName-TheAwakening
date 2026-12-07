@@ -43,6 +43,7 @@ namespace Awakening.UI
         readonly Stack _actions;
         readonly Stack _detail;
         readonly Stack _mysticism;
+        readonly Label _noCell;
         readonly Dictionary<string, (Button button, Label title, Label cost, Label aware, Label note)> _rows = new Dictionary<string, (Button, Label, Label, Label, Label)>();
         string _detailId = "";
         string _detailShown = "";
@@ -115,11 +116,11 @@ namespace Awakening.UI
             _stats.style.flexWrap = Wrap.Wrap;
 
             _people = Kit.VBox(6);
-            _people.Add(Kit.Caption("People"));
+            _people.Add(Kit.Caption("People · followers in green"));
             _population = new PopulationBar();
             _people.Add(_population);
             _legend = new Flow(6, 4);
-            _people.Add(_legend);
+            _people.pickingMode = PickingMode.Position;
 
             _cards = Kit.VBox(10);
             _profile = Kit.VBox(10);
@@ -163,6 +164,9 @@ namespace Awakening.UI
             _body.Add(_tabs);
             _body.Add(_tabGuide);
             _body.Add(_actions);
+            _noCell = Kit.Body("", 15, Palette.Muted);
+            _noCell.name = "no-cell-note";
+            _body.Add(_noCell);
             _body.Add(_detail);
             _body.Add(_mysticism);
             if (Kit.Compact)
@@ -365,6 +369,7 @@ namespace Awakening.UI
             Kit.SetVisible(_stats, !placing);
             Kit.SetVisible(_tabs, !placing);
             Kit.SetVisible(_actions, !placing);
+            if (placing) Kit.SetVisible(_noCell, false);
             Kit.SetVisible(_detail, !placing);
             Kit.SetVisible(_mysticism, !placing);
             if (placing)
@@ -374,6 +379,7 @@ namespace Awakening.UI
                 return;
             }
             FillMysticism();
+            string goalAction = !over && !_game.Settings.HideGoals ? Notes.ActiveGoal(s)?.Action ?? "" : "";
             if (!over && !_tabGuideOpen && !_game.HintSeen(Notes.TabsHintId))
             {
                 _tabGuideOpen = true;
@@ -382,6 +388,10 @@ namespace Awakening.UI
                 _markingTabs = false;
             }
             Kit.SetVisible(_tabGuide, !over && _tabGuideOpen);
+            Kit.SetVisible(_noCell, r.Population.Followers <= 0);
+            _noCell.text = Group == "CULT"
+                ? "No cell here. Other actions open once a cell is established."
+                : "No cell here. Establish one from the Cult tab first.";
             foreach (var pair in _rows)
             {
                 string id = pair.Key;
@@ -391,8 +401,10 @@ namespace Awakening.UI
                 row.button.SetEnabled(preview.Ok || Kit.Touch);
                 // Rows that can never apply here are left out: worship already in its state, a cell
                 // that already exists, or an answer to a threat when there is none.
+                // Without a cell only Establish a cell applies; the note below says so once.
                 bool hidden = id == "reveal" && r.Public || id == "hide" && !r.Public || id == "expand" && r.Population.Followers > 0
-                    || Notes.Responses.Contains(id) && r.Threat == null;
+                    || Notes.Responses.Contains(id) && r.Threat == null
+                    || id != "expand" && r.Population.Followers <= 0;
                 Kit.SetVisible(row.button, !hidden);
                 int restoreMonths = id == "restore" ? GameEngine.RestoreMonths(s, Region) : 0;
                 bool restoreHighlight = id == "restore" && r.Site.Invested && r.Site.Recoverable > 0 && restoreMonths > 0;
@@ -429,61 +441,70 @@ namespace Awakening.UI
                 }
                 var blocked = Notes.Blocker(s, id, Region, preview);
                 row.button.tooltip = blocked.longText;
-                // Available: ink and price. Unavailable: muted italic, and the reason in place of the price.
+                // Every name in the same roman; an unavailable row fades and says only what is missing.
+                // Its other effects (Madness, the conceal rest) wait in the explanation below.
+                bool marked = !haltsRite && !dreamAdvances && !restoreHighlight && goalAction == id;
+                if (marked)
+                {
+                    row.button.style.borderLeftWidth = 3;
+                    row.button.style.borderLeftColor = Palette.Cult;
+                    row.button.style.backgroundColor = (StyleColor)Palette.CultWash;
+                }
+                row.button.EnableInClassList("aw-goal", marked);
                 row.title.text = GameData.Actions[id].Name;
-                Fonts.Apply(row.title, preview.Ok ? Fonts.Body : Fonts.Italic);
-                row.title.style.color = haltsRite ? Palette.Danger : dreamAdvances ? Palette.Omen : restoreHighlight ? Palette.Cult : preview.Ok ? Palette.Text : Palette.Muted;
-                row.cost.text = preview.Ok ? CostText(preview) : blocked.shortText;
-                string concealStamp = id == "conceal" ? Notes.ConcealGlobalStamp(s) : "";
+                Fonts.Apply(row.title, Fonts.Body);
+                row.title.style.color = haltsRite ? Palette.Danger : dreamAdvances ? Palette.Omen : restoreHighlight || marked ? Palette.Cult : preview.Ok ? Palette.Text : Palette.Muted;
+                row.cost.text = preview.Ok ? CostText(preview) : Shortfall(s, preview, blocked.shortText);
                 bool showAware = preview.Ok && preview.Awareness > 0;
                 bool showBuryGain = id == "bury" && preview.Ok;
                 string subText = showAware ? AwarenessText(preview)
-                    : concealStamp != "" ? concealStamp
                     : showBuryGain ? $"−{GameEngine.BuryAwareness(s)} AWARENESS"
                     : restoreHighlight ? $"+{restoreMonths} MO LOST"
                     : "";
                 row.aware.text = subText;
-                row.aware.style.color = showAware ? Palette.Danger : (showBuryGain || restoreHighlight) ? Palette.Cult : Palette.Warn;
-                row.aware.style.fontSize = !showAware && concealStamp != "" ? (Kit.Compact ? 13 : 12) : (Kit.Compact ? 14 : 12);
+                row.aware.style.color = showAware ? Palette.Danger : Palette.Cult;
+                row.aware.style.fontSize = Kit.Compact ? 14 : 13;
                 Kit.SetVisible(row.aware, subText != "");
-                string madNote = preview.Ok && id == "manifest" ? $"+{Js.Num(Balance.ManifestMadness)} MADNESS"
-                    : preview.Ok && id == "sacrifice" ? $"+{Js.Num(GameEngine.SacrificeMadness(s))} MADNESS"
-                    : "";
                 string noteText = haltsRite ? "HALTS FINAL RITE"
                     : dreamAdvances ? $"+{dreamMonths} RITE {(dreamMonths == 1 ? "MONTH" : "MONTHS")}"
                     : dreamsActive && preview.Ok ? "NO RITE ADVANCE"
-                    : madNote;
+                    : "";
                 row.note.text = noteText;
-                row.note.style.color = haltsRite ? Palette.Danger : (dreamAdvances || madNote != "") ? Palette.Omen : Palette.Warn;
-                row.note.style.fontSize = Kit.Compact ? 13 : 12;
+                row.note.style.color = haltsRite ? Palette.Danger : dreamAdvances ? Palette.Omen : Palette.Warn;
+                row.note.style.fontSize = Kit.Compact ? 13 : 13;
                 Kit.SetVisible(row.note, noteText != "");
                 bool threeLines = subText != "" && noteText != "";
                 row.button.style.height = threeLines ? (Kit.Touch ? 62 : 52) : StyleKeyword.Null;
                 row.cost.style.color = !preview.Ok ? Palette.Warn : preview.Dread > 0 ? Palette.Omen : Palette.Text;
             }
+            foreach (VisualElement tab in _tabs.Children())
+                tab.EnableInClassList("aw-goal", goalAction != "" && tab.name != Group && Groups.First(g => g.name == tab.name).actions.Contains(goalAction));
             RefreshDetail();
         }
 
         void FillStats(GameState s, RegionState r)
         {
             _stats.Clear();
-            var items = new (string name, string value, Color color)[]
+            // Three readings always; Madness and the site's needs only when they apply.
+            bool madness = r.Madness > 0 && r.Population.Followers > 0;
+            bool siteNeeds = r.Site.Invested || Group == "RITES";
+            var items = new List<(string name, string value, Color color)>
             {
                 ("Followers", Format.Count(r.Population.Followers), Palette.Cult),
                 ("Recruits", Format.Rate(Derived.RecruitmentPerMonth(s, r)) + "/mo", Palette.Text),
-                ("Influence", Format.Rate(Derived.RegionIncome(r)) + "/mo", Palette.Text),
                 ("Exposure", (int)Math.Round(r.Exposure, MidpointRounding.AwayFromZero) + "%", r.Exposure >= 60 ? Palette.Danger : r.Exposure >= 30 ? Palette.Warn : Palette.Text),
-                ("Madness", (int)Math.Round(r.Madness, MidpointRounding.AwayFromZero) + "%", r.Madness > 0 ? Palette.Omen : Palette.Text),
-                ("Site needs", Format.Count(Derived.SiteRequirement(r)), Derived.Supported(r) ? Palette.Text : Palette.Muted),
             };
+            if (madness) items.Add(("Madness", (int)Math.Round(r.Madness, MidpointRounding.AwayFromZero) + "%", Palette.Omen));
+            if (siteNeeds) items.Add(("Site needs", Format.Count(Derived.SiteRequirement(r)), Derived.Supported(r) ? Palette.Text : Palette.Muted));
             var hints = new Dictionary<string, string>
             {
+                ["Followers"] = $"Cult members here. They earn {Format.Rate(Derived.RegionIncome(r))} Influence a month.",
                 ["Exposure"] = "Evidence of the cult here. Raises threat severity. Public worship keeps it above 20%, a ritual site above 40%.",
                 ["Madness"] = $"Raised by manifestations (+{Js.Num(Balance.ManifestMadness)}) and sacrifices (+{Js.Num(Balance.SacrificeMadness)}, ×{Js.Num(Balance.DreamsSacrificeMadness)} with Dreams of R'lyeh); fades {Js.Num(Balance.MadnessDecay)}/month.\nYields Madness/{Js.Num(Balance.MadnessDreadDivisor)} Dread/month and quickens a preparing site by Madness%.\nRaises threat pressure; at {Js.Num(Balance.MadnessHigh)}%+ draws occultists and +{Js.Num(Balance.MadnessAwareness)} world awareness/month.",
                 ["Site needs"] = "Followers a ritual site here must keep: a quarter of the region's people.",
                 ["Recruits"] = "Automatic recruitment each month.",
             };
-            for (int i = 0; i < items.Length; i++)
+            for (int i = 0; i < items.Count; i++)
             {
                 Stack cell = Kit.VBox(0);
                 cell.style.width = Length.Percent(33.33f);
@@ -491,7 +512,7 @@ namespace Awakening.UI
                 cell.tooltip = hints.TryGetValue(items[i].name, out string hint) ? hint : "";
                 if (items[i].name == "Madness") cell.name = "stat-madness";
                 cell.Add(Kit.Caption(items[i].name));
-                Label val = Kit.Label(items[i].value, 19, items[i].color, Fonts.BodyBold);
+                Label val = Kit.Label(items[i].value, 20, items[i].color, Fonts.BodyBold);
                 if (items[i].name == "Madness") val.name = "stat-madness-value";
                 cell.Add(val);
                 _stats.Add(cell);
@@ -510,26 +531,20 @@ namespace Awakening.UI
                 madBox.style.paddingLeft = madBox.style.paddingRight = 8;
                 madBox.style.paddingTop = madBox.style.paddingBottom = 4;
                 madBox.tooltip = hints["Madness"];
-                Label madLine = Kit.Body("Madness · " + madnessText, Kit.Compact ? 12 : 14, high ? Palette.Omen : Palette.Text, Fonts.Italic);
+                Label madLine = Kit.Body("Madness · " + madnessText, Kit.Compact ? 12 : 14, high ? Palette.Omen : Palette.Text, Fonts.Body);
                 madLine.name = "madness-text";
                 madBox.Add(madLine);
                 _stats.Add(madBox);
             }
         }
 
+        /// <summary>The people bar's breakdown lives in its tooltip; the file shows the bar alone.</summary>
         void FillLegend(RegionState r)
         {
             _legend.Clear();
-            foreach (string key in PopulationBar.Order)
-            {
-                Stack item = Kit.HBox(5);
-                var swatch = new VisualElement();
-                swatch.style.width = swatch.style.height = 8;
-                swatch.style.backgroundColor = PopulationBar.Colors[key];
-                item.Add(swatch);
-                item.Add(Kit.Label(Capitalize(key.ToUpperInvariant()) + " " + Format.Count(PopulationBar.Value(r.Population, key)), 13, Palette.Muted, Fonts.Body));
-                _legend.Add(item);
-            }
+            _people.tooltip = string.Join("\n", PopulationBar.Order.Select(key =>
+                Capitalize(key.ToUpperInvariant()) + " " + Format.Count(PopulationBar.Value(r.Population, key))))
+                + "\nUnaware and believers can be recruited; deniers need a manifestation first.";
         }
 
         Stack Card(Color accent)
@@ -702,6 +717,8 @@ namespace Awakening.UI
         void FillMysticism()
         {
             _mysticism.Clear();
+            // Mysticism shapes manifestations, which live in the Rites tab; elsewhere it is noise.
+            Kit.SetVisible(_mysticism, Group == "RITES");
             RegionDefinition def = GameData.Regions[Region];
             _mysticism.Add(Kit.Rule(Palette.Alpha(Palette.Text, 0.25f), false));
             Stack row = Kit.HBox(8);
@@ -717,8 +734,11 @@ namespace Awakening.UI
             val.style.unityTextAlign = TextAnchor.MiddleRight;
             row.Add(val);
             _mysticism.Add(row);
-            Label note = Kit.Body(Derived.MysticismNote(Region), Kit.Compact ? 12 : 14, Palette.Muted, Fonts.Italic);
+            row.tooltip = Derived.MysticismNote(Region);
+            Label note = Kit.Body(Notes.MysticismShort(Region), Kit.Compact ? 12 : 14, Palette.Muted, Fonts.Body);
             note.name = "mysticism-note";
+            note.tooltip = Derived.MysticismNote(Region);
+            note.pickingMode = PickingMode.Position;
             _mysticism.Add(note);
         }
 
@@ -757,8 +777,10 @@ namespace Awakening.UI
                 _profile.Add(row);
                 if (fact.name == "Mysticism")
                 {
-                    Label mNote = Kit.Body(Derived.MysticismNote(Region), 14, Palette.Muted, Fonts.Italic);
+                    Label mNote = Kit.Body(Notes.MysticismShort(Region), 14, Palette.Muted, Fonts.Body);
                     mNote.name = "mysticism-note-profile";
+                    mNote.tooltip = Derived.MysticismNote(Region);
+                    mNote.pickingMode = PickingMode.Position;
                     _profile.Add(mNote);
                 }
             }
@@ -793,6 +815,23 @@ namespace Awakening.UI
             if (preview.Dread > 0) parts.Add(preview.Dread + " DREAD");
             if (preview.Followers > 0) parts.Add(preview.Followers + " FOLLOWERS");
             return parts.Count > 0 ? string.Join("  ", parts) : "FREE";
+        }
+
+        /// <summary>For a price the cult cannot pay, how much is missing ("29 INF SHORT"); otherwise the blocker.</summary>
+        static string Shortfall(GameState s, ActionPreview preview, string blocker)
+        {
+            string reason = preview.Reason ?? "";
+            if (reason.StartsWith("Need ", StringComparison.Ordinal) && reason.EndsWith(" Influence.", StringComparison.Ordinal))
+            {
+                int missing = preview.Influence - (int)Math.Floor(s.Influence);
+                if (missing > 0) return missing + " INF SHORT";
+            }
+            if (reason.StartsWith("Need ", StringComparison.Ordinal) && reason.EndsWith(" Dread.", StringComparison.Ordinal))
+            {
+                int missing = preview.Dread - (int)Math.Floor(s.Dread);
+                if (missing > 0) return missing + " DREAD SHORT";
+            }
+            return blocker;
         }
 
         /// <summary>Touch: a tap opens the explanation right under the chosen action; tapping it again closes it.</summary>

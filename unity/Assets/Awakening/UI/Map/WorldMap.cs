@@ -242,7 +242,8 @@ namespace Awakening.UI.Map
                         _threatLabels.Add(tag);
                     }
                     Label text = _threatLabels[threatLabel++];
-                    text.text = (threat.DueMonth - State.ElapsedMonths) + " MO";
+                    // Same name as the clipping on the left, so the two read as one threat.
+                    text.text = Notes.ThreatTag[threat.Kind] + " · " + (threat.DueMonth - State.ElapsedMonths) + " MO";
                     Vector2 at = ToScreen(Geo.ThreatPosition(State.Seed, id, threat));
                     Vector2 size = text.MeasureTextSize(text.text, 0, MeasureMode.Undefined, 0, MeasureMode.Undefined);
                     float w = size.x + 8, h = size.y + 4;
@@ -957,7 +958,8 @@ namespace Awakening.UI.Map
                 double followers = r.Population.Followers;
                 int mad = followers > 0 ? (int)Math.Round(r.Madness, MidpointRounding.AwayFromZero) : 0;
                 count.text = followers > 0 ? Format.Count(followers) : "";
-                madness.text = mad > 0 ? $"MAD {mad}%" : "";
+                // Madness is read in the case file; the chart only flags it once it draws occultists.
+                madness.text = mad > 0 && GameEngine.MadnessHigh(r) ? $"MAD {mad}%" : "";
                 title.style.fontSize = sizeTitle;
                 count.style.fontSize = sizeCount;
                 madness.style.fontSize = sizeMad;

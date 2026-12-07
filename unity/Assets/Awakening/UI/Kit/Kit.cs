@@ -30,6 +30,9 @@ namespace Awakening.UI
             if (size < 12) size = 12;
             // The compact layout runs on few, small pixels; small reading type grows by two units.
             if (Compact && size < 17) size += 2;
+            // On larger screens nothing that carries information is set below 13 units; the
+            // typewriter captions were the hardest type to read on the paper.
+            else if (size < 13) size = 13;
             var node = new Label(text) { pickingMode = PickingMode.Ignore };
             Fonts.Apply(node, (weight == Fonts.Display || weight == Fonts.DisplaySc || weight == Fonts.DisplayItalic)
                 && text != null && System.Linq.Enumerable.Any(text, char.IsDigit) ? Fonts.BodyBold : weight);

@@ -16,6 +16,7 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
+| 0.9.4 | 2026-12-07 | sin commit todavía | `alignment-7` | `awakening-6` | Pendiente | En desarrollo |
 | 0.9.3 | 2026-11-27 | `8db7d66` | `alignment-7` | `awakening-6` | «0.9.3 demo público · avisos sin parpadeo», abierta hasta 2026-12-12 (UTC) | En itch.io (demo público) |
 | 0.9.2 | 2026-11-27 | `6a6c718`, `20496c8`; exportada desde `2908275` | `alignment-7` | `awakening-6` | «0.9.2 demo público · texto legible», cerrada el 2026-11-28 (UTC) con 1 partida | Reemplazada por 0.9.3 |
 | 0.9.1 | 2026-11-25 | `54760ea` | `alignment-7` | `awakening-6` | «0.9.1 demo público · South America», cerrada el 2026-11-28 (UTC) con 2 partidas | Reemplazada por 0.9.2 |
@@ -35,6 +36,30 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 | 0.3.1 | 2026-11-02 | `2256c6c` | `alignment-2` | `awakening-1` | «0.3.1 playtest por invitación · decisiones económicas», cerrada el 2026-11-03 con 2 partidas | Reemplazada por 0.3.2 |
 | 0.3.0 | 2026-11-02 | `85f5905`; exportada desde `dbfb07f` | `alignment-2` | `awakening-1` | «0.3.0 playtest por invitación · decisiones económicas», cerrada el mismo día sin partidas | Reemplazada por 0.3.1 |
 | 0.2.0 | 2026-10-30 / 2026-10-31 | `ae38ec0`; adaptador E4–E6 en `6aa2419` | `alignment-1` | `awakening-1` | QA técnica E7 y «E7 piloto interno de gameplay» (abierta hasta 2026-11-09) | Reemplazada en itch.io por 0.3.0 el 2026-11-02 |
+
+### 0.9.4 — Menos datos a la vista
+
+- **Commit:** pendiente; los cambios están en el árbol de trabajo de `main`.
+- **Motivo:** un tester externo (Borza, Discord, 2026-12-05) escribió que el concepto le encantó, pero que la pantalla era «un quilombo de data y variables», que había muchísimo texto que podía resumirse y que revisáramos cómo enseña Plague Inc. Hizo un sitio y después el juego le avisó que ya no podía ganar. Conteo sobre la captura `mid --select africa` de 0.9.3: unos 70 números en pantalla, y el plazo de los sitios repetido en cinco lugares con formatos distintos («104 months to the alignment», «Three sites before January 1923», «fund by September 1923», «5 MO», «seal in 8 mo»). La meta y la franja daban dos fechas distintas para el mismo plazo.
+- **Cambios (solo interfaz y texto; reglas, adaptador, contrato y textos del núcleo sin cambios):**
+  - **Un solo reloj.** La barra superior muestra «FUND N MORE SITES · M MONTHS LEFT» mientras faltan sitios, con el corte de `Forecast.Margin` (último inicio del rito menos los meses de sitio). Pasa a ámbar con ≤24 meses y a rojo con ≤12. Con tres sitios financiados vuelve a «N MONTHS TO THE ALIGNMENT». Metas, franja y fichas de sitio sin financiar cuentan en meses.
+  - **Franja del rito.** Tira de tiempo 1908 → cierre de la alineación (pasado, meses para financiar, preparación, alineación) y una línea corta en meses. En compacto, solo la línea.
+  - **Nota `site_deadline`.** Aparece con 12 meses o menos para financiar los sitios que faltan, mientras el rito todavía cabe.
+  - **Amenazas plegadas.** Recorte con nombre, región, meses y lo peor que hace; clic para ver las respuestas. Se despliegan solas si vencen en ≤3 meses o están acorraladas. Junto a cada sello solo va el motivo de bloqueo, la awareness de silenciar o «HALTS RITE». El marcador del mapa lleva el nombre corto del recorte («RAID · 5 MO»).
+  - **Expediente.** Tres estadísticas fijas (Followers, Recruits, Exposure); Madness y Site needs solo cuando aplican; desglose de People en tooltip; Mysticism solo en RITES y en una línea; sin célula, una nota en vez de «NO CELL HERE» repetido; un precio por fila, con lo que falta («29 INF SHORT»).
+  - **Libro mayor.** Tasas sin desglose («+14 / MONTH»); World awareness y Ritual sites en cifras grandes.
+  - **Tipografía.** Mínimo de 13 unidades en escritorio; nombres de acción en redonda; cursiva solo para ambientación.
+  - **Texto.** Una línea por talento (regla completa en tooltip), nodos sellados sin repetir la fecha, notas más cortas.
+  - **Enseñar.** Guía de cuatro pasos con atajos plegados; las metas del primer run nombran la acción y la pestaña y la resaltan en el expediente. La meta de tres sitios comparte el corte de la barra superior.
+  - `MAD N%` en el mapa solo desde el umbral de ocultistas (50%).
+- **Verificación:**
+  - `dotnet test core-tests/Tests`: 310/310 pruebas aprobadas (el núcleo no cambia).
+  - `unity/shots.sh … "start --check-ui 1"`: `UI_CHECKS_PASSED`, sin excepciones. Chequeos nuevos: reloj de sitios y de alineación, plegado y despliegue de amenazas, meta resaltada en Establish a cell, expediente sin célula, línea de talento con regla en tooltip, Mysticism solo en RITES. Los chequeos de textos que cambiaron (margen en meses, metas, filas sin Madness, sello de Conceal en la explicación) se actualizaron.
+  - `unity/layout-check.sh`: 60/60 combinaciones aprobadas. La primera corrida falló 4: con amenazas en todas las regiones, la tarjeta breve medía lo mismo que la plegada (la recuperación esperaba tres alturas distintas) y, a 844×390 táctil al 200 %, la franja del rito tapaba los recortes. Se corrigió quitando el titular de la tarjeta breve y de compacto, y la tira de tiempo en compacto.
+  - Capturas a 1600×900 de `early`, `mid --select africa`, `late --select europe`, guía y talentos revisadas a ojo. Conteo en `mid --select africa`: de unos 70 a unos 40 números visibles.
+  - Sin partida humana con esta build.
+- **Medición pendiente:** en la próxima ronda, preguntar antes del final cuántos meses quedan para financiar el próximo sitio y comparar con la barra; registrar en qué mes se financia cada sitio frente a 0.9.3 (en 0.8.0 el primer sitio estuvo listo en los meses 157 y 149); y pedir a Borza que la juegue otra vez y diga si sigue viendo «un quilombo».
+- **Publicación:** pendiente. Al publicar, la build en GTC lleva este resumen en «cambios de esta build».
 
 ### 0.9.3 — Recortes de amenazas sin parpadeo
 

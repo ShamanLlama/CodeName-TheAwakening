@@ -23,6 +23,8 @@ namespace Awakening.UI
         public int DeadlineMonth = -1;
         public bool Done;
         public bool Overdue;
+        /// <summary>The case-file action this step asks for; its row is marked while the step is active.</summary>
+        public string Action = "";
     }
 
     /// <summary>
@@ -141,37 +143,60 @@ namespace Awakening.UI
             return $"The third site needs {Format.Months(third.MonthsLeft)} more preparation, missing the {Format.Date(margin.LatestStart)} cutoff by {Format.Months(lateBy)} with no acceleration left.";
         }
 
-        /// <summary>Calendar line summarizing earliest start, latest start, and margin (or active rite slack).</summary>
+        /// <summary>Months left to fund every missing site so all three are prepared before the rite's last start.</summary>
+        public static int FundByMonth(GameState s, RiteMargin margin) => margin.LatestStart - SiteMonths(s);
+
+        /// <summary>
+        /// The one deadline the player should watch now, for the top bar: fund the missing sites, then
+        /// wait for the alignment. Months only; the calendar date stays in the bar's title.
+        /// </summary>
+        public static (string text, string level) NextDeadline(GameState s)
+        {
+            int month = s.ElapsedMonths;
+            if (s.Status == "placing") return ($"FUND {Balance.RequiredSites} RITUAL SITES · {LatestSiteStartFor(s)} MONTHS", "calm");
+            RiteMargin margin = Forecast.Margin(s);
+            if (!margin.Fits) return ("THE RITE NO LONGER FITS", "doomed");
+            int missing = Balance.RequiredSites - margin.Sites.Count;
+            if (missing > 0)
+            {
+                int left = FundByMonth(s, margin) - month;
+                string sites = missing == 1 ? "1 MORE SITE" : $"{missing} MORE SITES";
+                if (left < 0) return ($"FUND {sites} · LATE, NEEDS ACCELERATION", "doomed");
+                return ($"FUND {sites} · {left} {(left == 1 ? "MONTH" : "MONTHS")} LEFT", left <= 12 ? "doomed" : left <= 24 ? "tight" : "calm");
+            }
+            int toAlignment = Balance.PreparationMonths - month;
+            return ($"{toAlignment} {(toAlignment == 1 ? "MONTH" : "MONTHS")} TO THE ALIGNMENT", toAlignment <= 36 ? "tight" : "calm");
+        }
+
+        /// <summary>One line under the ritual timetable, in months from now; dates stay in the top bar.</summary>
         public static string RiteMarginLine(GameState s, RiteMargin margin, bool compact = false)
         {
-            Func<int, string> fmt = compact ? (Func<int, string>)Format.DateShort : Format.Date;
-            Func<int, string> mo = compact ? (Func<int, string>)(n => n + " mo") : Format.Months;
-            string head = compact ? "Earliest" : "Earliest rite";
+            Func<int, string> mo = n => n + (compact ? " mo" : n == 1 ? " month" : " months");
+            int now = s.ElapsedMonths;
             if (margin.Started)
             {
                 RiteStatus rite = Forecast.Rite(s);
-                int left = Math.Max(0, Balance.Deadline - s.ElapsedMonths);
+                int left = Math.Max(0, Balance.Deadline - now);
                 int need = Math.Max(0, rite.Required - rite.Progress);
                 int slack = left - need;
                 string label = GameEngine.InProcession(s) ? (compact ? "Procession" : "Great Procession") : "Final rite";
                 if (!margin.Fits)
-                    return $"{label}: {rite.Progress}/{rite.Required} mo · deadline {fmt(Balance.Deadline)} · {mo(-slack)} short";
-                return $"{label}: {rite.Progress}/{rite.Required} mo · deadline {fmt(Balance.Deadline)} · margin {mo(slack)}";
+                    return $"{label}: {rite.Progress}/{rite.Required} mo · {mo(-slack)} short";
+                return $"{label}: {rite.Progress}/{rite.Required} mo · {mo(slack)} to spare";
             }
             if (margin.EarliestStart >= 0)
             {
-                if (!margin.Fits)
-                    return $"{head}: {fmt(margin.EarliestStart)} · latest: {fmt(margin.LatestStart)} · {mo(-margin.Margin)} too late";
-                if (margin.Margin < 0)
-                    return $"{head}: {fmt(margin.EarliestStart)} · latest: {fmt(margin.LatestStart)} · margin −{-margin.Margin} mo (needs acceleration)";
-                return $"{head}: {fmt(margin.EarliestStart)} · latest: {fmt(margin.LatestStart)} · margin {mo(margin.Margin)}";
+                int wait = Math.Max(0, margin.EarliestStart - now);
+                string begin = wait == 0 ? "Rite can begin now" : $"Rite can begin in {mo(wait)}";
+                if (!margin.Fits) return $"{begin} · {mo(-margin.Margin)} too late";
+                if (margin.Margin < 0) return $"{begin} · needs acceleration ({mo(-margin.Margin)})";
+                return $"{begin} · {mo(margin.Margin)} to spare";
             }
-            int latestSite = margin.LatestStart - SiteMonths(s);
-            if (!margin.Fits)
-                return $"{head}: none ({margin.Sites.Count}/{Balance.RequiredSites} sites) · latest: {fmt(margin.LatestStart)} · window closed";
-            if (s.ElapsedMonths > latestSite)
-                return $"{head}: pending ({margin.Sites.Count}/{Balance.RequiredSites} sites) · latest: {fmt(margin.LatestStart)} · needs acceleration";
-            return $"{head}: pending ({margin.Sites.Count}/{Balance.RequiredSites} sites) · latest: {fmt(margin.LatestStart)} · fund by {fmt(latestSite)}";
+            string head = $"Sites {margin.Sites.Count}/{Balance.RequiredSites}";
+            int fundLeft = FundByMonth(s, margin) - now;
+            if (!margin.Fits) return $"{head} · the window has closed";
+            if (fundLeft < 0) return $"{head} · too late without acceleration";
+            return $"{head} · fund the rest within {mo(fundLeft)}";
         }
 
         /// <summary>Compact label for one funded site chip in the rite margin strip.</summary>
@@ -205,8 +230,11 @@ namespace Awakening.UI
         }
 
         /// <summary>Detail text for an unfunded required site slot.</summary>
-        public static string UnfundedSiteDetail(int slotNumber, GameState s = null) =>
-            $"Site {slotNumber} of {Balance.RequiredSites} is unfunded. Small regions need fewer followers; safe start by {Format.Date(LatestSiteStartFor(s))}.";
+        public static string UnfundedSiteDetail(int slotNumber, GameState s = null)
+        {
+            string when = s != null ? $"fund within {Format.Months(Math.Max(0, LatestSiteStartFor(s) - s.ElapsedMonths))}" : $"fund by {Format.Date(LatestSiteStartFor(s))}";
+            return $"Site {slotNumber} of {Balance.RequiredSites} is unfunded. Small regions need fewer followers; {when}.";
+        }
 
         public static readonly Dictionary<string, string> TabDescriptions = new Dictionary<string, string>
         {
@@ -219,13 +247,14 @@ namespace Awakening.UI
         public static readonly Dictionary<string, (string title, string text)> Hints = new Dictionary<string, (string, string)>
         {
             ["first_cell"] = ("Your first cell", ""),
-            ["threat"] = ("A threat is coming", "The clipping on the left counts down to a strike. Obstruct it with Influence, scatter the cell for a few months, silence the witnesses with Dread, or accept the losses."),
+            ["threat"] = ("A threat is coming", "The clipping on the left counts down to a strike. Click it to answer, or let it land."),
             ["omen"] = ("An omen appeared", "The violet eye marks a short-lived opportunity. Open that region to use it before it fades."),
             ["talents"] = ("A talent seal has opened", ""),
             ["sacrifice"] = ("Ritual sites take time", "Sacrifice followers in the Rites tab for Dread, then Prepare a site in a region you hold firmly."),
-            ["awareness"] = ("The world is noticing", "World awareness slows you and ends the run at 100%. Conceal the evidence or Bury the record to lower it."),
+            ["awareness"] = ("The world is noticing", "At 100% world awareness the run is lost. Conceal the evidence or Bury the record to lower it."),
+            ["site_deadline"] = ("Sites are running late", ""),
             ["unsupported"] = ("A site stopped counting", "A struck seal stalls: its region needs more followers, its flock is scattered, or its upkeep went unpaid. Open the region to see which."),
-            ["madness"] = ("Madness takes hold", $"Each month Madness yields Madness/{Js.Num(Balance.MadnessDreadDivisor)} Dread and quickens a preparing site, fading {Js.Num(Balance.MadnessDecay)}/month. At {Js.Num(Balance.MadnessHigh)}% it draws occultists and raises world awareness."),
+            ["madness"] = ("Madness takes hold", $"Madness gives Dread each month and speeds a site being prepared. Above {Js.Num(Balance.MadnessHigh)}% it draws occultists."),
         };
 
         /// <summary>Dynamic wording for a contextual note; reads live numbers from state and GameData.</summary>
@@ -236,85 +265,91 @@ namespace Awakening.UI
                 string influence = Format.Count(s.Influence);
                 int gather = GameData.Actions["recruit"].Influence;
                 int expand = GameData.Actions["expand"].Influence;
-                return ("Your first cell", $"You have {influence} Influence. Gathering followers costs {gather}; opening a neighbouring cell costs {expand}. Every action works while paused.");
+                return ("Your first cell", $"You have {influence} Influence. Gathering followers costs {gather}; opening a neighbouring cell costs {expand}. The number under a region is its followers.");
             }
             if (id == "talents")
             {
                 int total = GameData.Difficulties[s.Difficulty].TalentSlots;
                 int cost = GameEngine.TalentCost(s);
-                return ("A talent seal has opened", $"Only {total} seals open in this run — the tree cannot be completed, and each middle pair closes the other. Open Talents in the ledger; the first costs {cost} Influence.");
+                return ("A talent seal has opened", $"Open Talents in the ledger. The first costs {cost} Influence; {total} seals open in this run.");
             }
             if (id == "sacrifice")
             {
                 int sm = SiteMonths(s);
                 string span = sm == 24 ? "two years" : Format.Months(sm);
-                return ($"Ritual sites take {span}", "Sacrifice followers in the Rites tab for Dread, then Prepare a site in a region you hold firmly. Madness also yields monthly Dread and quickens preparing sites.");
+                return ($"Ritual sites take {span}", "Sacrifice followers in the Rites tab for Dread, then Prepare a site in a region you hold firmly.");
+            }
+            if (id == "site_deadline")
+            {
+                RiteMargin margin = Forecast.Margin(s);
+                int missing = Balance.RequiredSites - margin.Sites.Count;
+                int left = Math.Max(0, FundByMonth(s, margin) - s.ElapsedMonths);
+                return ("Sites are running late", $"Fund {missing} more {(missing == 1 ? "site" : "sites")} within {Format.Months(left)}, or the final rite will not fit before the stars pass.");
             }
             return Hints[id];
         }
 
-        /// <summary>Dated chained milestones for the first runs; dates derive from Format's calendar.</summary>
+        /// <summary>
+        /// Chained milestones for the first runs. Each names the case-file action it needs and counts
+        /// its deadline in months; the last one shares the timetable's site cutoff.
+        /// </summary>
         public static List<GoalStep> FirstRunGoals(GameState s)
         {
             int by1911 = Format.MonthOf(1911);
             int by1917 = Format.MonthOf(1917);
-            int by1923 = Format.MonthOf(1923);
+            int fundBy = LatestSiteStartFor(s);
             var regions = AllRegions(s).ToList();
             int cells = regions.Count(r => r.Population.Followers > 0);
             bool sacrificed = s.Telemetry.Sacrificed > 0
                 || (s.Telemetry.Actions.TryGetValue("sacrifice", out int sacrifices) && sacrifices > 0);
             int sites = regions.Count(r => r.Site.Invested);
+            string Left(int deadline) => s.ElapsedMonths >= deadline ? "overdue" : Format.Months(deadline - s.ElapsedMonths) + " left";
 
             bool cellsDone = cells >= 3;
-            bool cellsOverdue = !cellsDone && s.ElapsedMonths >= by1911;
             bool firstSiteDone = sites >= 1;
-            bool firstSiteOverdue = !firstSiteDone && s.ElapsedMonths >= by1917;
             bool threeSitesDone = sites >= Balance.RequiredSites;
-            bool threeSitesOverdue = !threeSitesDone && s.ElapsedMonths >= by1923;
 
             return new List<GoalStep>
             {
                 new GoalStep
                 {
                     Id = "three_cells",
-                    Title = $"Three cells before {Format.Date(by1911)}",
-                    Detail = cellsOverdue
-                        ? $"{cells} of 3 cells · past {Format.Date(by1911)}"
-                        : $"{cells} of 3 cells · open neighbouring regions",
+                    Title = "Open three cells",
+                    Detail = $"{cells} of 3 · {Left(by1911)} · Establish a cell next door (Cult tab)",
                     DeadlineMonth = by1911,
                     Done = cellsDone,
-                    Overdue = cellsOverdue,
+                    Overdue = !cellsDone && s.ElapsedMonths >= by1911,
+                    Action = "expand",
                 },
                 new GoalStep
                 {
                     Id = "first_sacrifice",
                     Title = "First sacrifice",
-                    Detail = "Sacrifice followers in the Rites tab for Dread.",
+                    Detail = "Sacrifice followers for Dread (Rites tab)",
                     DeadlineMonth = -1,
                     Done = sacrificed,
                     Overdue = false,
+                    Action = "sacrifice",
                 },
                 new GoalStep
                 {
                     Id = "first_site",
-                    Title = $"First ritual site before {Format.Date(by1917)}",
-                    Detail = firstSiteOverdue
-                        ? $"0 of 1 site · small regions hold rites cheaply"
-                        : "Small regions hold rites cheaply.",
+                    Title = "First ritual site",
+                    Detail = $"{Left(by1917)} · Prepare a ritual site (Rites tab) · small regions hold rites cheaply",
                     DeadlineMonth = by1917,
                     Done = firstSiteDone,
-                    Overdue = firstSiteOverdue,
+                    Overdue = !firstSiteDone && s.ElapsedMonths >= by1917,
+                    Action = "prepare",
                 },
                 new GoalStep
                 {
                     Id = "three_sites",
-                    Title = $"Three sites before {Format.Date(by1923)}",
-                    Detail = threeSitesOverdue
-                        ? $"{sites} of {Balance.RequiredSites} sites · past {Format.Date(by1923)}"
-                        : $"{sites} of {Balance.RequiredSites} sites funded",
-                    DeadlineMonth = by1923,
+                    Title = "Fund three ritual sites",
+                    Detail = $"{sites} of {Balance.RequiredSites} · {Left(fundBy)}",
+                    DeadlineMonth = fundBy,
                     Done = threeSitesDone,
-                    Overdue = threeSitesOverdue,
+                    Overdue = !threeSitesDone && s.ElapsedMonths >= fundBy,
+                    Action = "prepare",
                 },
             };
         }
@@ -343,10 +378,21 @@ namespace Awakening.UI
                 ["sacrifice"] = s.ElapsedMonths >= 24 && !regions.Any(r => r.Site.Invested),
                 ["talents"] = s.Talents.Count == 0 && GameEngine.TalentSlotsUnused(s) > 0,
                 ["madness"] = regions.Any(r => r.Population.Followers > 0 && r.Madness > 0),
+                ["site_deadline"] = SitesRunningLate(s),
             };
-            foreach (string id in new[] { "first_cell", "threat", "unsupported", "awareness", "sacrifice", "omen", "talents", "madness" })
+            foreach (string id in new[] { "first_cell", "site_deadline", "threat", "unsupported", "awareness", "sacrifice", "omen", "talents", "madness" })
                 if (checks[id] && !seen(id)) return id;
             return "";
+        }
+
+        /// <summary>True in the last year to fund the missing sites, while the rite still fits.</summary>
+        public static bool SitesRunningLate(GameState s)
+        {
+            if (s.Status != "playing") return false;
+            RiteMargin margin = Forecast.Margin(s);
+            if (!margin.Fits || margin.Sites.Count >= Balance.RequiredSites) return false;
+            int left = FundByMonth(s, margin) - s.ElapsedMonths;
+            return left >= 0 && left <= 12;
         }
 
         /// <summary>
@@ -394,8 +440,56 @@ namespace Awakening.UI
             int missing = Balance.RequiredSites - sites.Count;
             int latestSite = margin.LatestStart - SiteMonths(s);
             if (latestSite - s.ElapsedMonths < 0) return "Too late for new sites without help";
-            return $"Fund {missing} more site{(missing == 1 ? "" : "s")} soon";
+            int fundLeft = latestSite - s.ElapsedMonths;
+            return $"Fund {missing} more site{(missing == 1 ? "" : "s")} · {Format.Months(fundLeft)} left";
         }
+
+        /// <summary>
+        /// One plain line per talent for the tree: what changes, with one number where it helps. The
+        /// full rule text (GameData) stays in the card's tooltip.
+        /// </summary>
+        public static string TalentEffect(string id)
+        {
+            switch (id)
+            {
+                case "swelling_flock": return $"Automatic recruitment +{Js.Num(Math.Round(Balance.SwellingFlockRecruitment * 100))}%.";
+                case "open_worship": return "Public cells recruit faster and stop adding world awareness.";
+                case "martyrs": return $"Followers lost to threats become Dread (1 per {Js.Num(Math.Round(1.0 / Balance.MartyrDreadPerFollower))}).";
+                case "great_procession": return $"With {Balance.ProcessionPublicRegions}+ public regions, the final rite takes {Balance.ProcessionRiteMonths} months.";
+                case "quiet_friends": return $"Threats arrive {Balance.QuietFriendsWarning} months later; obstructing costs less.";
+                case "sleeper_cells": return $"Scattered cells return after {Balance.SleeperScatterMonths} months.";
+                case "contingency": return "Restoring a site recovers every lost month.";
+                case "world_forgets": return $"Once per run: −{Balance.WorldForgetsAwareness} world awareness and every threat ends.";
+                case "red_altars": return $"Sacrifices give {Balance.RedAltarsSacrificeDread} Dread; manifesting and silencing cost less.";
+                case "mute_witnesses": return "Silencing witnesses adds less world awareness.";
+                case "scapegoats": return "A threat that lands lowers world awareness.";
+                case "dreams_of_rlyeh": return "Sacrifices spread Madness, and during the rite they carry it forward.";
+                default: return GameData.Talents.TryGetValue(id, out TalentDefinition t) ? t.Description : "";
+            }
+        }
+
+        /// <summary>A region's Mysticism in a few words: what it does to a manifestation there.</summary>
+        public static string MysticismShort(string regionId)
+        {
+            int mysticism = GameData.Regions[regionId].Mysticism;
+            if (mysticism > Balance.MysticismPivot) return "Mystical · manifestations here convert more and draw less notice";
+            if (mysticism < Balance.MysticismPivot) return "Skeptical · manifestations here convert less and draw more notice";
+            return "Wavering · manifestations here work as usual";
+        }
+
+        /// <summary>The worst thing a threat does if it lands, for the folded clipping.</summary>
+        public static string ThreatHeadline(GameState s, RegionState r)
+        {
+            // The first two effects: lost followers, then what it does to a site. The rest is in the tooltip.
+            var effects = ThreatEffects(s, r).Take(2).Select(e => char.ToLowerInvariant(e[0]) + e.Substring(1));
+            return "If ignored: " + string.Join("; ", effects);
+        }
+
+        /// <summary>Short threat names for the chart tags, matching the clipping headline.</summary>
+        public static readonly Dictionary<string, string> ThreatTag = new Dictionary<string, string>
+        {
+            ["investigation"] = "INQUIRY", ["raid"] = "RAID", ["occult"] = "HUNTERS",
+        };
 
         /// <summary>The three answers to a threat, in the order they are offered.</summary>
         public static readonly string[] Responses = { "counter", "scatter", "silence" };
