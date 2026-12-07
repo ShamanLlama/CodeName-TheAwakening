@@ -16,8 +16,8 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.9.5 | 2026-12-07 | Pendiente | `alignment-7` | `awakening-6` | Pendiente | Corrección local; publicación pendiente |
-| 0.9.4 | 2026-12-07 | `e6673a5` | `alignment-7` | `awakening-6` | «0.9.4 demo público · menos datos a la vista», abierta hasta 2026-12-21 (UTC) | En itch.io (demo público) |
+| 0.9.5 | 2026-12-07 | `79cde40` | `alignment-7` | `awakening-6` | «0.9.5 demo público · comentarios completos», abierta hasta 2026-12-21 (UTC) | En itch.io (demo público) |
+| 0.9.4 | 2026-12-07 | `e6673a5` | `alignment-7` | `awakening-6` | «0.9.4 demo público · menos datos a la vista», cerrada el 2026-12-07 (UTC) con 1 partida | Reemplazada por 0.9.5 |
 | 0.9.3 | 2026-11-27 | `8db7d66` | `alignment-7` | `awakening-6` | «0.9.3 demo público · avisos sin parpadeo», cerrada el 2026-12-07 (UTC) con 18 partidas | Reemplazada por 0.9.4 |
 | 0.9.2 | 2026-11-27 | `6a6c718`, `20496c8`; exportada desde `2908275` | `alignment-7` | `awakening-6` | «0.9.2 demo público · texto legible», cerrada el 2026-11-28 (UTC) con 1 partida | Reemplazada por 0.9.3 |
 | 0.9.1 | 2026-11-25 | `54760ea` | `alignment-7` | `awakening-6` | «0.9.1 demo público · South America», cerrada el 2026-11-28 (UTC) con 2 partidas | Reemplazada por 0.9.2 |
@@ -40,7 +40,7 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 ### 0.9.5 — Escritura completa en los campos de texto
 
-- **Commit:** pendiente.
+- **Commit:** `79cde40` en `main`, exportada desde el mismo commit.
 - **Motivo:** dos comentarios de jugadores llegaron como «Myfirs» y «My1s». La reproducción en WebGL confirmó dos causas: la plantilla cancelaba `keydown` de Space e impedía generar el carácter; además, la navegación WASD del Input Manager movía el foco fuera del campo al escribir «s», por lo que las letras siguientes llegaban a un botón.
 - **Cambios (solo interfaz; reglas `alignment-7`, adaptador `awakening-6` y contrato sin cambios):**
   - La plantilla deja que Unity procese el espacio y cancele su `keypress`, conservando el carácter de texto.
@@ -54,7 +54,9 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
   - Export WebGL local de Unity 6000.3.25f1, v0.9.5, servido en loopback y probado en Chromium: pulsaciones reales conservan «My stx», «t d h c r n 1 2 wasd WASD» y los 95 caracteres ASCII imprimibles, verificados seleccionando y copiando el campo. Space cambia la velocidad de 1 a 0 fuera del campo; T abre Talents; Escape lo cierra; Tab pasa del campo a Begin y selecciona una región durante la partida.
   - La configuración extraída del export tiene `enabled: false`, endpoint e IDs vacíos. No se aceptó consentimiento en el navegador ni hubo solicitudes de playtest o errores de consola. Los comentarios se probaron en el harness local en memoria; no se verificaron en navegador, itch.io, teléfono físico ni con IME. Sin partida humana con esta build.
 - **Medición pendiente:** confirmar en una próxima partida humana que las frases de los comentarios conservan espacios y letras y que se puede seguir escribiendo sin volver a hacer clic en el campo.
-- **Publicación:** pendiente. No se publicó en itch.io ni se modificó GTC.
+- **Publicación (2026-12-07):** export WebGL de Unity 6000.3.25f1 desde una copia limpia de `79cde40`, con la configuración de la ronda nueva. Upload `21193618`, `the-awakening-0.9.5-pilot.zip` (8.982.878 bytes), seleccionado como único archivo jugable en el navegador; la 0.9.4 (`21188821`) queda oculta como respaldo. La descripción de itch.io pasa a v0.9.5 con la nota «New in 0.9.5».
+- **GTC:** build «The Awakening 0.9.5 · alignment-7 · Unity» y ronda «0.9.5 demo público · comentarios completos», con cierre el 2026-12-21. Se abrió en pausa y se habilitó tras el smoke alojado; al habilitarla se cerró la ronda 0.9.4, que estuvo abierta unas tres horas, con 1 partida. Mismas reglas, contrato e interfaz que 0.9.4 salvo la entrada de texto: para medir la 0.9.4 se usa esta ronda.
+- **Comprobaciones:** smoke local del ZIP (IDs de la ronda en los datos, almacenamiento escribible, ningún envío antes del consentimiento) y smoke alojado desde el iframe del CDN de itch.io (los seis archivos coinciden con el export, cero envíos antes del consentimiento, sin errores de consola). Antes de publicar, en una página desplazable con el juego en un iframe, pulsar Espacio varias veces no desplazó la página. No se probó en un teléfono físico ni se escribió un comentario real en la build alojada.
 
 ### 0.9.4 — Menos datos a la vista
 
