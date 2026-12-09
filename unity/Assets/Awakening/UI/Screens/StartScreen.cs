@@ -45,7 +45,7 @@ namespace Awakening.UI
             var title = Kit.VBox(0);
             SheetUI.Equal(title);
             title.style.justifyContent = Justify.Center;
-            title.Add(SheetUI.Label("BEING A CHRONICLE OF THE YEARS 1908 – 1926", 14, Palette.Brass, Fonts.TypeBold));
+            title.Add(SheetUI.Label("BEING A SECRET CHRONICLE OF THE YEARS 1908 – 1926", 14, Palette.Brass, Fonts.TypeBold));
             var lines = Kit.VBox(Kit.Compact ? -16 : -30);
             lines.Add(SheetUI.Label("The Awakening", Kit.Compact ? 64 : 112, Palette.Lamp, Fonts.Display));
             lines.Add(SheetUI.Label("of Cthulhu", Kit.Compact ? 54 : 92, Palette.Brass, Fonts.DisplayItalic));
@@ -55,9 +55,9 @@ namespace Awakening.UI
             rule.style.width = Kit.Compact ? 300 : 420;
             title.Add(rule);
             title.Add(Gap(14));
-            title.Add(SheetUI.Label("Build the cult. Feed the rite. Wake the god.", Kit.Compact ? 21 : 26, Palette.LampDim, Fonts.DisplayItalic));
+            title.Add(SheetUI.Label("Bind the cult. Feed the rite. Wake the sleeper.", Kit.Compact ? 21 : 26, Palette.LampDim, Fonts.DisplayItalic));
             title.Add(Gap(22));
-            title.Add(SheetUI.Caption($"{Balance.PreparationMonths} months to prepare  ·  3 ritual sites  ·  1 sleeping god", Palette.LampDim));
+            title.Add(SheetUI.Caption($"{Balance.PreparationMonths} months till alignment  ·  3 unhallowed sites  ·  1 dreaming god", Palette.LampDim));
             row.Add(title);
 
             int pad = Kit.Compact ? 22 : 32;
@@ -76,7 +76,7 @@ namespace Awakening.UI
             bool resume = saved != null && !GameEngine.IsOver(saved);
             if (resume)
             {
-                _form.Add(SheetUI.Caption("Run in progress"));
+                _form.Add(SheetUI.Caption("Chronicle in progress"));
                 _form.Add(SheetUI.Label($"{Format.Date(saved.ElapsedMonths)}  ·  {GameData.Difficulties[saved.Difficulty].Name}", 22, Palette.Text, Fonts.Display));
                 _resume = SheetUI.Button("Continue", game.ShowGame, true, 50);
                 _form.Add(_resume);
@@ -88,7 +88,7 @@ namespace Awakening.UI
             {
                 var button = SheetUI.Button(GameData.Difficulties[id].Name, () => Pick(id), height: 42);
                 button.style.fontSize = 20;
-                button.tooltip = GameData.Difficulties[id].Rule;
+                button.tooltip = Prose.DifficultyRule(id);
                 SheetUI.Equal(button);
                 _difficulties[id] = button;
                 levels.Add(button);
@@ -105,7 +105,7 @@ namespace Awakening.UI
             _ruleBox.Add(_ruleTitle);
             _ruleBox.Add(_ruleBody);
             _form.Add(_ruleBox);
-            _seed = SheetUI.Field("World seed (optional)", 40, 17);
+            _seed = SheetUI.Field("Archive seed (optional)", 40, 17);
             _seed.RegisterCallback<KeyDownEvent>(e =>
             {
                 if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)
@@ -118,7 +118,7 @@ namespace Awakening.UI
             if (game.Lab.Configured() || game.Lab.Corrupt || game.Lab.PendingEvents() > 0) _form.Add(new PlaytestPanel(game, true));
             _begin = SheetUI.Button("Begin", Begin, true, 50);
             _form.Add(_begin);
-            if (resume) _form.Add(SheetUI.Body("Beginning anew replaces the run in progress.", 15, Palette.Muted, Fonts.Italic));
+            if (resume) _form.Add(SheetUI.Body("Opening a new chronicle seals away the one in progress.", 15, Palette.Muted, Fonts.Italic));
             if (Kit.Touch)
             {
                 var sizes = Kit.VBox(6);
@@ -129,7 +129,7 @@ namespace Awakening.UI
             if (game.LastResult != null)
             {
                 var r = game.LastResult;
-                _form.Add(SheetUI.Body($"Last run: {(r.TryGetValue("won", out var won) && won is bool yes && yes ? "awakened" : "failed")} in {Format.Date(Convert.ToInt32(r["month"]))} · seed {r["seed"]}", 15, Palette.Muted, Fonts.Italic));
+                _form.Add(SheetUI.Body($"Prior chronicle: {(r.TryGetValue("won", out var won) && won is bool yes && yes ? "awakened" : "silenced")} in {Format.Date(Convert.ToInt32(r["month"]))} · seed {r["seed"]}", 15, Palette.Muted, Fonts.Italic));
             }
             Pick(_difficulty);
             SheetUI.LegacyNavigation(this);
@@ -173,12 +173,10 @@ namespace Awakening.UI
             DifficultyDefinition def = GameData.Difficulties[id];
             Color accent = id == "hard" ? Palette.Danger : id == "easy" ? Palette.Cult : Palette.Warn;
             _ruleBox.style.borderLeftColor = accent;
-            string pace = id == "easy" ? "FASTER GROWTH · LIGHTER PRESSURE"
-                : id == "hard" ? "SLOWER GROWTH · HEAVIER PRESSURE"
-                : "STANDARD GROWTH AND PRESSURE";
+            string pace = Prose.DifficultyPace(id);
             _ruleTitle.text = $"{def.Name.ToUpperInvariant()} · {pace}";
             _ruleTitle.style.color = accent;
-            SheetUI.SetBodyText(_ruleBody, def.Rule);
+            SheetUI.SetBodyText(_ruleBody, Prose.DifficultyRule(id));
         }
 
         void FocusForm() { if (_ask == null) (_resume ?? _begin).Focus(); }

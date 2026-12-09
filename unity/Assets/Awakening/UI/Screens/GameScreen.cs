@@ -280,11 +280,11 @@ namespace Awakening.UI
             row.style.alignItems = Align.Center;
             bar.Add(row);
             (_influence, _influenceRate) = Readout(row, "Influence", Palette.Text,
-                $"Earned each month by your followers, minus {Js.Num(Balance.SiteUpkeep)} per funded site.\nSpent on every cult action. Keep a reserve for the alignment.");
+                $"Tribute gathered each month by your faithful, less {Js.Num(Balance.SiteUpkeep)} per consecrated site.\nSpent on every worldly design. Keep a reserve for when the stars align.");
             (_dread, _dreadRate) = Readout(row, "Dread", Palette.Omen,
-                $"Power for the rites. Gained by sacrifice, regional Madness (Madness/{Js.Num(Balance.MadnessDreadDivisor)}/month), and omens.\nSites cost 60, 100 and 160. The final rite costs 100.");
+                $"The dark currency of the rites, distilled from sacrifice, regional Madness (Madness/{Js.Num(Balance.MadnessDreadDivisor)}/month), and omens.\nSites demand 60, 100, and 160. The final rite demands 100.");
             _dreadRate.name = "dread-madness-rate";
-            _followers = Readout(row, "Followers", Palette.Cult, "Living members of the cult, in every region.").value;
+            _followers = Readout(row, "Followers", Palette.Cult, "Living devotees sworn to the dreamer across every realm.").value;
             Stack talents = Kit.VBox(3);
             talents.name = "talents";
             talents.Add(Kit.Caption("Talents"));
@@ -359,7 +359,7 @@ namespace Awakening.UI
             Stack awareness = Kit.VBox(2);
             awareness.name = "awareness";
             awareness.style.alignItems = Align.Center;
-            awareness.tooltip = "How much of the world knows. It climbs with the share of humanity that follows you, with public worship and with ritual sites.\nIt slows income and recruitment. At 100% the run is lost.";
+            awareness.tooltip = "How far waking humanity suspects the truth. It rises with your share of mankind, with open worship, and with consecrated sites.\nIt chokes tribute and recruitment. At 100% the network is hunted to extinction.";
             _awarenessCaption = Kit.Caption("");
             _awareness = new AwarenessGauge();
             awareness.Add(_awarenessCaption);
@@ -486,7 +486,7 @@ namespace Awakening.UI
             Kit.SetVisible(_siteDetail, false);
             _timeline = new RiteTimeline();
             _timeline.name = "rite-timeline";
-            _timeline.tooltip = "Ritual timetable. Green: months left to fund the missing sites. Amber: sites still preparing. Violet: the alignment, when the final rite can run.";
+            _timeline.tooltip = "The celestial timetable. Verdigris: months left to raise the missing sites. Amber: sites under consecration. Violet: the alignment, when the deep may be unsealed.";
             _marginBox.Add(_timeline);
             _marginBox.Add(_marginLine);
             _marginBox.Add(_marginChips);
@@ -508,9 +508,9 @@ namespace Awakening.UI
             _prompt.style.left = new StyleLength(new Length(50, LengthUnit.Percent));
             _prompt.style.translate = new Translate(-290, 0);
             _prompt.pickingMode = PickingMode.Ignore;
-            Label title = Kit.Label("Choose where the dream takes root", 27, Palette.Cult, Fonts.Display);
+            Label title = Kit.Label("Choose where the dream first takes root", 27, Palette.Cult, Fonts.Display);
             title.style.unityTextAlign = TextAnchor.MiddleCenter;
-            Label sub = Kit.Body("Pick a region on the map · populous regions recruit well; small regions hold sites cheaply", 15, Palette.Muted, Fonts.Italic);
+            Label sub = Kit.Body("Mark a shore upon the chart · populous lands yield swift converts; smaller realms sustain a site with fewer souls", 15, Palette.Muted, Fonts.Italic);
             sub.style.unityTextAlign = TextAnchor.MiddleCenter;
             _prompt.Add(title);
             _prompt.Add(sub);
@@ -526,8 +526,8 @@ namespace Awakening.UI
             _goals.RegisterCallback<GeometryChangedEvent>(_ => { QueueLayout(); Map.RefreshLabels(); });
             Add(_goals);
 
-            _resetView = Kit.Button("Whole world", () => Map.ResetView());
-            _resetView.tooltip = "Show the whole chart  (R)";
+            _resetView = Kit.Button("Full chart", () => Map.ResetView());
+            _resetView.tooltip = "Restore the whole chart  (R)";
             _resetView.style.fontSize = 17;
             _resetView.style.position = Position.Absolute;
             _resetView.RegisterCallback<GeometryChangedEvent>(_ => Map.RefreshLabels());
@@ -719,7 +719,7 @@ namespace Awakening.UI
                 case "playing": _countdown.text = deadline; break;
                 case "alignment":
                 case "awakening": _countdown.text = $"THE STARS ARE RIGHT · {Balance.Deadline - month} MONTHS LEFT"; break;
-                default: _countdown.text = s.Status == "won" ? "CTHULHU AWAKENS" : "THE RUN HAS ENDED"; break;
+                default: _countdown.text = s.Status == "won" ? "CTHULHU AWAKENS" : "THE ARCHIVE CLOSES"; break;
             }
             RiteStatus riteStatus = Forecast.Rite(s);
             bool riteHalted = s.Status == "awakening" && !riteStatus.Advancing && riteStatus.Progress < riteStatus.Required;
@@ -731,7 +731,7 @@ namespace Awakening.UI
                 : playing && deadlineLevel == "tight" ? Palette.WarnBright : Palette.LampDim;
             _countdown.style.fontSize = Kit.Compact ? 13 : 14;
             _countdown.tooltip = s.Status == "playing" || s.Status == "placing"
-                ? $"The alignment opens in {Format.Date(Balance.PreparationMonths)} and closes in {Format.Date(Balance.Deadline)}. Every site takes {Format.Months(GameEngine.SiteMonths(s))} to prepare, so they must be funded first."
+                ? $"The stars align from {Format.Date(Balance.PreparationMonths)} to {Format.Date(Balance.Deadline)}. Each unhallowed site requires {Format.Months(GameEngine.SiteMonths(s))} of consecration and must be raised beforehand."
                 : "";
             if (s.Status == "awakening")
             {
@@ -748,7 +748,7 @@ namespace Awakening.UI
             double upkeep = Derived.SiteUpkeep(s);
             double net = Derived.NetInfluencePerMonth(s);
             _influenceRate.text = Format.Rate(net) + (Kit.Compact ? " / MO" : " / MONTH");
-            _influence.parent.tooltip = $"Earned each month by your followers{(upkeep > 0 ? $", minus {Js.Num(upkeep)} for site upkeep" : "")}.\nSpent on every cult action. Keep a reserve for the alignment.";
+            _influence.parent.tooltip = $"Tribute gathered each month by your faithful{(upkeep > 0 ? $", less {Js.Num(upkeep)} for altar upkeep" : "")}.\nSpent on every worldly design. Keep a reserve for when the stars align.";
             _influenceRate.style.color = net < 0 ? Palette.Danger : Palette.Muted;
             _dread.text = Format.Count(s.Dread);
             double madDread = Js.RoundHalfUp(GameEngine.MadnessDreadTotal(s) * 10) / 10;
@@ -757,13 +757,13 @@ namespace Awakening.UI
                 string rateNum = Js.Num(madDread);
                 _dreadRate.text = Kit.Compact ? $"+{rateNum} / MO" : $"+{rateNum} / MONTH";
                 _dreadRate.style.color = Palette.Omen;
-                _dread.parent.tooltip = $"Power for the rites. Regional Madness currently yields +{rateNum} Dread/month.\nAlso gained by sacrifice and omens. Sites cost 60, 100 and 160. The final rite costs 100.";
+                _dread.parent.tooltip = $"The dark currency of the rites. Regional Madness currently distills +{rateNum} Dread/month.\nAlso reaped from sacrifice and omens. Sites demand 60, 100, and 160. The final rite demands 100.";
             }
             else
             {
                 _dreadRate.text = "";
                 _dreadRate.style.color = Palette.Muted;
-                _dread.parent.tooltip = $"Power for the rites. Gained by sacrifice, regional Madness (Madness/{Js.Num(Balance.MadnessDreadDivisor)}/month), and omens.\nSites cost 60, 100 and 160. The final rite costs 100.";
+                _dread.parent.tooltip = $"The dark currency of the rites, distilled from sacrifice, regional Madness (Madness/{Js.Num(Balance.MadnessDreadDivisor)}/month), and omens.\nSites demand 60, 100, and 160. The final rite demands 100.";
             }
             _followers.text = Format.Count(Derived.TotalFollowers(s));
             RefreshTalents(s, placing, over);
@@ -794,8 +794,8 @@ namespace Awakening.UI
             _sitesValue.style.color = riteHalted ? Palette.Danger : ready > 0 || inRite ? Palette.Cult : Palette.Text;
             RitualForecast forecast = Forecast.Ritual(s);
             _sitesBox.tooltip = riteHalted
-                ? "RITE HALTED — " + Notes.RiteHaltedSummary(riteStatus) + "\n" + Format.ForecastCopy(forecast.Message)
-                : Format.ForecastCopy(forecast.Message);
+                ? "RITE HALTED — " + Notes.RiteHaltedSummary(riteStatus) + "\n" + Prose.ForecastText(forecast.Message)
+                : Prose.ForecastText(forecast.Message);
             RefreshRite(s);
             // The alignment decision gets the chronicle's space. Full entries remain in its sheet.
             Kit.SetVisible(_tickerBox, !Kit.Compact && s.Status != "alignment");
@@ -859,7 +859,7 @@ namespace Awakening.UI
             string haltedSummary = riteHalted ? Notes.RiteHaltedSummary(riteStatus, Kit.Compact) : "";
             if (riteHalted)
                 _riteHaltedText.text = string.IsNullOrEmpty(haltedSummary)
-                    ? "RITE HALTED — restore three supported sites to resume."
+                    ? "RITE HALTED — sustain three consecrated sites to resume the chant."
                     : "RITE HALTED — " + haltedSummary;
 
             Kit.SetVisible(_bannerCause, doomed);
@@ -875,7 +875,7 @@ namespace Awakening.UI
             _marginLine.text = marginText;
             _marginLine.style.color = doomed || riteHalted ? Palette.Danger : (margin.EarliestStart >= 0 && margin.Margin <= 6 && !margin.Started) ? Palette.Warn : Palette.Text;
 
-            string forecastCopy = Format.ForecastCopy(forecast.Message);
+            string forecastCopy = Prose.ForecastText(forecast.Message);
             bool hasForecastDetail = (forecast.Urgent || rite) && !doomed && !quiet;
             Kit.SetVisible(_bannerToggle, Kit.Compact && hasForecastDetail);
             _bannerToggle.text = _bannerExpanded ? "LESS" : "MORE";
@@ -992,7 +992,7 @@ namespace Awakening.UI
                     procBadge.style.borderTopWidth = procBadge.style.borderBottomWidth = procBadge.style.borderLeftWidth = procBadge.style.borderRightWidth = 1;
                     procBadge.style.borderTopColor = procBadge.style.borderBottomColor = procBadge.style.borderLeftColor = procBadge.style.borderRightColor = Palette.Alpha(procColor, 0.7f);
                     procBadge.style.backgroundColor = Palette.Alpha(procColor, 0.08f);
-                    procBadge.tooltip = GameEngine.TalentYieldText(s, "great_procession");
+                    procBadge.tooltip = Prose.TalentYield(s, "great_procession");
                     _marginChips.Add(procBadge);
                 }
             }
@@ -1039,7 +1039,7 @@ namespace Awakening.UI
             if (readyCapstone != "")
             {
                 TalentDefinition cap = GameData.Talents[readyCapstone];
-                _capstoneInvoke.tooltip = $"{cap.Name} (0 Influence): −{Balance.WorldForgetsAwareness} world awareness, dissolves all threats.\n{GameEngine.InvokeRisk(s, readyCapstone)}";
+                _capstoneInvoke.tooltip = $"{cap.Name} (0 Influence): −{Balance.WorldForgetsAwareness} world awareness, dissolves all threats.\n{Prose.InvokeRisk(s, readyCapstone)}";
                 _capstoneSub.text = Kit.Compact ? "FORGETS" : "WORLD FORGETS";
             }
 
@@ -1115,8 +1115,8 @@ namespace Awakening.UI
             _rite.EnableInClassList("aw-button", !ready);
             if (!ready)
             {
-                _rite.text = Kit.Compact ? "Final Rite" : "Final Rite · not ready";
-                _rite.tooltip = reason;
+                _rite.text = Kit.Compact ? "Final Rite" : "Final Rite · unready";
+                _rite.tooltip = Prose.AwakeningReason(s);
                 _rite.style.color = Palette.Muted;
                 _rite.style.paddingLeft = _rite.style.paddingRight = 18;
                 _rite.style.paddingTop = 9;
@@ -1126,11 +1126,11 @@ namespace Awakening.UI
             else
             {
                 _rite.text = procession
-                    ? (Kit.Compact ? "Procession" : $"Begin Procession · {riteMonths} mo")
+                    ? (Kit.Compact ? "Procession" : $"Lead Procession · {riteMonths} mo")
                     : (Kit.Compact ? "Begin Rite" : "Begin the Final Rite");
                 _rite.tooltip = procession
-                    ? $"The Great Procession ready ({GameEngine.ProcessionRegions(s)} public regions). Spend 100 Dread and hold three sites for {riteMonths} months."
-                    : $"Ready. Spend 100 Dread and hold three sites for {riteMonths} months.";
+                    ? $"The Great Procession stands ready ({GameEngine.ProcessionRegions(s)} open realms). Spend 100 Dread and sustain three altars for {riteMonths} months."
+                    : $"The stars stand right. Spend 100 Dread and sustain three altars for {riteMonths} months.";
                 _rite.style.color = StyleKeyword.Null;
             }
         }
@@ -1138,7 +1138,7 @@ namespace Awakening.UI
         void SetTicker(LogEntry entry)
         {
             _tickerHead.text = entry != null ? ("Chronicle · " + Format.Date(entry.Month)).ToUpperInvariant() : "CHRONICLE";
-            _tickerMessage = entry?.Message ?? "The world sleeps. Choose where the dream begins.";
+            _tickerMessage = entry != null ? Prose.Chronicle(entry.Message) : "The waking world sleeps untroubled. Choose where the dream first stirs.";
             _tickerBox.tooltip = _tickerMessage + "\nOpen the chronicle  (C)";
             FitTicker();
         }
@@ -1231,7 +1231,7 @@ namespace Awakening.UI
 
         static readonly Dictionary<string, string> KindName = new Dictionary<string, string>
         {
-            ["investigation"] = "Investigation", ["raid"] = "Police Raid", ["occult"] = "Occult Hunters",
+            ["investigation"] = "Inquiry", ["raid"] = "Nocturnal Raid", ["occult"] = "Occult Lodge",
         };
 
         /// <summary>
@@ -1252,7 +1252,7 @@ namespace Awakening.UI
             card.name = "threat-card-" + id;
             if (urgent || cornered) card.style.borderTopWidth = card.style.borderBottomWidth = card.style.borderLeftWidth = card.style.borderRightWidth = 2;
             if (cornered) card.style.borderLeftWidth = 5;
-            card.tooltip = GameData.ThreatNames[threat.Kind] + (cornered ? " (Cornered: neither obstruction nor silencing is available.)" : "") + ".\nIf ignored: " + Threats.Describe(s, r);
+            card.tooltip = Prose.ThreatName(threat.Kind) + (cornered ? " (Cornered: neither obstruction nor silencing is available.)" : "") + ".\nIf ignored: " + Prose.ThreatDescribe(s, r);
             card.RegisterCallback<PointerDownEvent>(e =>
             {
                 if (e.button != 0 || e.target is Button) return;
@@ -1325,8 +1325,8 @@ namespace Awakening.UI
                 stamp.SetEnabled(opt.Ok);
                 bool haltsRite = opt.Ok && chosen == "scatter" && Notes.RiskHaltsRite(preview);
                 stamp.tooltip = opt.Ok
-                    ? GameData.Actions[chosen].Name + " (" + opt.Cost + "). " + (haltsRite ? preview.Risk : Notes.ResponseNote(r, preview, chosen) + ".")
-                    : opt.Reason + " (" + opt.Cost + ")";
+                    ? Prose.ActionName(chosen) + " (" + opt.Cost + "). " + (haltsRite ? Prose.ActionRisk(s, chosen, id, preview) : Notes.ResponseNote(r, preview, chosen) + ".")
+                    : Prose.BlockerLong(opt.Reason) + " (" + opt.Cost + ")";
                 string detail = !opt.Ok ? Notes.ThreatOptionReason(opt)
                     : haltsRite ? $"HALTS RITE · {GameEngine.ScatterMonths(s)} MO"
                     : chosen == "silence" ? $"+{Js.Num(preview.Awareness)} awareness"
@@ -1372,7 +1372,7 @@ namespace Awakening.UI
             {
                 string kind = entry.Refused ? "refused" : GameController.Classify(entry.Message);
                 if (kind == "info" || kind == "faded") continue;
-                Toast(entry.Message, kind);
+                Toast(entry.Refused ? Prose.BlockerLong(entry.Message) : Prose.Chronicle(entry.Message), kind);
             }
         }
 
@@ -1513,7 +1513,7 @@ namespace Awakening.UI
             Color accent = active.Overdue ? Palette.Warn : Palette.Cult;
             _goals.style.borderLeftColor = accent;
             Stack head = Kit.HBox(8);
-            Label cap = Kit.Caption($"First-run goals · {done}/{all.Count}", accent);
+            Label cap = Kit.Caption($"First chronicle · {done}/{all.Count}", accent);
             cap.style.flexGrow = 1;
             head.Add(cap);
             Action hideAction = () => _game.SetHideGoals(true);

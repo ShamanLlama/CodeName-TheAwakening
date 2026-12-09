@@ -190,7 +190,7 @@ namespace Awakening.UI
                 {
                     screen.LayoutSetTicker(longest);
                     yield return Frames();
-                    if (!screen.LayoutTicker.parent.tooltip.Contains(longest.Message)) Fail("ticker tooltip lost the full chronicle entry");
+                    if (!screen.LayoutTicker.parent.tooltip.Contains(Prose.Chronicle(longest.Message))) Fail("ticker tooltip lost the full chronicle entry");
                     Debug.Log($"LAYOUT_CHRONICLE_LONGEST: {longest.Message.Length} characters: {longest.Message}");
                 }
                 _ledgerBounds = screen.LayoutLedgerBar.worldBound;

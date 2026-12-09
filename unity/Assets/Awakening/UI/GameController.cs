@@ -406,7 +406,7 @@ namespace Awakening.UI
             var glyph = new RotateGlyph();
             glyph.style.width = glyph.style.height = 120 * factor;
             column.Add(glyph);
-            column.Add(Kit.Label("Turn your phone sideways", Mathf.RoundToInt(34 * factor), Palette.Lamp, Fonts.Display));
+            column.Add(Kit.Label("Turn the chart sideways", Mathf.RoundToInt(34 * factor), Palette.Lamp, Fonts.Display));
             column.Add(Kit.Label("The chart needs the long side of the screen.", Mathf.RoundToInt(19 * factor), Palette.LampDim, Fonts.DisplayItalic));
             _rotate.Add(column);
             Kit.SetVisible(_rotate, true);

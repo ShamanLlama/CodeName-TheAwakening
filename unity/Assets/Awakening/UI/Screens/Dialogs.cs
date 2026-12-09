@@ -170,15 +170,15 @@ namespace Awakening.UI
         void Guide()
         {
             _width = 620;
-            Title("How the Awakening Works");
+            Title("How the Sleeper Wakes");
             int siteMonths = _game.State != null ? GameEngine.SiteMonths(_game.State) : Balance.SiteMonths;
             // Four lines a player can hold in mind; the rest is taught by notes and goals as it comes up.
             var steps = new[]
             {
-                ("Grow", "Open cells in neighbouring regions. Followers earn Influence."),
-                ("Fund three ritual sites", $"Sacrifice followers for Dread, then prepare sites. Each takes {Format.Months(siteMonths)}: the top bar counts down the months left to fund them."),
-                ("Stay hidden", "Answer the threats on the left. At 100% world awareness the run is lost."),
-                ("Awaken", $"From {Format.Date(Balance.PreparationMonths)}, spend {Balance.FinalDread} Dread and hold three sites for {Balance.FinalMonths} months."),
+                ("Spread the Whisper", "Seed cells in bordering realms. Sworn followers yield monthly Influence."),
+                ("Consecrate Three Altars", $"Give followers to the knife for Dread, then consecrate three sites. Each needs {Format.Months(siteMonths)}: the top bar counts the months left to raise them."),
+                ("Keep the Veil", "Answer the press clippings on the left. Should world awareness reach 100%, humanity hunts the cult to ash."),
+                ("Unseal the Deep", $"From {Format.Date(Balance.PreparationMonths)}, spend {Balance.FinalDread} Dread and sustain three consecrated sites for {Balance.FinalMonths} months before the stars part."),
             };
             for (int i = 0; i < steps.Length; i++)
             {
@@ -197,7 +197,7 @@ namespace Awakening.UI
                 row.Add(text);
                 _content.Add(row);
             }
-            _content.Add(SheetUI.Body("Time runs by itself. Pause whenever you like; every action works while paused.", 16, Palette.Text));
+            _content.Add(SheetUI.Body("The calendar turns of its own accord. Pause whenever you wish; every order may be given in stillness.", 16, Palette.Text));
             if (!Kit.Touch)
             {
                 VisualElement keys = Keys();
@@ -357,7 +357,7 @@ namespace Awakening.UI
 
             var headerRow = Kit.HBox(12);
             headerRow.style.alignItems = Align.Center;
-            var heading = SheetUI.Label("Talents of the Cult", Kit.Compact ? 28 : 36, Palette.Text, Fonts.Display);
+            var heading = SheetUI.Label("Seals of the Cult", Kit.Compact ? 28 : 36, Palette.Text, Fonts.Display);
             heading.style.flexGrow = 1;
             heading.style.flexShrink = 1;
             headerRow.Add(heading);
@@ -408,8 +408,8 @@ namespace Awakening.UI
             sealsBar.Add(topLine);
 
             string subLine = taken < total
-                ? $"Next talent: {cost} Influence (you have {Format.Count(s.Influence)}). {total} seals per run; choices are permanent."
-                : $"All {total} seals of this run are spent.";
+                ? $"Next seal demands {cost} Influence ({Format.Count(s.Influence)} in hand). {total} seals unbind in this chronicle; no vow is undone."
+                : $"All {total} seals of this chronicle are broken.";
             bool shortOnInf = taken < total && unused > 0 && s.Influence < cost;
             sealsBar.Add(SheetUI.Body(subLine, Kit.Compact ? 13 : 15, shortOnInf ? Palette.Warn : Palette.Text, Fonts.Body));
             _content.Add(sealsBar);
@@ -483,14 +483,14 @@ namespace Awakening.UI
             head.Add(nameLabel);
             head.Add(Kit.Label($"{branchTaken} / 3", 12, branchTaken > 0 ? Palette.Cult : Palette.Muted, Fonts.TypeBold));
             panel.Add(head);
-            panel.Add(Kit.Body(branch.Description, Kit.Compact ? 12 : 14, Palette.Muted, Fonts.Italic));
+            panel.Add(Kit.Body(Prose.BranchDescription(branchId), Kit.Compact ? 12 : 14, Palette.Muted, Fonts.Italic));
 
             panel.Add(BuildTalentNode(s, root, cost));
 
             var forkRow = Kit.VBox(2);
             forkRow.style.alignItems = Align.Center;
             forkRow.Add(new TreeConnector(fork: true, wide: wide, rootTaken, aTaken, bTaken));
-            string forkCaption = aTaken || bTaken ? "TIER II · ONE CHOSEN, THE OTHER CLOSED" : "TIER II · CHOOSE ONE (CLOSES THE OTHER)";
+            string forkCaption = aTaken || bTaken ? "TIER II · ONE SWORN, THE OTHER SEALED" : "TIER II · SWEAR ONE PATH (SEALS THE OTHER)";
             var forkLabel = Kit.Body(forkCaption, 12, aTaken || bTaken ? Palette.Muted : Palette.Warn, Fonts.TypeBold);
             forkLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
             forkRow.Add(forkLabel);
@@ -622,7 +622,7 @@ namespace Awakening.UI
             desc.name = "talent-effect-" + t.Id;
             desc.style.flexGrow = 1;
             card.Add(desc);
-            card.tooltip = t.Description;
+            card.tooltip = Prose.TalentDescription(t.Id);
 
             if (capstone)
             {
@@ -677,7 +677,7 @@ namespace Awakening.UI
 
             if (taken)
             {
-                string yieldText = GameEngine.TalentYieldText(s, t.Id);
+                string yieldText = Prose.TalentYield(s, t.Id);
                 if (!string.IsNullOrEmpty(yieldText))
                 {
                     var yieldBox = Kit.VBox(0);
@@ -711,7 +711,7 @@ namespace Awakening.UI
             {
                 if (spent)
                 {
-                    var spentNote = Kit.Body("Spent — already invoked this run.", Kit.Compact ? 12 : 14, Palette.Muted, Fonts.Italic);
+                    var spentNote = Kit.Body("Spent — already invoked in this chronicle.", Kit.Compact ? 12 : 14, Palette.Muted, Fonts.Italic);
                     spentNote.name = "talent-spent-" + t.Id;
                     card.Add(spentNote);
                 }
@@ -726,11 +726,11 @@ namespace Awakening.UI
                     invokeBtn.style.minHeight = Kit.Touch ? 38 : 30;
                     invokeBtn.style.fontSize = Kit.Compact ? 14 : 13;
                     invokeBtn.SetEnabled(canInvoke);
-                    invokeBtn.tooltip = canInvoke ? GameEngine.InvokeRisk(s, talentId) : invokeReason;
+                    invokeBtn.tooltip = canInvoke ? Prose.InvokeRisk(s, talentId) : Prose.InvokeReason(invokeReason);
                     card.Add(invokeBtn);
                     if (!canInvoke && !string.IsNullOrEmpty(invokeReason))
                     {
-                        var why = Kit.Body(invokeReason, Kit.Compact ? 12 : 14, Palette.Warn, Fonts.Italic);
+                        var why = Kit.Body(Prose.InvokeReason(invokeReason), Kit.Compact ? 12 : 14, Palette.Warn, Fonts.Italic);
                         why.name = "invoke-reason-" + t.Id;
                         card.Add(why);
                     }
@@ -739,7 +739,7 @@ namespace Awakening.UI
             else if (!taken && !sealLocked)
             {
                 // A sealed card says SEALED in its corner; the next seal's date is in the header.
-                var why = Kit.Body(reason, Kit.Compact ? 12 : 14, excluded ? Palette.Danger : shortInf ? Palette.Warn : Palette.Muted, excluded ? Fonts.BodyBold : Fonts.Body);
+                var why = Kit.Body(Prose.TalentReason(reason), Kit.Compact ? 12 : 14, excluded ? Palette.Danger : shortInf ? Palette.Warn : Palette.Muted, excluded ? Fonts.BodyBold : Fonts.Body);
                 why.name = "talent-reason-" + t.Id;
                 card.Add(why);
             }
@@ -752,7 +752,7 @@ namespace Awakening.UI
             string talentId = _invokeTalentId;
             TalentDefinition t = GameData.Talents[talentId];
             string reason = GameEngine.InvokeReason(s, talentId);
-            string risk = GameEngine.InvokeRisk(s, talentId);
+            string risk = Prose.InvokeRisk(s, talentId);
             _width = 580;
             Title(t.Name, Palette.Omen);
             _content.Add(SheetUI.Caption("ONE-TIME CAPSTONE  ·  FREE (0 INFLUENCE)", Palette.Omen));
@@ -764,9 +764,9 @@ namespace Awakening.UI
 
             var effectBox = Kit.Panel(Palette.PaperLight, Palette.Cult, new Vector4(12, 9, 12, 10), 0.06f, 3);
             effectBox.style.borderLeftWidth = 4;
-            effectBox.Add(SheetUI.Caption("EFFECT NOW", Palette.Cult));
+            effectBox.Add(SheetUI.Caption("IMMEDIATE EFFECT", Palette.Cult));
             effectBox.Add(SheetUI.Body(
-                $"Removes {drop} world awareness ({beforeAware}% → {afterAware}%) and dissolves {activeThreats} active {(activeThreats == 1 ? "threat" : "threats")}.",
+                $"Strips {drop} world awareness ({beforeAware}% → {afterAware}%) and unravels {activeThreats} approaching {(activeThreats == 1 ? "threat" : "threats")}.",
                 16, Palette.Text, Fonts.BodyBold));
             _content.Add(effectBox);
 
@@ -774,14 +774,14 @@ namespace Awakening.UI
             riskBox.name = "invoke-risk-box";
             riskBox.style.backgroundColor = Palette.Alpha(Palette.Danger, 0.10f);
             riskBox.style.borderLeftWidth = 4;
-            riskBox.Add(SheetUI.Caption("PRICE OF INVOKING", Palette.Danger));
+            riskBox.Add(SheetUI.Caption("THE PRICE OF OBLIVION", Palette.Danger));
             var riskLabel = SheetUI.Body(risk, 16, Palette.Danger, Fonts.BodyBold);
             riskLabel.name = "invoke-risk-text";
             riskBox.Add(riskLabel);
             _content.Add(riskBox);
 
             if (!string.IsNullOrEmpty(reason))
-                _content.Add(SheetUI.Body(reason, 15, Palette.Warn, Fonts.BodyBold));
+                _content.Add(SheetUI.Body(Prose.InvokeReason(reason), 15, Palette.Warn, Fonts.BodyBold));
 
             Action confirmAction = () =>
             {
@@ -881,7 +881,7 @@ namespace Awakening.UI
                 when.style.width = 80;
                 when.style.flexShrink = 0;
                 row.Add(when);
-                var text = SheetUI.Body(entry.Message, 16);
+                var text = SheetUI.Body(Prose.Chronicle(entry.Message), 16);
                 SheetUI.Equal(text);
                 row.Add(text);
                 list.Add(row);
@@ -898,8 +898,8 @@ namespace Awakening.UI
             bool processionReady = hasProcession && riteMonths < Balance.FinalMonths;
             _width = 620;
             Title("The Stars Are Right", Palette.Cult);
-            string intro = $"{Balance.Deadline - s.ElapsedMonths} months remain to complete the awakening; the alignment closes in {Format.Date(Balance.Deadline)}. "
-                + (processionReady ? $"Beginning now launches The Great Procession ({riteMonths} months). Time is paused." : "Time is paused.");
+            string intro = $"{Balance.Deadline - s.ElapsedMonths} months remain before the heavens part in {Format.Date(Balance.Deadline)}. "
+                + (processionReady ? $"Beginning now unleashes The Great Procession ({riteMonths} months). The clock stands still." : "The clock stands still.");
             _content.Add(SheetUI.Body(intro, 17, Palette.Text, Fonts.Italic));
             var checks = Kit.VBox(8);
             _content.Add(checks);
@@ -909,17 +909,17 @@ namespace Awakening.UI
                 var r = s.Regions[id];
                 if (!r.Site.Invested) continue;
                 sites++;
-                checks.Add(Check(r.Site.Progress >= GameEngine.SiteMonths(s) && Derived.Supported(r) && !r.Site.Dormant, GameData.Regions[id].Name, Derived.SiteLabel(s, r)));
+                checks.Add(Check(r.Site.Progress >= GameEngine.SiteMonths(s) && Derived.Supported(r) && !r.Site.Dormant, GameData.Regions[id].Name, Prose.SiteLabel(s, r)));
             }
-            for (int i = sites; i < Balance.RequiredSites; i++) checks.Add(Check(false, "Unfunded site", "Fund a site in a small region"));
+            for (int i = sites; i < Balance.RequiredSites; i++) checks.Add(Check(false, "Unconsecrated altar", "Raise a site in a smaller realm"));
             checks.Add(Check(s.Dread >= Balance.FinalDread, "Dread", $"{Format.Count(s.Dread)} / {Balance.FinalDread}"));
             if (hasProcession)
             {
                 int pub = GameEngine.ProcessionRegions(s);
                 var procRow = Check(processionReady, "Great Procession",
                     processionReady
-                        ? $"{pub} public regions — rite needs {riteMonths} months (+{Js.Num(Balance.ProcessionAwareness)} awareness/mo each, no hiding)"
-                        : $"{pub} of {Balance.ProcessionPublicRegions} public regions — rite needs {riteMonths} months");
+                        ? $"{pub} open realms — rite needs {riteMonths} months (+{Js.Num(Balance.ProcessionAwareness)} awareness/mo each, no hiding)"
+                        : $"{pub} of {Balance.ProcessionPublicRegions} open realms — rite needs {riteMonths} months");
                 procRow.name = "alignment-procession-check";
                 checks.Add(procRow);
             }
@@ -932,7 +932,7 @@ namespace Awakening.UI
             }
             else if (reason != "")
             {
-                _content.Add(SheetUI.Body(reason, 16, Palette.Warn, Fonts.BodyBold));
+                _content.Add(SheetUI.Body(Prose.AwakeningReason(s), 16, Palette.Warn, Fonts.BodyBold));
             }
             string beginText = processionReady ? $"Begin the Great Procession · {riteMonths} mo · 100 Dread" : "Begin the Final Rite · 100 Dread";
             var begin = Primary(beginText, () =>
@@ -966,7 +966,7 @@ namespace Awakening.UI
             _content.Add(SheetUI.Caption($"{Format.Date(s.ElapsedMonths)} · Alignment closes {Format.Date(Balance.Deadline)}"));
             _content.Add(SheetUI.Body(Notes.RiteDoomedHeadline + ".", 18, Palette.Danger, Fonts.BodyBold));
             _content.Add(SheetUI.Body(Notes.RiteDoomedCause(s, margin), 16, Palette.Text, Fonts.Italic));
-            _content.Add(SheetUI.Body("Closing the run now records a defeat and disperses the cult before the alignment ends. You can also stay and watch the remaining months pass.", 15, Palette.Muted));
+            _content.Add(SheetUI.Body("Yielding now seals this chronicle in defeat and scatters the faithful before the alignment closes. Or you may linger and watch the last months drain away.", 15, Palette.Muted));
             Action confirmAction = () =>
             {
                 Close();
@@ -1006,14 +1006,14 @@ namespace Awakening.UI
             bool aware = s.ResultReason != null && s.ResultReason.StartsWith("The world knows", StringComparison.Ordinal);
             bool conceded = s.ResultCode == "conceded";
             var story = Notes.Ending(s);
-            _width = won ? 700 : Kit.Compact ? 660 : 668;
+            _width = Kit.Compact ? 660 : 700;
             if (won)
             {
                 _backdrop.style.backgroundColor = Palette.Alpha(Palette.OmenDeep, .9f);
                 _content.Add(SheetUI.Caption(Format.Date(s.ElapsedMonths) + " · R'lyeh rises", Palette.Cult));
                 Title("Cthulhu Awakens", Palette.Cult, 60);
                 _content.Add(SheetUI.Body("That is not dead which can eternal lie,\nAnd with strange aeons even death may die.", 20, Palette.Muted, Fonts.DisplayItalic));
-                _content.Add(SheetUI.Body(story.Cause + " The dreamer wakes.", 17, Palette.Text, Fonts.Italic));
+                _content.Add(SheetUI.Body(story.Cause + " The drowned house rises, and the dreamer wakes.", 17, Palette.Text, Fonts.Italic));
                 if (!string.IsNullOrEmpty(story.Fact)) _content.Add(SheetUI.Body(story.Fact, 16, Palette.Muted, Fonts.Italic));
             }
             else
@@ -1030,7 +1030,7 @@ namespace Awakening.UI
                 }
                 if (story.Advice.Count > 0)
                 {
-                    _content.Add(SheetUI.Caption("Next time", Palette.Cult));
+                    _content.Add(SheetUI.Caption("For the next chronicle", Palette.Cult));
                     foreach (string line in story.Advice)
                     {
                         var row = Kit.HBox(10);
@@ -1047,8 +1047,8 @@ namespace Awakening.UI
             var telemetry = s.Telemetry;
             var items = new[]
             {
-                ("Months", s.ElapsedMonths.ToString()), ("Followers", Format.Count(Derived.TotalFollowers(s))), ("Sites held", $"{Derived.ReadySites(s)} / 3"),
-                ("Sacrificed", Format.Count(telemetry.Sacrificed)), ("Lost to threats", Format.Count(telemetry.RaidLosses)),
+                ("Months", s.ElapsedMonths.ToString()), ("Faithful", Format.Count(Derived.TotalFollowers(s))), ("Altars held", $"{Derived.ReadySites(s)} / 3"),
+                ("Offered", Format.Count(telemetry.Sacrificed)), ("Lost to hunters", Format.Count(telemetry.RaidLosses)),
                 ("Threats answered", Notes.Responses.Sum(id => telemetry.Actions.TryGetValue(id, out var count) ? count : 0).ToString()),
             };
             var grid = Kit.VBox(10);
@@ -1091,8 +1091,8 @@ namespace Awakening.UI
             string seed = s.Seed;
             Action retry = () => { Close(); _game.Begin(difficulty, seed); };
             Action fresh = () => { Close(); _game.Abandon(); };
-            if (won) Buttons(Primary("New World", fresh), Secondary("Try this world again", retry), Secondary("View the Map", Close));
-            else Buttons(Primary("Try this world again", retry), Secondary("New World", fresh), Secondary("View the Map", Close));
+            if (won) Buttons(Primary("New Chronicle", fresh), Secondary("Walk this world again", retry), Secondary("Survey the Chart", Close));
+            else Buttons(Primary("Walk this world again", retry), Secondary("New Chronicle", fresh), Secondary("Survey the Chart", Close));
             var links = Kit.HBox(18);
             links.Add(SheetUI.Link("EXPORT REPORT", _game.ExportReport));
             links.Add(SheetUI.Link("GTC PLAYTEST STATUS", () => Open("playtest")));

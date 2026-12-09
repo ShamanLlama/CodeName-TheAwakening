@@ -16,6 +16,7 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
+| 0.9.6 | 2026-12-09 | *(pendiente de commit)* | `alignment-7` | `awakening-6` | Pendiente de publicación | En copia de trabajo (verificada en Linux dev) |
 | 0.9.5 | 2026-12-07 | `79cde40` | `alignment-7` | `awakening-6` | «0.9.5 demo público · comentarios completos», abierta hasta 2026-12-21 (UTC) | En itch.io (demo público) |
 | 0.9.4 | 2026-12-07 | `e6673a5` | `alignment-7` | `awakening-6` | «0.9.4 demo público · menos datos a la vista», cerrada el 2026-12-07 (UTC) con 1 partida | Reemplazada por 0.9.5 |
 | 0.9.3 | 2026-11-27 | `8db7d66` | `alignment-7` | `awakening-6` | «0.9.3 demo público · avisos sin parpadeo», cerrada el 2026-12-07 (UTC) con 18 partidas | Reemplazada por 0.9.4 |
@@ -37,6 +38,23 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 | 0.3.1 | 2026-11-02 | `2256c6c` | `alignment-2` | `awakening-1` | «0.3.1 playtest por invitación · decisiones económicas», cerrada el 2026-11-03 con 2 partidas | Reemplazada por 0.3.2 |
 | 0.3.0 | 2026-11-02 | `85f5905`; exportada desde `dbfb07f` | `alignment-2` | `awakening-1` | «0.3.0 playtest por invitación · decisiones económicas», cerrada el mismo día sin partidas | Reemplazada por 0.3.1 |
 | 0.2.0 | 2026-10-30 / 2026-10-31 | `ae38ec0`; adaptador E4–E6 en `6aa2419` | `alignment-1` | `awakening-1` | QA técnica E7 y «E7 piloto interno de gameplay» (abierta hasta 2026-11-09) | Reemplazada en itch.io por 0.3.0 el 2026-11-02 |
+
+### 0.9.6 — Reescritura de textos de interfaz en voz lovecraftiana
+
+- **Commit:** pendiente de commit en `main`.
+- **Motivo:** alinear toda la prosa visible del juego con el registro de archivo secreto de 1908–1926 (inspirado en *The Call of Cthulhu*) sin perder claridad mecánica ni romper la poda de legibilidad de `0.9.4`. Propuesta detallada en [Propuesta_rewrite_lovecraft.md](../gdd/04_Narrativa/Propuesta_rewrite_lovecraft.md).
+- **Cambios (solo capa de presentación en `Awakening.UI`; reglas `alignment-7`, núcleo `Awakening.Core`, adaptador `awakening-6`, contrato y textos de consentimiento/playtest sin cambios):**
+  - Nueva capa `UI/Text/Prose.cs` que presenta en tono lovecraftiano los textos derivados del núcleo (reglas de dificultad, nombres/descripciones/previews/riesgos/bloqueos de acciones, amenazas y presagios, descripciones y rendimientos de talentos, `SiteLabel`, `Mysticism`, `Madness`, pronósticos y entradas de la crónica/telegramas), manteniendo intactos los logs canónicos de `Core` para `GameController.Classify()`, `Notes.DatedFact()`, guardados y pruebas golden.
+  - Reescritura directa en `StartScreen.cs`, `GameScreen.cs`, `RegionPanel.cs`, `Dialogs.cs`, `Notes.cs` y `GameController.cs` (portada, guía *How the Sleeper Wakes*, notas contextuales, metas iniciales, expediente *Dossier*, *Seals of the Cult*, alineación, cierre anticipado y pantallas finales).
+  - Ajuste de ancho en la hoja final de derrota en escritorio (de 668 a 700 px, igual que victoria) para evitar recorte en `THREATS ANSWERED` y `Survey the Chart`.
+  - `UiChecks.cs` y `LayoutCheck.cs` actualizados a los nuevos textos de presentación.
+- **Verificación:**
+  - `dotnet test core-tests/Tests`: 310/310 pruebas aprobadas (el núcleo no cambia).
+  - `DISPLAY=:0 unity/shots.sh /tmp/lovecraft-checks-v2 "start --check-ui 1" "lost" "mid --select africa"`: `UI_CHECKS_PASSED`, 0 excepciones.
+  - `SKIP_BUILD=1 LAYOUT_JOBS=4 DISPLAY=:0 unity/layout-check.sh /tmp/lovecraft-layout-v2`: `LAYOUT_MATRIX: 60/60 passed; 0 failed`. (En la primera corrida falló 1/60 en `844x390-2-touch-alignment-crowd1` por un salto de línea extra en el pronóstico; se acortó `Prose.ForecastText` y pasó 60/60.)
+  - Capturas a 1600×900 revisadas visualmente (`start`, `guide`, `mid --select africa`, `capstones --dialog talents`, `won`, `lost`).
+  - Sin export WebGL ni partida humana con esta build todavía.
+- **Medición pendiente:** recoger en la próxima ronda si el tono refuerza la inmersión sin reintroducir confusión mecánica en las acciones, los plazos o las amenazas.
 
 ### 0.9.5 — Escritura completa en los campos de texto
 
