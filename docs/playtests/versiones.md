@@ -16,8 +16,8 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.9.6 | 2026-12-09 | *(pendiente de commit)* | `alignment-7` | `awakening-6` | Pendiente de publicación | En copia de trabajo (verificada en Linux dev) |
-| 0.9.5 | 2026-12-07 | `79cde40` | `alignment-7` | `awakening-6` | «0.9.5 demo público · comentarios completos», abierta hasta 2026-12-21 (UTC) | En itch.io (demo público) |
+| 0.9.6 | 2026-12-09 | `ecc23a7` | `alignment-7` | `awakening-6` | «0.9.6 demo público · voz de archivo lovecraftiana», abierta hasta 2026-12-23 (UTC) | En itch.io (demo público) |
+| 0.9.5 | 2026-12-07 | `79cde40` | `alignment-7` | `awakening-6` | «0.9.5 demo público · comentarios completos», cerrada el 2026-12-09 (UTC) con 3 partidas | Reemplazada por 0.9.6 |
 | 0.9.4 | 2026-12-07 | `e6673a5` | `alignment-7` | `awakening-6` | «0.9.4 demo público · menos datos a la vista», cerrada el 2026-12-07 (UTC) con 1 partida | Reemplazada por 0.9.5 |
 | 0.9.3 | 2026-11-27 | `8db7d66` | `alignment-7` | `awakening-6` | «0.9.3 demo público · avisos sin parpadeo», cerrada el 2026-12-07 (UTC) con 18 partidas | Reemplazada por 0.9.4 |
 | 0.9.2 | 2026-11-27 | `6a6c718`, `20496c8`; exportada desde `2908275` | `alignment-7` | `awakening-6` | «0.9.2 demo público · texto legible», cerrada el 2026-11-28 (UTC) con 1 partida | Reemplazada por 0.9.3 |
@@ -41,7 +41,7 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 ### 0.9.6 — Reescritura de textos de interfaz en voz lovecraftiana
 
-- **Commit:** pendiente de commit en `main`.
+- **Commit:** `ecc23a7` en `main`, exportada desde el mismo commit.
 - **Motivo:** alinear toda la prosa visible del juego con el registro de archivo secreto de 1908–1926 (inspirado en *The Call of Cthulhu*) sin perder claridad mecánica ni romper la poda de legibilidad de `0.9.4`. Propuesta detallada en [Propuesta_rewrite_lovecraft.md](../gdd/04_Narrativa/Propuesta_rewrite_lovecraft.md).
 - **Cambios (solo capa de presentación en `Awakening.UI`; reglas `alignment-7`, núcleo `Awakening.Core`, adaptador `awakening-6`, contrato y textos de consentimiento/playtest sin cambios):**
   - Nueva capa `UI/Text/Prose.cs` que presenta en tono lovecraftiano los textos derivados del núcleo (reglas de dificultad, nombres/descripciones/previews/riesgos/bloqueos de acciones, amenazas y presagios, descripciones y rendimientos de talentos, `SiteLabel`, `Mysticism`, `Madness`, pronósticos y entradas de la crónica/telegramas), manteniendo intactos los logs canónicos de `Core` para `GameController.Classify()`, `Notes.DatedFact()`, guardados y pruebas golden.
@@ -55,6 +55,9 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
   - Capturas a 1600×900 revisadas visualmente (`start`, `guide`, `mid --select africa`, `capstones --dialog talents`, `won`, `lost`).
   - Sin export WebGL ni partida humana con esta build todavía.
 - **Medición pendiente:** recoger en la próxima ronda si el tono refuerza la inmersión sin reintroducir confusión mecánica en las acciones, los plazos o las amenazas.
+- **Publicación (2026-12-09):** export WebGL de Unity 6000.3.25f1 desde una copia limpia de `ecc23a7`, con la configuración de la ronda nueva. Upload `21247772`, `the-awakening-0.9.6-pilot.zip` (8.990.884 bytes), seleccionado como único archivo jugable en el navegador; la 0.9.5 (`21193618`) queda oculta como respaldo. La descripción de itch.io pasa a v0.9.6 con la nota «New in 0.9.6», que nombra las acciones renombradas.
+- **GTC:** build «The Awakening 0.9.6 · alignment-7 · Unity» y ronda «0.9.6 demo público · voz de archivo lovecraftiana», con cierre el 2026-12-23. Se abrió en pausa y se habilitó tras el smoke alojado; al habilitarla se cerró la ronda 0.9.5, con 3 partidas. Mismas reglas y contrato que 0.9.5: los resultados son comparables; la comprensión de los textos, no.
+- **Comprobaciones:** smoke local del ZIP (IDs de la ronda en los datos, almacenamiento escribible, ningún envío antes del consentimiento) y smoke alojado desde el iframe del CDN de itch.io (los seis archivos coinciden con el export, cero envíos antes del consentimiento, sin errores de consola). No se probó en un teléfono físico ni se jugó una partida humana con la build alojada.
 
 ### 0.9.5 — Escritura completa en los campos de texto
 
