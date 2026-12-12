@@ -16,7 +16,7 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.10.0 | 2026-12-11 | Rama `gameplay/despertar-de-cthulhu` | `alignment-8` | `awakening-7` | Sin ronda | Prueba local de Linux, sin publicar |
+| 0.10.0 | 2026-12-11 | `75eab21` | `alignment-8` | `awakening-7` | Sin ronda | Prueba local de Linux, sin publicar |
 | 0.9.6 | 2026-12-09 | `ecc23a7` | `alignment-7` | `awakening-6` | «0.9.6 demo público · voz de archivo lovecraftiana», abierta hasta 2026-12-23 (UTC) | En itch.io (demo público) |
 | 0.9.5 | 2026-12-07 | `79cde40` | `alignment-7` | `awakening-6` | «0.9.5 demo público · comentarios completos», cerrada el 2026-12-09 (UTC) con 3 partidas | Reemplazada por 0.9.6 |
 | 0.9.4 | 2026-12-07 | `e6673a5` | `alignment-7` | `awakening-6` | «0.9.4 demo público · menos datos a la vista», cerrada el 2026-12-07 (UTC) con 1 partida | Reemplazada por 0.9.5 |
