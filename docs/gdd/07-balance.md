@@ -33,8 +33,29 @@ alone silently changes difficulty:
 | `TalentBaseCost` / `TalentCostStep` | The seal months of each difficulty | Together they decide when a policy can afford its second node; that timing, not the total price, decided whether public worship works |
 | `FinaleSitePressure` | `FinaleWarningMonths`, `RestoreMonthCost`, the capstones | The site hunt is what restoring and the three capstones answer (a shorter rite, an advanced rite, cancelled threats) |
 | `MidgamePressure` | Each difficulty's `Pressure` | It is added before the multiplier; more pressure favours the hidden strategies |
-| `ThreatGraceMonths` | Each difficulty's `Pressure`, `ThreatRollMonths` | The grace removes rolls in steps of the 4-month cadence; the pressure puts the threats back |
+| `ThreatGraceMonths` | Each difficulty's `Pressure`, `ThreatRollMonths`, `NormalPreparationThreatMonths` | A five-month respite can expire before the next seven-month check |
 | `MadnessDecay` | `ManifestMadness`, `SacrificeMadness`, `DreamsSpread` | Together they decide whether Madness can stay high and what it costs to keep it there |
+
+## Snapshot — 2026-12-11 (`alignment-9`, Unity 0.11.0)
+
+`NormalPreparationThreatMonths` vale 7. `ThreatRollMonths` sigue en 4 para Easy, Hard y
+la alineación de Normal. El primer control de la alineación se hace en el mes 200.
+La probabilidad por región, el respiro de 5 meses y el ciclo de Vale no cambian.
+
+| Normal, misma ruta y semillas | 0.10.0 | 0.11.0 |
+| --- | ---: | ---: |
+| Meses de preparación con una o más amenazas nuevas por partida | 24,2 | 17,6 |
+| Amenazas nuevas por partida antes del mes 200 | 32,1 | 25,8 |
+| Victorias de Congregación | 60/96 | 82/96 |
+| Victorias de Mano Oculta | 85/96 | 95/96 |
+| Victorias de Heraldo | 53/96 | 78/96 |
+| Victorias totales | 198/288 | 255/288 |
+
+`Playthrough.Play` ejecutó cada estrategia hasta el desenlace o el mes 224 con las semillas
+`review-0` a `review-95`, inicio en África y decisiones mensuales. Se contaron todas las
+amenazas nuevas, incluidas las directas. Si dos aparecen en el mismo mes, ese mes cuenta una
+vez en la primera fila. Los bots siguen una ruta fija y no usan los poderes opcionales.
+Queda por probar con personas si hay más tiempo para planificar sin perder tensión.
 
 ## Snapshot — 2026-11-23 (`alignment-7`, Unity 0.9.0)
 

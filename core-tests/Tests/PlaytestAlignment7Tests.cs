@@ -35,13 +35,15 @@ namespace Awakening.Core.Tests
         public void FreshAndPartialCapturesUseTheNewAdapterAndRuleset()
         {
             var game = Session();
-            Assert.Equal("alignment-8", O(Events(game).First(), "data")["ruleset"]);
+            Assert.Equal("alignment-9", O(Events(game).First(), "data")["ruleset"]);
             Assert.Equal("awakening-7", O(game.Lab.Active(), "context")["adapter"]);
             game.SetParticipation(false); game.SetParticipation(true);
             var partial = Events(game).First();
             Assert.Equal("capture_started", partial["type"]);
-            Assert.Equal("alignment-8", O(partial, "data")["ruleset"]);
+            Assert.Equal("alignment-9", O(partial, "data")["ruleset"]);
             Assert.True(PlaytestCapture.ValidEvent(partial));
+            O(partial, "data")["ruleset"] = "alignment-8";
+            Assert.True(PlaytestCapture.ValidEvent(partial)); // Previous build's queued events use the same adapter.
             O(partial, "data")["ruleset"] = "alignment-6";
             Assert.False(PlaytestCapture.ValidEvent(partial));
         }
@@ -211,7 +213,7 @@ namespace Awakening.Core.Tests
         }
 
         [Theory]
-        [InlineData("normal", "measure-7")]
+        [InlineData("normal", "measure-1")]
         [InlineData("easy", "dreams")]
         public void RealMadnessPoliciesExportNormalAndEasyBatches(string difficulty, string seed)
         {

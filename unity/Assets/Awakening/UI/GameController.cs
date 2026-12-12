@@ -654,7 +654,7 @@ namespace Awakening.UI
 
         internal static GameState DoomedState(int month = 200)
         {
-            var s = Awakening.Core.Dev.Playthrough.Play("early", "drowned", month);
+            var s = Awakening.Core.Dev.Playthrough.Play("early", "measure-7", month);
             if (s.Status == "awakening") { s.Status = "alignment"; s.FinalProgress = 0; s.RiteSites.Clear(); s.RiteMonthsRequired = Balance.FinalMonths; }
             if (!GameEngine.CanConcede(s))
             {
@@ -733,12 +733,12 @@ namespace Awakening.UI
                     break;
                 case "awakening":
                     // This seed's run reaches the final rite; month 206 is six months into it.
-                    State = Awakening.Core.Dev.Playthrough.Play("early", "resume", 206);
+                    State = Awakening.Core.Dev.Playthrough.Play("early", "measure-3", 206);
                     ShowGame();
                     break;
                 case "tight":
                     // Alignment opens with a small 2-month rite margin on this seed.
-                    State = Awakening.Core.Dev.Playthrough.Play("early", "dagon", 200);
+                    State = Awakening.Core.Dev.Playthrough.Play("early", "measure-781", 200);
                     ShowGame();
                     break;
                 case "doomed":
@@ -905,8 +905,8 @@ namespace Awakening.UI
                     break;
                 default:
                     var months = new Dictionary<string, int> { ["mid"] = 96, ["late"] = 170, ["alignment"] = 200, ["won"] = Balance.Deadline, ["lost"] = Balance.Deadline };
-                    // With alignment-8, "measure-3" awakens Cthulhu (8-month Procession) and "drowned" loses at the deadline (month 224).
-                    string seed = scenario == "won" ? "measure-3" : scenario == "lost" ? "drowned" : "rlyeh";
+                    // With alignment-9, "measure-3" awakens Cthulhu (8-month Procession) and "measure-7" loses at the deadline (month 224).
+                    string seed = scenario == "won" ? "measure-3" : scenario == "lost" ? "measure-7" : "rlyeh";
                     State = Awakening.Core.Dev.Playthrough.Play("early", seed, months.TryGetValue(scenario, out int m) ? m : 96);
                     ShowGame();
                     break;

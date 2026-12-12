@@ -1,6 +1,6 @@
 # 01. Resumen de reglas y flujo de partida
 
-**Estado:** `alignment-8` (Unity `0.10.0`, rama local de gameplay). Código en `unity/Assets/Awakening/Core/Rules/`.
+**Estado:** `alignment-9` (Unity `0.11.0`, rama local de gameplay). Código en `unity/Assets/Awakening/Core/Rules/`.
 
 ## Premisa mecánica
 
@@ -61,8 +61,9 @@ Cada mes simulado corre en `GameEngine.AdvanceSimulation` en este orden:
 6. Si el rito está activo y hay 3 sitios listos y apoyados, avanza 1 mes (`FinalProgress`).
 7. Se comprueban en orden: victoria, derrota por awareness (100) y derrota por calendario
    (mes 224).
-8. El director (`Director.Tick`) mueve a Vale cuando vence su plazo y hace tiradas de amenazas cada 4 meses y oportunidades cada
-   12 meses.
+8. El director mueve a Vale cuando vence su plazo. En Normal hace tiradas de amenazas cada
+   7 meses durante la preparación y cada 4 desde el mes 200. Easy y Hard mantienen el
+   intervalo de 4 meses. Las oportunidades se revisan cada 12 meses en las tres dificultades.
 
 Las acciones del jugador no consumen meses; las limitan la Influence, el Dread, los seguidores,
 los sellos de talentos y los cooldowns. Pausar para pensar y actuar es parte normal del juego.

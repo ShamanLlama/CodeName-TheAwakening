@@ -8,7 +8,11 @@ y (3) qué problemas históricos ya quedaron cerrados.
 
 ---
 
-## Pruebas pendientes de la rama local 0.10.0
+## Pruebas pendientes de la rama local 0.11.0
+
+En Normal, observar si el jugador puede completar un plan de expansión entre avisos.
+Distinguir las interrupciones por tiradas aleatorias de las que provocan Vale o las acciones
+del propio jugador. Revisar si la vuelta a 4 meses desde la alineación se entiende a tiempo.
 
 Comprobar si el jugador entiende a tiempo cómo formar la protección de 48 meses y si puede
 anticipar la próxima visita de Vale. Observar si sacrifica una cuarta célula durante el rito,

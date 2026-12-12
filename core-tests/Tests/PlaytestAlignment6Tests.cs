@@ -155,8 +155,8 @@ namespace Awakening.Core.Tests
 
         [Theory]
         [InlineData("early", "procession")]
-        [InlineData("late", "measure-0")]
-        [InlineData("terror", "measure-7")]
+        [InlineData("late", "measure-14")]
+        [InlineData("terror", "measure-1")]
         public void RealPoliciesEmitCapstonesYieldsAndEveryRiteTick(string strategy, string seed)
         {
             var game = Play(strategy, seed);
@@ -204,7 +204,7 @@ namespace Awakening.Core.Tests
         public void RealScatteringHaltsTheRiteAndDreamSacrificesReportBothOutcomes()
         {
             bool scattered = false, sacrificed = false;
-            var game = Play("terror", "measure-7", g =>
+            var game = Play("terror", "measure-1", g =>
             {
                 if (scattered || g.State.Status != "awakening") return;
                 Assert.True(GameEngine.PreviewAction(g.State, "scatter", Targets[0]).Ok);
@@ -214,7 +214,7 @@ namespace Awakening.Core.Tests
                     {
                         g.Act("sacrifice", id); sacrificed = true; break;
                     }
-            });
+            }, madnessPolicy: true);
             Assert.True(scattered && sacrificed);
             var events = Events(game);
             Assert.Contains(events, e => Equals(e["type"], "action_performed") && Equals(O(e, "data").GetValueOrDefault("rite_advanced"), false));
@@ -247,7 +247,7 @@ namespace Awakening.Core.Tests
         public void ARealRiteResumesPartialCaptureWithoutInventingItsStartOrTalents()
         {
             bool resumed = false;
-            var game = Play("terror", "measure-7", g =>
+            var game = Play("terror", "measure-1", g =>
             {
                 if (resumed || g.State.Status != "awakening") return;
                 g.SetParticipation(false); g.SetParticipation(true);
@@ -266,7 +266,7 @@ namespace Awakening.Core.Tests
         [Fact]
         public void V5ValidatorRejectsMalformedObservationsAndRetiredResponses()
         {
-            var game = Play("terror", "measure-7");
+            var game = Play("terror", "measure-1");
             var events = Events(game);
             void Reject(string kind, Action<Dictionary<string, object>> mutate)
             {

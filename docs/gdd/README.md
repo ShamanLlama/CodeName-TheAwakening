@@ -45,11 +45,11 @@ Para consultar o modificar una regla vigente, ve a su capítulo técnico (`01`�
 | 09 — Producción | [Alcance y validación](09_Produccion/Alcance_y_validacion.md) | Inventario actual, beta abierta, Camino 1 vs. Camino 2 (Unity Grant) y riesgos |
 | 10 — Público y negocio | [Público y distribución](10_Marketing_y_Negocio/Publico_y_distribucion.md) | Demo público en itch.io, ruta a Steam, LLC/registros y eventos |
 
-## Referencia detallada de las reglas vigentes (`alignment-7`)
+## Referencia de reglas y cambios locales
 
-Los capítulos `01` a `06` están consolidados en español sobre las reglas vigentes de
-`alignment-7` (Unity `0.9.0`–`0.9.1`) y enlazan directamente a
-`unity/Assets/Awakening/Core/Rules/`. El historial detallado de cada iteración de balance y
+La base pública usa `alignment-7`. En la rama local 0.11.0 (`alignment-9`), [oposición](05-opposition.md)
+y [ritmo de partida](03_Mapa_Estrategico/Mapa_y_ritmo.md) detallan la nueva frecuencia de
+amenazas durante la preparación en Normal. El historial detallado de cada iteración de balance y
 sus mediciones de bot sigue en [Experiencia y loops](02_Game_Design/Experiencia_y_loops.md),
 [08 — Design rationale](08-rationale.md) y [versiones.md](../playtests/versiones.md).
 
@@ -61,7 +61,7 @@ sus mediciones de bot sigue en [Experiencia y loops](02_Game_Design/Experiencia_
 | [04 — Visibility and awareness](04-visibility.md) | Exposición regional, awareness mundial, culto público y frenos (`conceal`, `bury`, talentos) |
 | [05 — Opposition](05-opposition.md) | Presión de amenazas, respuestas (`counter`, `scatter`, `silence`), respiro y oportunidades |
 | [06 — Ritual sites](06-ritual-sites.md) | Apoyo, preparación, restauración, aceleración, remates y previsión del rito final |
-| [07 — Balance values](07-balance.md) | Política de fuente única y fotografías fechadas de valores hasta `alignment-7` |
+| [07 — Balance values](07-balance.md) | Política de fuente única y mediciones hasta `alignment-9` |
 | [08 — Design rationale](08-rationale.md) | Motivos históricos de los cambios de reglas y evidencia registrada |
 | [09 — Open problems](09-open-problems.md) | Problemas observados, riesgos de `alignment-7` e ítems diferidos por decidir |
 

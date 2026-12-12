@@ -74,7 +74,7 @@ namespace Awakening.Core.Rules
             }
         }
         public static bool SiteHunt(GameState state) => state.ElapsedMonths >= Balance.PreparationMonths;
-        /// <summary>Chance that this region's cell draws a threat at the next roll (every Balance.ThreatRollMonths months).</summary>
+        /// <summary>Chance that this region's cell draws a threat at the next random roll.</summary>
         public static double ThreatPressure(GameState state, string id)
         {
             var r = state.Regions[id];
@@ -89,7 +89,9 @@ namespace Awakening.Core.Rules
             Inspector.Tick(state);
             if (state.ElapsedMonths == Balance.PreparationMonths - Balance.FinaleWarningMonths)
                 Derived.AddLog(state, F("The world senses the coming alignment. In {0} months threats against ritual sites will intensify; keep Influence in reserve.", Balance.FinaleWarningMonths));
-            if (state.ElapsedMonths % Balance.ThreatRollMonths == 0)
+            int interval = state.Difficulty == "normal" && !SiteHunt(state)
+                ? Balance.NormalPreparationThreatMonths : Balance.ThreatRollMonths;
+            if (state.ElapsedMonths % interval == 0)
             {
                 foreach (string id in GameData.RegionIds)
                 {

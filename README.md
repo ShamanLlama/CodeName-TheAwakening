@@ -6,7 +6,7 @@ The game is set in a lamp-lit cult archive from 1908 to 1926: the map is an old 
 
 ## Status
 
-- **Version 0.10.0**, local gameplay build. Rules `alignment-8`. Changes per build are in the [version log](docs/playtests/versiones.md).
+- **Version 0.11.0**, local gameplay build. Rules `alignment-9`. Changes per build are in the [version log](docs/playtests/versiones.md).
 - **Engine:** Unity 6.3 LTS (6000.3.25f1) since 0.5.0. Versions 0.2.0–0.4.0 were made in Godot 4.7. They stay in `godot/` and on the `godot` branch until that version is retired.
 - **Release:** a free, short, complete game, released mainly on **Steam** as a desktop build (Linux now, Windows later).
 - **Public demo:** the free browser demo is on [itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu), open without a password since 2026-11-24. The game is still in development. Each build gets its own round in GTC Playtest Lab, and data is recorded only with the player's consent.
@@ -18,7 +18,7 @@ The design, the decisions taken and the open questions are in the [GDD](docs/gdd
 1. Choose a difficulty, optionally enter a world seed, and click **Begin**. The first time, the game asks whether you want to join the playtest. Both choices let you play.
 2. Click a region on the map, then **Begin Here** to found your first cult.
 3. Click any region to open its case file. Actions are grouped under **CULT**, **RITES**, **OMENS** and **DEEP**. With a mouse, hover over an action to see its cost, risk and why it is unavailable, then click it. On a touch screen, the first tap explains the action and a button below performs it.
-4. Threats appear as cuttings at the top left. The three basic responses are **OBSTRUCT**, **SCATTER** and **SILENCE**.
+4. Threats appear as cuttings at the top left. On Normal, random checks occur every seven months during preparation and every four months from alignment onward. Easy and Hard keep four-month checks throughout. Inspector Vale and your own actions can draw attention between checks. The three basic responses are **OBSTRUCT**, **SCATTER** and **SILENCE**.
 5. Track Inspector Vale on the chart. Follow his countdown, buy him off or use a false prophecy to lead him to another cell.
 6. Story pages stop the clock until you decide. Click the ledger line at the bottom to review earlier decisions.
 

@@ -1,6 +1,6 @@
 # Experiencia, loops y sistemas
 
-**Versión 0.10 · 2026-12-11 · Reglas `alignment-8` en la rama local de gameplay.**
+**Versión 0.11 · 2026-12-11 · Reglas `alignment-9` en la rama local de gameplay.**
 
 ## Pilares de la base actual
 
@@ -603,6 +603,19 @@ preparación del altar más avanzado o pagar 80 Dread y un sexto de cada congreg
 (un tercio con Madness de 50 o más). Estas dos últimas vías exponen los altares sin tregua a
 investigaciones. En el despertar puedes consumir una célula entera para adelantar hasta 2 meses
 (3 con *Dreams of R'lyeh*) a cambio de 5 de awareness. El altar local se pierde con la célula.
+
+## Cambios de `alignment-9` — 2026-12-11
+
+En la prueba de 0.10.0 las investigaciones interrumpían demasiado la expansión. En Normal
+se espacian las tiradas aleatorias de 4 a 7 meses durante la preparación. El jugador gana
+tiempo para elegir una región, preparar un altar o usar un poder entre avisos. Desde el mes
+200 se conserva la presión del cierre. Vale, las amenazas directas y las treguas mantienen
+sus plazos. Easy y Hard conservan su calendario.
+
+En la misma ruta simulada, los meses de preparación con al menos una amenaza nueva bajaron
+de 24,2 a 17,6 por partida. La próxima prueba con jugadores debe comprobar si se puede
+planificar una expansión entre avisos y si las amenazas simultáneas todavía saturan el mapa.
+Ver [reglas de oposición](../05-opposition.md) y [medición](../07-balance.md).
 
 ## Acciones y progresión actuales
 

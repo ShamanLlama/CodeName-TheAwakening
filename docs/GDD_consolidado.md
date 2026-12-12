@@ -4,6 +4,10 @@
 **Versión del juego:** `v0.9.1` (`alignment-7`, Unity 6.3 LTS, demo público en `https://shamanllamagames.itch.io/the-awakening-of-cthulhu`)  
 **Fecha de compilación:** 2026-11-25
 
+**Actualización local del 11 de diciembre de 2026.** Los capítulos 3, 7 y 9 incluyen el
+ritmo de amenazas de 0.11.0 (`alignment-9`). La demo pública conserva sus reglas.
+[Medición de balance](gdd/07-balance.md) · [Historial de cambios](playtests/versiones.md)
+
 Este archivo reúne en un solo documento de lectura corrida los capítulos vigentes del GDD modular de [docs/gdd/README.md](gdd/README.md). Los valores ejecutables viven en `unity/Assets/Awakening/Core/Rules/Balance.cs` y `GameData.cs`; el historial detallado de iteraciones (`alignment-1` a `alignment-7`) se conserva aparte en [Experiencia y loops](gdd/02_Game_Design/Experiencia_y_loops.md), [07 — Balance](gdd/07-balance.md) y [versiones.md](playtests/versiones.md).
 
 ## Índice
@@ -138,7 +142,7 @@ tensiones manejas y cómo alcanzas el despertar.
 
 ## 3. Reglas generales y flujo de partida
 
-**Estado:** `alignment-7` (Unity `0.9.0` / `0.9.1`). Código en `unity/Assets/Awakening/Core/Rules/`.
+**Estado:** `alignment-9` (Unity `0.11.0`, rama local de gameplay). Código en `unity/Assets/Awakening/Core/Rules/`.
 
 ### Premisa mecánica
 
@@ -155,7 +159,8 @@ de la ventana de alineación antes de que el mundo te descubra o venza el plazo.
    cada seguidor sube el conocimiento global (`Awareness`).
 2. **Defender exige elegir.** Toda amenaza tiene tres respuestas garantizadas en monedas
    distintas: Influence y 12 meses de espera (`counter`), meses con la célula oculta
-   (`scatter`), o Dread y awareness (`silence`).
+   (`scatter`), o Dread y awareness (`silence`). Al sostener tres altares también puedes
+   devorar un recuerdo o desviar la investigación a otra célula.
 3. **La ubicación cambia el plan.** El apoyo de un sitio depende de la población total de su
    región. Además, el escepticismo, la resistencia institucional y el `Mysticism` cambian lo
    que cuesta reclutar, manifestar y defender.
@@ -170,7 +175,7 @@ de la ventana de alineación antes de que el mundo te descubra o venza el plazo.
 | Colocación | `placing` | Eliges región inicial (`GameEngine.PlaceStartingFoothold`). El tiempo está detenido. |
 | Preparación | `playing` | Meses 0 a 199 (ene. 1908 a ago. 1924): expandes la red, tomas talentos al abrirse sellos, gestionas visibilidad y `Madness`, y preparas 3 sitios. |
 | Alineación | `alignment` | Mes 200 (sept. 1924): el reloj pausa y se abre la ventana de 24 meses (`Balance.AlignmentMonths`) para iniciar el rito. |
-| Rito final | `awakening` | Sostienes 3 sitios listos durante 12 meses acumulados (u 8 con *The Great Procession*) mientras el mundo caza tus sitios. |
+| Rito final | `awakening` | Sostienes 3 sitios listos durante 12 meses acumulados (u 8 con *The Great Procession*) en tres fases con decisiones propias (*The Dreams*, *The Breach* y *The Waking*). |
 | Resuelta | `won` / `lost` | La partida termina con su código en `GameState.ResultCode`. |
 
 El calendario dura `Balance.PreparationMonths` (200) + `Balance.AlignmentMonths` (24) = 224
@@ -191,14 +196,16 @@ Cada mes simulado corre en `GameEngine.AdvanceSimulation` en este orden:
    (`GameEngine.MadnessDreadTotal`).
 4. Por región: reclutamiento automático, deriva de exposición, avance de preparación de sitios
    (más aceleración por `Madness`) y awareness mensual por sitios, células públicas o `Madness`
-   alta.
+   alta. Hasta el mes 200 inclusive, tener al menos un sitio listo suma un mes de protección
+   (máximo 48). La profetisa aporta 1 Dread al mes mientras su célula esté activa.
 5. Sube la `Awareness` global según la fracción de la humanidad que sigue al culto
    (`Derived.CultShare`, sin contar células públicas si tienes *Open worship*).
 6. Si el rito está activo y hay 3 sitios listos y apoyados, avanza 1 mes (`FinalProgress`).
 7. Se comprueban en orden: victoria, derrota por awareness (100) y derrota por calendario
    (mes 224).
-8. Corre el director (`Director.Tick`): tiradas de amenazas cada 4 meses y oportunidades cada
-   12 meses.
+8. El director mueve a Vale cuando vence su plazo. En Normal hace tiradas de amenazas cada
+   7 meses durante la preparación y cada 4 desde el mes 200. Easy y Hard mantienen el
+   intervalo de 4 meses. Las oportunidades se revisan cada 12 meses en las tres dificultades.
 
 Las acciones del jugador no consumen meses; las limitan la Influence, el Dread, los seguidores,
 los sellos de talentos y los cooldowns. Pausar para pensar y actuar es parte normal del juego.
@@ -207,7 +214,8 @@ los sellos de talentos y los cooldowns. Pausar para pensar y actuar es parte nor
 
 - **Victoria (`awakened`):** inicias el rito dentro de la ventana (con 3 sitios listos y
   `Balance.FinalDread` = 100 Dread) y acumulas los meses requeridos antes del mes 224. El
-  progreso es acumulativo: perder apoyo pausa el conteo sin reiniciarlo.
+  progreso es acumulativo. Perder apoyo detiene el rito incluso si la última ofrenda llenó
+  el medidor. La victoria se comprueba al avanzar el mes con tres sitios activos.
 - **Derrota por conocimiento global (`world_awareness`):** `Awareness` llega a 100 y la partida
   termina al instante ese mes.
 - **Derrota por calendario (`deadline`):** llega el mes 224 sin completar el rito.
@@ -508,20 +516,31 @@ pública puede volver a la clandestinidad.
 
 ## 7. Oposición, amenazas y oportunidades
 
-**Estado:** consolidado sobre `alignment-7` (Unity `0.9.0` / `0.9.1`). Fuente de verdad en código: `Director.cs`, `Threats.cs`, `GameEngine.cs` y `Balance.cs`.
+**Estado:** rama local `alignment-9` (Unity `0.11.0`). Fuente de verdad en código: `Director.cs`, `Threats.cs`, `GameEngine.cs` y `Balance.cs`.
 
 El mundo no es una IA rival independiente, sino un sistema de presión determinista
 (`Director.Tick`) que reacciona a lo visible y arriesgado que se vuelve tu culto.
 
 ### Cadencias del Director
 
-Corre al cierre de cada mes con dos ritmos independientes:
+Al cierre del mes, cada región con seguidores, sin amenaza pendiente, sin dispersión y
+fuera de la tregua puede recibir una amenaza según su presión regional. La tirada puede
+dejar todas las regiones en calma o activar varias a la vez.
 
-- **Tiradas de amenaza:** cada **4 meses** (`Balance.ThreatRollMonths`), cada región con
-  seguidores, sin amenaza pendiente, sin estar dispersa y fuera de respiro tira contra su
-  presión regional (`Director.ThreatPressure`).
-- **Oportunidades:** cada **12 meses**, una región con célula y sin oportunidad activa recibe
-  un presagio o figura con vigencia de 8 meses.
+| Dificultad | Preparación, meses 1 a 199 | Desde la alineación, mes 200 |
+| --- | --- | --- |
+| Normal | Cada 7 meses, del 7 al 196 | Cada 4 meses, empezando en el 200 |
+| Easy y Hard | Cada 4 meses, del 4 al 196 | Cada 4 meses, empezando en el 200 |
+
+En Normal, `Director.Tick` usa `Balance.NormalPreparationThreatMonths` hasta la alineación.
+En los demás casos usa `Balance.ThreatRollMonths`. Se cuentan los meses desde el inicio
+de la partida. Si una célula obstruye en el mes 7, su tregua de 5 meses vence en el 12.
+La siguiente tirada llega en el 14 y la célula podrá volver a obstruir en el 19.
+
+Este calendario rige las investigaciones, las redadas y las amenazas ocultistas aleatorias.
+Financiar un sitio, usar una visión o atraer a Vale puede desencadenar una amenaza entre
+tiradas. Vale conserva su ciclo de 12 meses. Las oportunidades también se revisan cada
+12 meses y duran 8 meses.
 
 En el mes 176 (`PreparationMonths − 24`), el director emite un aviso anunciando que al abrirse
 la alineación (mes 200) se intensificará la caza contra los sitios rituales.
@@ -690,7 +709,7 @@ que ninguna partida completa el árbol. Cada talento tomado registra y muestra l
 
 ## 9. Mapa estratégico y ritmo de partida
 
-**Versión:** 0.4 · **Fecha:** 2026-11-25 · **Estado:** mapa y calendario implementados (`alignment-7`); duración objetivo de 15–30 min con pausas en validación durante la beta abierta.
+**Versión:** 0.5 · **Fecha:** 2026-12-11 · **Estado:** calendario local de `alignment-9`; duración objetivo de 15–30 min con pausas en validación durante la beta abierta.
 
 ### Función del mapa
 
@@ -729,8 +748,11 @@ amenazas y el coste/efecto de manifestar (`alignment-5`).
 1. **Colocación (`placing`):** elegir región inicial; el tiempo no avanza.
 2. **Preparación (`playing`):** meses 0–199 (enero 1908 – agosto 1924). Expandir la red,
    tomar talentos al abrirse sellos, acumular Dread, gestionar `Madness` y preparar 3 sitios.
+   En Normal, las tiradas aleatorias de amenazas se espacian 7 meses (14 segundos a 1×).
+   En Easy y Hard se mantienen cada 4 meses (8 segundos a 1×).
 3. **Alineación (`alignment`):** mes 200 (septiembre 1924). Pausa automática para revisar si
-   el rito puede empezar. La ventana dura 24 meses (hasta mes 224, septiembre 1926).
+   el rito puede empezar. Desde aquí todas las dificultades tienen tiradas cada 4 meses.
+   La ventana dura 24 meses (hasta mes 224, septiembre 1926).
 4. **Rito final (`awakening`):** sostener 3 sitios listos durante **12 meses acumulados**
    (u **8 meses** con *The Great Procession*, y adelantable con *Dreams of R'lyeh*), mientras
    sube la caza de sitios (`+0,6` de presión).

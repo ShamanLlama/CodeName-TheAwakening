@@ -190,7 +190,8 @@ namespace Awakening.Core.Tests
         [Fact]
         public void NobodyHuntsAScatteredCell()
         {
-            var s = Threatened(); s.Regions["africa"].Threat = null; s.Regions["africa"].Exposure = 100.0; s.Awareness = 90.0;
+            var s = Threatened(); s.ElapsedMonths = Balance.NormalPreparationThreatMonths;
+            s.Regions["africa"].Threat = null; s.Regions["africa"].Exposure = 100.0; s.Awareness = 90.0;
             s.Regions["africa"].Scattered = true; s.Regions["africa"].ScatteredUntil = s.ElapsedMonths + Balance.ScatterMonths;
             for (int attempt = 0; attempt < 40; attempt++)
             {

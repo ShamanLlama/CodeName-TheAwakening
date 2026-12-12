@@ -23,7 +23,7 @@ namespace Awakening.Core.Tests
             string body = (string)Item(stored, "jobs", 0)["body"];
             var state = State(); state.Seed = "godot-stored-fixture"; state.Ruleset = "alignment-3";
             Assert.Equal(stored["signature"], PlaytestCapture.Signature(state));
-            state.Ruleset = "alignment-8";
+            state.Ruleset = "alignment-9";
             Assert.True(c.Restore()); c.Resume(state);
             Assert.NotEqual(stored["active"], c.Data["active"]);
             Assert.Equal("awakening-7", O(c.Active(), "context")["adapter"]);
@@ -65,7 +65,7 @@ namespace Awakening.Core.Tests
             var restored = new PlaytestCapture(() => rig.Unix);
             restored.Configure(Configuration(), Saved(rig.Capture, rig.State));
             Assert.False(restored.Corrupt);
-            rig.State.Ruleset = "alignment-8";
+            rig.State.Ruleset = "alignment-9";
             Assert.True(restored.Restore()); restored.Resume(rig.State);
             Assert.Equal(body, Item(restored.Data, "jobs", 0)["body"]);
             Assert.Equal("awakening-7", O(restored.Active(), "context")["adapter"]);

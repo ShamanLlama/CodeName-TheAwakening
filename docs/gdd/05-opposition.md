@@ -1,19 +1,30 @@
 # 05 — Oposición, amenazas y oportunidades
 
-**Estado:** consolidado sobre `alignment-7` (Unity `0.9.0` / `0.9.1`). Fuente de verdad en código: `Director.cs`, `Threats.cs`, `GameEngine.cs` y `Balance.cs`.
+**Estado:** rama local `alignment-9` (Unity `0.11.0`). Fuente de verdad en código: `Director.cs`, `Threats.cs`, `GameEngine.cs` y `Balance.cs`.
 
 El mundo no es una IA rival independiente, sino un sistema de presión determinista
 (`Director.Tick`) que reacciona a lo visible y arriesgado que se vuelve tu culto.
 
 ## Cadencias del Director
 
-Corre al cierre de cada mes con dos ritmos independientes:
+Al cierre del mes, cada región con seguidores, sin amenaza pendiente, sin dispersión y
+fuera de la tregua puede recibir una amenaza según su presión regional. La tirada puede
+dejar todas las regiones en calma o activar varias a la vez.
 
-- **Tiradas de amenaza:** cada **4 meses** (`Balance.ThreatRollMonths`), cada región con
-  seguidores, sin amenaza pendiente, sin estar dispersa y fuera de respiro tira contra su
-  presión regional (`Director.ThreatPressure`).
-- **Oportunidades:** cada **12 meses**, una región con célula y sin oportunidad activa recibe
-  un presagio o figura con vigencia de 8 meses.
+| Dificultad | Preparación, meses 1 a 199 | Desde la alineación, mes 200 |
+| --- | --- | --- |
+| Normal | Cada 7 meses, del 7 al 196 | Cada 4 meses, empezando en el 200 |
+| Easy y Hard | Cada 4 meses, del 4 al 196 | Cada 4 meses, empezando en el 200 |
+
+En Normal, `Director.Tick` usa `Balance.NormalPreparationThreatMonths` hasta la alineación.
+En los demás casos usa `Balance.ThreatRollMonths`. Se cuentan los meses desde el inicio
+de la partida. Si una célula obstruye en el mes 7, su tregua de 5 meses vence en el 12.
+La siguiente tirada llega en el 14 y la célula podrá volver a obstruir en el 19.
+
+Este calendario rige las investigaciones, las redadas y las amenazas ocultistas aleatorias.
+Financiar un sitio, usar una visión o atraer a Vale puede desencadenar una amenaza entre
+tiradas. Vale conserva su ciclo de 12 meses. Las oportunidades también se revisan cada
+12 meses y duran 8 meses.
 
 En el mes 176 (`PreparationMonths − 24`), el director emite un aviso anunciando que al abrirse
 la alineación (mes 200) se intensificará la caza contra los sitios rituales.

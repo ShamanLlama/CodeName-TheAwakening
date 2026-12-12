@@ -747,7 +747,7 @@ namespace Awakening.UI
 
             foreach (string outcome in new[] { "won", "lost" })
             {
-                game.State = Awakening.Core.Dev.Playthrough.Play("early", outcome == "won" ? "measure-3" : "drowned", Balance.Deadline);
+                game.State = Awakening.Core.Dev.Playthrough.Play("early", outcome == "won" ? "measure-3" : "measure-7", Balance.Deadline);
                 Check(game.State.Status == outcome, outcome + " harness seed ends as " + outcome);
                 game.Lab.StartRun(GameController.Capture(GameEngine.CreateGameState("normal", "ending")));
                 game.Lab.EmitEvent("run_finished", new Dictionary<string, object> { ["outcome"] = outcome, ["reason"] = outcome == "won" ? "awakened" : "deadline" }, GameController.Capture(game.State), "ended");
@@ -900,7 +900,7 @@ namespace Awakening.UI
             yield return Layout();
             Check(game.CurrentScreen is GameScreen && game.State.Status == "placing" && game.State.ElapsedMonths == 0
                 && game.State.Difficulty == "hard" && game.State.Seed == "retry-world", "Try this world again keeps seed and difficulty");
-            game.State = Awakening.Core.Dev.Playthrough.Play("early", "drowned", Balance.Deadline);
+            game.State = Awakening.Core.Dev.Playthrough.Play("early", "measure-7", Balance.Deadline);
             game.ShowGame();
             yield return Layout();
             screen = (GameScreen)game.CurrentScreen;

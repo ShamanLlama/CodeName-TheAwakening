@@ -62,7 +62,7 @@ namespace Awakening.Core.Tests
         // changes later rolls); and Easy sites (20 months) and talents.
         [Theory]
         [MemberData(nameof(GodotTraces))]
-        public void GodotTracesStillMatchUntilAlignment7Diverges(string file)
+        public void GodotTracesStillMatchUntilRulesDiverge(string file)
         {
             var trace = GoldenTraces.LoadTrace(Path.Combine(GodotGoldenDirectory, file));
             var state = GameEngine.CreateGameState((string)trace["difficulty"], (string)trace["seed"]);
@@ -73,13 +73,16 @@ namespace Awakening.Core.Tests
                 var commands = ((List<object>)step["commands"]).Cast<Dictionary<string, object>>().ToList();
                 double months = Convert.ToDouble(step["months"], CultureInfo.InvariantCulture);
                 bool diverges = commands.Any(c => (string)c["op"] == "doctrine" || (string)c["op"] == "action" && Alignment7Actions.Contains((string)c["id"]))
-                    || state.Difficulty != "easy" && state.Status != "placing" && state.ElapsedMonths + months >= Balance.ThreatRollMonths
-                    || state.ElapsedMonths + months >= Balance.PreparationMonths && state.Regions.Values.Any(r => r.Site.Invested)
-                    || state.ElapsedMonths + months >= Balance.MidgamePressureMonth
-                    || state.Difficulty == "easy" && state.Status != "placing" && state.ElapsedMonths + months >= Balance.ThreatRollMonths;
+                    // Godot rolls in month 4 even on a step with no orders. Normal now first rolls in month 7.
+                    || state.Status != "placing" && state.ElapsedMonths + months >= Balance.ThreatRollMonths;
+                if (diverges)
+                {
+                    Assert.True(matched > 0, file + " diverged before its first step");
+                    return;
+                }
                 foreach (var command in commands)
                 {
-                    if (diverges || (string)command["op"] == "action" && (string)command["id"] == "conceal" && GameEngine.ConcealWorldCooldown(state) > 0 && state.Awareness > 0)
+                    if ((string)command["op"] == "action" && (string)command["id"] == "conceal" && GameEngine.ConcealWorldCooldown(state) > 0 && state.Awareness > 0)
                     {
                         Assert.True(matched > 0, file + " diverged before its first step");
                         return;

@@ -4,7 +4,7 @@ namespace Awakening.Core.Rules
 {
     public static class Balance
     {
-        public const string Ruleset = "alignment-8";
+        public const string Ruleset = "alignment-9";
         public const int PreparationMonths = 200;
         public const int AlignmentMonths = 24;
         public const int FinalMonths = 12;
@@ -63,6 +63,7 @@ namespace Awakening.Core.Rules
         public const int FigureSiteProgress = 8;
         public const int ThreatWarningMonths = 5;
         public const int ThreatRollMonths = 4;
+        public const int NormalPreparationThreatMonths = 7;
         // alignment-5: the talent tree (seal months and the costs of each difficulty live in GameData.Difficulties).
         /// <summary>Normal's talent prices; DifficultyDefinition.TalentBaseCost and TalentCostStep rule (alignment-7).</summary>
         public const int TalentBaseCost = 40;

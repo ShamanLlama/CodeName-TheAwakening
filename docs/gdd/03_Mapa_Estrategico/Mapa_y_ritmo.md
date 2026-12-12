@@ -1,6 +1,6 @@
 # Mapa estratégico y ritmo de partida
 
-**Versión:** 0.4 · **Fecha:** 2026-11-25 · **Estado:** mapa y calendario implementados (`alignment-7`); duración objetivo de 15–30 min con pausas en validación durante la beta abierta.
+**Versión:** 0.5 · **Fecha:** 2026-12-11 · **Estado:** calendario local de `alignment-9`; duración objetivo de 15–30 min con pausas en validación durante la beta abierta.
 
 ## Función del mapa
 
@@ -39,8 +39,11 @@ amenazas y el coste/efecto de manifestar (`alignment-5`).
 1. **Colocación (`placing`):** elegir región inicial; el tiempo no avanza.
 2. **Preparación (`playing`):** meses 0–199 (enero 1908 – agosto 1924). Expandir la red,
    tomar talentos al abrirse sellos, acumular Dread, gestionar `Madness` y preparar 3 sitios.
+   En Normal, las tiradas aleatorias de amenazas se espacian 7 meses (14 segundos a 1×).
+   En Easy y Hard se mantienen cada 4 meses (8 segundos a 1×).
 3. **Alineación (`alignment`):** mes 200 (septiembre 1924). Pausa automática para revisar si
-   el rito puede empezar. La ventana dura 24 meses (hasta mes 224, septiembre 1926).
+   el rito puede empezar. Desde aquí todas las dificultades tienen tiradas cada 4 meses.
+   La ventana dura 24 meses (hasta mes 224, septiembre 1926).
 4. **Rito final (`awakening`):** sostener 3 sitios listos durante **12 meses acumulados**
    (u **8 meses** con *The Great Procession*, y adelantable con *Dreams of R'lyeh*), mientras
    sube la caza de sitios (`+0,6` de presión).

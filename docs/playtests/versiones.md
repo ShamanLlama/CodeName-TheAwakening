@@ -7,7 +7,7 @@ Cada build que pueda llegar a un playtest, con o sin GTC Playtest Lab, tiene una
 Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 1. **Versión del juego** (`bundleVersion` en `unity/ProjectSettings/ProjectSettings.asset`; hasta 0.4.0, `config/version` en `godot/project.godot`): sube en cada build distribuida. Un cambio de motor sin cambio de reglas también sube la versión menor (0.5.0). Cambio de reglas o balance → versión menor (0.3.0); solo UI, texto o correcciones → parche (0.2.1).
-2. **Ruleset** (hoy `alignment-8`): cambia con cualquier modificación de reglas o valores de balance. Se envía en `run_started`/`capture_started` y se guarda en los saves.
+2. **Ruleset** (hoy `alignment-9`): cambia con cualquier modificación de reglas o valores de balance. Se envía en `run_started`/`capture_started` y se guarda en los saves.
 3. **Adaptador** (hoy `awakening-7`): cambia si cambian acciones, regiones, doctrinas, eventos o sus campos. Requiere actualizar el contrato en `GTC-page/gtc-web/contracts/playtests/`, que recibe los playtests en el dominio de GTC, y la misma versión en el paquete de referencia de `GTC-page/playtest-lab/` (`contracts/playtests/`, `adapters_builtin/`). `core-tests/check-playtest-contract.sh` comprueba ambos (con playtest-lab, además, el receptor).
 4. **GTC:** una build nueva exige build y ronda nuevas en el Lab. La build lleva en **cambios de esta build** un resumen de su entrada aquí (versión, fecha, commit, reglas, qué cambió y por qué) y el enlace a este registro; quienes revisan la ronda lo ven en GTC. No se comparan rondas con reglas o política de reloj distintas sin decirlo.
 5. **Entrada en este registro**, en la misma rama que el cambio: fecha, versión, commit, ruleset, adaptador, cambios, motivo y medición que lo respalda.
@@ -16,6 +16,7 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
+| 0.11.0 | 2026-12-11 | Rama `gameplay/despertar-de-cthulhu` | `alignment-9` | `awakening-7` | Sin ronda | Linux local, sin publicar |
 | 0.10.0 | 2026-12-11 | `75eab21` | `alignment-8` | `awakening-7` | Sin ronda | Prueba local de Linux, sin publicar |
 | 0.9.6 | 2026-12-09 | `ecc23a7` | `alignment-7` | `awakening-6` | «0.9.6 demo público · voz de archivo lovecraftiana», abierta hasta 2026-12-23 (UTC) | En itch.io (demo público) |
 | 0.9.5 | 2026-12-07 | `79cde40` | `alignment-7` | `awakening-6` | «0.9.5 demo público · comentarios completos», cerrada el 2026-12-09 (UTC) con 3 partidas | Reemplazada por 0.9.6 |
@@ -39,6 +40,31 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 | 0.3.1 | 2026-11-02 | `2256c6c` | `alignment-2` | `awakening-1` | «0.3.1 playtest por invitación · decisiones económicas», cerrada el 2026-11-03 con 2 partidas | Reemplazada por 0.3.2 |
 | 0.3.0 | 2026-11-02 | `85f5905`; exportada desde `dbfb07f` | `alignment-2` | `awakening-1` | «0.3.0 playtest por invitación · decisiones económicas», cerrada el mismo día sin partidas | Reemplazada por 0.3.1 |
 | 0.2.0 | 2026-10-30 / 2026-10-31 | `ae38ec0`; adaptador E4–E6 en `6aa2419` | `alignment-1` | `awakening-1` | QA técnica E7 y «E7 piloto interno de gameplay» (abierta hasta 2026-11-09) | Reemplazada en itch.io por 0.3.0 el 2026-11-02 |
+
+### 0.11.0 — Más tiempo entre investigaciones en Normal
+
+**Motivo.** En la prueba de 0.10.0 las investigaciones interrumpían con demasiada frecuencia
+la preparación de los altares y la expansión.
+
+**Regla.** En Normal, el director hace tiradas aleatorias cada 7 meses durante la preparación.
+A partir del mes 200 vuelve al intervalo de 4 meses. Easy y Hard mantienen 4 meses durante
+toda la partida. Se conservan la presión regional por tirada, Vale, los efectos directos de
+las acciones y los 5 meses de tregua.
+
+**Medición.** Se repitieron 288 partidas por versión en Normal, desde África, con las tres
+estrategias de `Playthrough.Play`, decisiones mensuales y semillas `review-0` a `review-95`.
+Los meses de preparación con alguna amenaza nueva bajaron de 24,2 a 17,6 por partida.
+Los bots ganaron 255 partidas frente a 198 en `848aa3f`. Falta validar con jugadores el
+ritmo y la dificultad. [Desglose por estrategia](../gdd/07-balance.md).
+
+**Compatibilidad.** El lanzador local usa una carpeta independiente. Las partidas anteriores
+no se reanudan bajo estas reglas. El adaptador conserva el esquema de eventos y admite ambos
+rulesets en builds separadas. Actualizaciones locales en gtc-web (`a5836c3`) y Playtest Lab
+(`db13525`). Captura desactivada.
+
+**Verificación.** 331 pruebas de .NET, comprobaciones de interfaz en Unity 6000.3.25f1 y
+compilación Linux. Ambos contratos validaron los 101 lotes y rechazaron el caso inválido.
+El receptor local de Playtest Lab aceptó las 22 partidas sin fallos.
 
 ### 0.10.0 — El culto antes del despertar
 
