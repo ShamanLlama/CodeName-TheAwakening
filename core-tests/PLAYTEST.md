@@ -36,7 +36,8 @@ From this worktree root:
 
 ```sh
 ~/.dotnet/dotnet test core-tests/Tests
-core-tests/check-playtest-contract.sh /mnt/1tb-p/Proyects/GTC-page/gtc-web /tmp/awakening-playtest-batches
+core-tests/check-playtest-contract.sh /mnt/1tb-p/Proyects/GTC-page/playtest-lab /tmp/awakening-playtest-batches
+core-tests/check-playtest-contract.sh /mnt/1tb-p/Proyects/GTC-page/gtc-web /tmp/awakening-playtest-batches-gtc
 ~/Unity/Hub/Editor/6000.3.25f1/Editor/Unity -batchmode -nographics \
   -projectPath "$PWD/unity" -runTests -testPlatform EditMode \
   -testResults /tmp/editmode.xml -logFile /tmp/editmode.log

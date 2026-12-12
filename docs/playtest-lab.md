@@ -4,7 +4,11 @@
 
 Phase E4 is implemented and verified locally (2026-10-31). Collection is **disabled** in the checked-in build. This is the Godot adapter for this game, not a general SDK. Rules, balance, deterministic outcomes and the existing summary export remain compatible.
 
-The [GTC wire contract](../../../GTC-page/gtc-web/contracts/playtests/README.md) is authoritative. The neighboring checkout is required for that link and the receiver integration tests.
+Production collection stays on GTC's domain: builds post to `https://www.gametimecontinuum.gg/api/playtests/v1/batches/`, served by `gtc-web`, whose [contract](../../../GTC-page/gtc-web/contracts/playtests/README.md) is the one the receiver enforces. The standalone open-source [Playtest Lab](../../../GTC-page/playtest-lab/README.md) repository carries the same wire format: shared envelope in `contracts/playtests/v1/`, the Awakening adapters (`awakening-1`…`6`) as the optional reference package in `adapters_builtin/` (enable `adapters_builtin/awakening.registry.json`). A new adapter goes into both. The neighboring checkouts are required for those links and the checks.
+
+`core-tests/check-playtest-contract.sh` (default root: playtest-lab) validates every exported batch and, for playtest-lab, posts them through a throwaway receiver with `core-tests/check-playtest-receiver.py`: paused round `503`, CORS preflight from `https://html-classic.itch.zone`, `201` with the receipt the client expects, idempotent `200`, and an adapter summary per run. Pass the gtc-web checkout as the first argument to check the production contract. On 2026-12-11 both passed with 0.9.6's `awakening-6`/`alignment-7` batches (91/91; 19 runs summarized as `awakening-6:4`).
+
+No separate Playtest Lab host is planned (decision 2026-12-11). Should that change, the client switch is only `endpoint` in the exported `playtest-config.json` ([Upgrading The Awakening from gtc-web](../../../GTC-page/playtest-lab/docs/upgrading-from-gtc-web.md)); its CLI only creates `standard-1` builds, so an `awakening-6` build would be created in `/admin/`.
 
 ## Rulesets
 

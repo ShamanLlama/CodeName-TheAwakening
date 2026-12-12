@@ -37,7 +37,8 @@ semilla, independientes de cualquier panel de UI.
   `Application.persistentDataPath`. Al cambiar de ruleset se retiran las partidas en curso
   anteriores con aviso, conservando ajustes. Sin backend de cuentas ni nube por ahora.
 - **Playtest Lab:** adaptador vigente `awakening-6`, con consentimiento explícito del jugador
-  y contrato verificado en `GTC-page/gtc-web/contracts/playtests/awakening-6/`.
+  recibido por gtc-web en el dominio de GTC (contrato en `GTC-page/gtc-web/contracts/playtests/awakening-6/`)
+  y verificado también contra el paquete de referencia de `GTC-page/playtest-lab/`.
 
 ## Validación y pendientes técnicos aplazados
 
