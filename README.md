@@ -6,7 +6,7 @@ The game is set in a lamp-lit cult archive from 1908 to 1926: the map is an old 
 
 ## Status
 
-- **Version 0.9.1**, in development. Rules `alignment-7`. Changes per build are in the [version log](docs/playtests/versiones.md).
+- **Version 0.10.0**, local gameplay build. Rules `alignment-8`. Changes per build are in the [version log](docs/playtests/versiones.md).
 - **Engine:** Unity 6.3 LTS (6000.3.25f1) since 0.5.0. Versions 0.2.0–0.4.0 were made in Godot 4.7. They stay in `godot/` and on the `godot` branch until that version is retired.
 - **Release:** a free, short, complete game, released mainly on **Steam** as a desktop build (Linux now, Windows later).
 - **Public demo:** the free browser demo is on [itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu), open without a password since 2026-11-24. The game is still in development. Each build gets its own round in GTC Playtest Lab, and data is recorded only with the player's consent.
@@ -17,9 +17,10 @@ The design, the decisions taken and the open questions are in the [GDD](docs/gdd
 
 1. Choose a difficulty, optionally enter a world seed, and click **Begin**. The first time, the game asks whether you want to join the playtest. Both choices let you play.
 2. Click a region on the map, then **Begin Here** to found your first cult.
-3. Click any region to open its case file. Actions are grouped under **CULT**, **RITES** and **OMENS**. With a mouse, hover over an action to see its cost, risk and why it is unavailable, then click it. On a touch screen, the first tap explains the action and a button below performs it.
-4. Threats appear as cuttings at the top left. Each one has three answers: **OBSTRUCT**, **SCATTER** and **SILENCE**.
-5. Click the ledger line at the bottom to open the chronicle.
+3. Click any region to open its case file. Actions are grouped under **CULT**, **RITES**, **OMENS** and **DEEP**. With a mouse, hover over an action to see its cost, risk and why it is unavailable, then click it. On a touch screen, the first tap explains the action and a button below performs it.
+4. Threats appear as cuttings at the top left. The three basic responses are **OBSTRUCT**, **SCATTER** and **SILENCE**.
+5. Track Inspector Vale on the chart. Follow his countdown, buy him off or use a false prophecy to lead him to another cell.
+6. Story pages stop the clock until you decide. Click the ledger line at the bottom to review earlier decisions.
 
 | Key | Action |
 |---|---|
@@ -31,7 +32,7 @@ The design, the decisions taken and the open questions are in the [GDD](docs/gdd
 | R | Show the whole world again |
 | N | Dismiss the current note |
 
-Actions take no time, so pausing to plan is expected. The game pauses when the window loses focus and saves after every action and month. **Continue** resumes the run. Interface size (100–200 %) and reduced motion are in the menu. The menu also exports the local save and the playtest record.
+Actions take no time, so pausing to plan is expected. The game pauses when the window loses focus and saves after every action and month. **Continue** resumes a run with the same rules. Starting this build with an older save retires the unfinished run and keeps settings and playtest records. Interface size (100–200 %) and reduced motion are in the menu. The menu also exports the local save and the playtest record.
 
 Development builds add playtest controls to the menu that advance 1, 12 or 120 months, without granting resources.
 
@@ -52,7 +53,9 @@ Development builds add playtest controls to the menu that advance 1, 12 or 120 m
 - **Omens and figures:** nightmares and eclipses give Dread or speed up a site. Converted celebrities and politicians help in secret until you reveal them.
 - **The talent tree** replaces the doctrine. Three branches (Congregation, Hidden hand, Harbinger) hold four talents each: a root, two middle talents that exclude each other, and a capstone. Seals open with time (5 on Normal, 6 on Easy, 4 on Hard) and each talent costs more Influence than the last (40, 65, 90…; 30, 50, 70… on Easy), so no run takes the whole tree. Each branch ends in a capstone that changes how you win: **The Great Procession** (with five public regions when the rite begins, it lasts 8 months instead of 12, at a cost in awareness), **The world forgets** (once per run: −25 awareness and every threat cancelled, but every cell scatters for 6 months) and **Dreams of R'lyeh** (sacrifices leave twice the Madness and Madness spreads to neighbouring cells; during the rite, each sacrifice that keeps three sites supported advances it a month, two where Madness is 30+). Every talent shows what it has given you this run.
 - **Restore the site:** an ignored occult threat takes 6 preparation months from a site (5 on Easy); you can buy back half of them for 30 Influence a month.
-- **The end:** after 200 months (September 1924) the alignment opens and the game pauses. With 100 Dread and three prepared, supported sites, begin the final rite and hold the sites for 12 months within the 24-month window. A scattered, unsupported or damaged site halts the rite until it recovers, and the rite band says which one. From that point, threats hunt your sites.
+- **The Deep.** One prepared, supported altar lets you send whispers across the map or hasten a second altar at the cost of an occult inquiry. Two let you link neighbouring cells. Three let you devour an investigation or divert it to a neighbour. The case file lists each region’s advantage.
+- **The ward.** Each month with at least one ready altar through month 200 adds one thread. A complete ward (48 months) shields your sites from the coordinated strike during the Breach.
+- **The end:** after 200 months (September 1924) the alignment opens and the game pauses. With 100 Dread and three prepared, supported sites, begin the final rite and hold the sites for 12 months within the 24-month window. A scattered, unsupported or damaged site halts the rite until it recovers, and the rite band says which one. Choose a dream, face the Breach, then decide whether to consume a whole congregation in the Waking. Three altars must still stand at the last beat.
 
 A run is about seven and a half minutes at 1×, plus pauses. The target is 15–30 minute sessions. The values are still being tuned with playtests. Exact numbers are in [`Balance.cs`](unity/Assets/Awakening/Core/Rules/Balance.cs) and [`GameData.cs`](unity/Assets/Awakening/Core/Rules/GameData.cs).
 

@@ -529,7 +529,7 @@ namespace Awakening.Core.Session
                 if (SameThreat(previous.Threat, current.Threat)) continue;
                 if (previous.Threat != null)
                 {
-                    string answer = response == "counter" || response == "scatter" || response == "silence" || response == "forgotten" ? response : "ignored";
+                    string answer = response == "counter" || response == "scatter" || response == "silence" || response == "forgotten" || response == "devour" || response == "prophecy" ? response : "ignored";
                     var legal = new List<object>();
                     foreach (string action in new[] { "counter", "scatter", "silence" })
                         if (GameEngine.PreviewAction(before, action, id).Ok) legal.Add(action);

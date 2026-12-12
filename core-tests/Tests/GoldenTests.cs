@@ -115,7 +115,7 @@ namespace Awakening.Core.Tests
             plain.Remove("resultCode");
             plain.Remove("talents");
             plain.Remove("buryUses");
-            foreach (string key in new[] { "talentYield", "capstonesUsed", "riteMonthsRequired", "riteSites", "dreamRiteMonths" }) plain.Remove(key);
+            foreach (string key in new[] { "talentYield", "capstonesUsed", "riteMonthsRequired", "riteSites", "dreamRiteMonths", "ward", "inspectorDue", "inspectorRegion", "painterRegion", "painterReturn" }) plain.Remove(key);
             var telemetry = (Dictionary<string, object>)plain["telemetry"];
             telemetry.Remove("madnessDread"); telemetry.Remove("quickenedMonths");
             plain["specialization"] = null;
@@ -149,7 +149,7 @@ namespace Awakening.Core.Tests
             GoldenTraces.RequireEqual(godot, actual, where);
         }
         static Dictionary<string, object> WithoutChanged(object previews) => ((Dictionary<string, object>)previews).ToDictionary(
-            region => region.Key, region => (object)((Dictionary<string, object>)region.Value).Where(a => !ChangedPreviews.Contains(a.Key)).ToDictionary(a => a.Key, a => a.Value));
+            region => region.Key, region => (object)((Dictionary<string, object>)region.Value).Where(a => !ChangedPreviews.Contains(a.Key) && !Deep.Powers.Contains(a.Key) && !Stories.IsChoice(a.Key)).ToDictionary(a => a.Key, a => a.Value));
         public static IEnumerable<object[]> PolicyRuns()
         {
             var endings = GoldenTraces.LoadTrace(Path.Combine(GoldenDirectory, "policy-endings.json.gz"));

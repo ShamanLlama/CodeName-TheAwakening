@@ -309,6 +309,8 @@ namespace Awakening.Core.Rules
         {
             if (!GameData.Actions.ContainsKey(id) || !state.Regions.ContainsKey(regionId))
                 return new ActionPreview { Ok = false, Reason = "Unknown action or region.", Effect = "", Risk = "" };
+            if (Deep.Powers.Contains(id)) return Deep.Preview(state, id, regionId);
+            if (Stories.IsChoice(id)) return Stories.Preview(state, id, regionId);
             var a = GameData.Actions[id];
             var r = state.Regions[regionId];
             var p = r.Population;
@@ -385,7 +387,7 @@ namespace Awakening.Core.Rules
                     break;
                 case "counter": risk = F("No further obstruction here for {0} months. No new threat here for {1} months.", a.Cooldown, Balance.ThreatGraceMonths); break;
                 case "conceal":
-                    string local = "−" + Js.Fixed(Math.Min(25.0, Math.Max(0.0, r.Exposure - EvidenceFloor(r))), 0) + " Exposure";
+                    string local = "−" + Js.Fixed(Math.Min(Deep.Concealment(regionId), Math.Max(0.0, r.Exposure - EvidenceFloor(r))), 0) + " Exposure";
                     if (ConcealsWorld(state))
                     {
                         effect = local + ", −" + Js.Fixed(Math.Min(Balance.ConcealAwareness, state.Awareness), 0) + " world awareness. The price rises with awareness.";
@@ -401,7 +403,7 @@ namespace Awakening.Core.Rules
                     risk = "+15 Exposure and +" + Js.Num(costAwareness) + " awareness. New believers can strengthen resistance. Madness draws occultists.";
                     break;
                 case "bury":
-                    effect = "−" + Js.Fixed(Math.Min(BuryAwareness(state), state.Awareness), 0) + " world awareness. Concealment's own world effect is not spent.";
+                    effect = "−" + Js.Fixed(Math.Min(Deep.Burial(regionId), state.Awareness), 0) + " world awareness. Concealment's own world effect is not spent.";
                     risk = "+" + Js.Num(Balance.BuryExposure) + F(" Exposure. The next burial costs {0} Influence.", costInfluence + BuryStep(state));
                     break;
                 case "restore":
@@ -415,7 +417,7 @@ namespace Awakening.Core.Rules
                     if (preparationLeft < siteMonths) risk += F(" Needs acceleration to finish in time: {0} preparation months, then a {1}-month final rite.", siteMonths - acceleration, Balance.FinalMonths);
                     break;
                 case "reveal_figure": risk = "+25 Exposure, +8 awareness; 12 months of recruitment backlash. Secret benefits end."; break;
-                case "recruit": effect = "+" + Js.Fixed(Math.Min(Balance.RecruitAmount, Derived.Recruitable(r)), 0) + " followers; +3 Exposure."; break;
+                case "recruit": effect = "+" + Js.Fixed(Math.Min(Deep.Gathering(r, regionId), Derived.Recruitable(r)), 0) + " followers; +3 Exposure."; break;
                 case "exploit": effect = r.Opportunity != null && r.Opportunity.Kind == "nightmare" ? "+30 Dread once, up to the resource cap." : "+8 months of site preparation once."; break;
             }
             return new ActionPreview { Ok = reason.Length == 0, Reason = reason, Influence = costInfluence, Dread = costDread, Followers = costFollowers, Awareness = costAwareness, Effect = effect, Risk = risk };
@@ -425,7 +427,7 @@ namespace Awakening.Core.Rules
             foreach (string other in GameData.Regions[regionId].Adjacent) if (state.Regions[other].Population.Followers > 0) return true;
             return false;
         }
-        static double EvidenceFloor(RegionState r) => r.Site.Invested ? 40.0 : r.Public ? 20.0 : 0.0;
+        internal static double EvidenceFloor(RegionState r) => r.Site.Invested ? 40.0 : r.Public ? 20.0 : 0.0;
         public static CommandResult PerformAction(GameState state, string id, string regionId)
         {
             var preview = PreviewAction(state, id, regionId);
@@ -443,7 +445,7 @@ namespace Awakening.Core.Rules
             switch (id)
             {
                 case "recruit": case "expand":
-                    Derived.Recruit(r, id == "recruit" ? Balance.RecruitAmount : Balance.ExpandAmount);
+                    Derived.Recruit(r, id == "recruit" ? Deep.Gathering(r, regionId) : Balance.ExpandAmount);
                     r.Exposure = Derived.ClampPct(r.Exposure + 3);
                     break;
                 case "sacrifice":
@@ -471,7 +473,7 @@ namespace Awakening.Core.Rules
                     break;
                 case "hide": r.Public = false; break;
                 case "conceal":
-                    r.Exposure = Math.Max(EvidenceFloor(r), r.Exposure - 25);
+                    r.Exposure = Math.Max(EvidenceFloor(r), r.Exposure - Deep.Concealment(regionId));
                     if (ConcealsWorld(state))
                     {
                         next.Awareness = Derived.ClampPct(next.Awareness - Balance.ConcealAwareness);
@@ -485,6 +487,8 @@ namespace Awakening.Core.Rules
                     double unaware = Math.Min(p.Unaware, Derived.ManifestUnaware(regionId));
                     p.Deniers -= denied; p.Unaware -= unaware; p.Believers += denied + unaware;
                     AddMadness(r, Balance.ManifestMadness);
+                    if (regionId == "africa") GrantDread(next, 10);
+                    Inspector.Follow(next, regionId);
                     r.Exposure = Derived.ClampPct(r.Exposure + 15);
                     break;
                 case "prepare":
@@ -521,7 +525,7 @@ namespace Awakening.Core.Rules
                     r.Exposure = Derived.ClampPct(r.Exposure + 5);
                     break;
                 case "bury":
-                    next.Awareness = Derived.ClampPct(next.Awareness - BuryAwareness(state));
+                    next.Awareness = Derived.ClampPct(next.Awareness - Deep.Burial(regionId));
                     next.BuryUses++;
                     r.Exposure = Derived.ClampPct(r.Exposure + Balance.BuryExposure);
                     break;
@@ -540,6 +544,8 @@ namespace Awakening.Core.Rules
                     r.BacklashUntil = next.ElapsedMonths + 12;
                     break;
             }
+            if (Deep.Powers.Contains(id)) Deep.Apply(next, id, regionId);
+            else if (Stories.IsChoice(id)) Stories.Apply(next, id, regionId);
             Derived.AddLog(next, GameData.Actions[id].Name + " · " + GameData.Regions[regionId].Name + ". " + preview.Effect);
             return Success(next);
         }
@@ -677,6 +683,9 @@ namespace Awakening.Core.Rules
                     }
                     r.Madness = Math.Max(0.0, r.Madness - Balance.MadnessDecay);
                 }
+                if (next.ElapsedMonths <= Balance.PreparationMonths && next.Ward < Deep.WardMonths && Derived.ReadySites(next) > 0)
+                    next.Ward++;
+                if (Stories.ProphetDread(next) > 0) GrantDread(next, 1);
                 if (HasTalent(next, "dreams_of_rlyeh")) DreamSpread(next);
                 double sizeAwareness = Derived.CultShare(next) * Balance.AwarenessPerCapita;
                 double faithShare = Derived.OpenWorshipShare(next) * Balance.AwarenessPerCapita;
@@ -684,7 +693,7 @@ namespace Awakening.Core.Rules
                 next.Awareness = Derived.ClampPct(next.Awareness + sizeAwareness - faithShare);
                 if (InProcession(next)) next.Awareness = Derived.ClampPct(next.Awareness + Balance.ProcessionAwareness * ProcessionRegions(next));
                 if (next.Status == "awakening" && Derived.ReadySites(next) >= Balance.RequiredSites) next.FinalProgress = Math.Min(next.RiteMonthsRequired, next.FinalProgress + 1);
-                if (next.Status == "awakening" && next.FinalProgress >= next.RiteMonthsRequired)
+                if (next.Status == "awakening" && next.FinalProgress >= next.RiteMonthsRequired && Derived.ReadySites(next) >= Balance.RequiredSites)
                 {
                     next.Status = "won"; next.Speed = 0; next.ResultCode = "awakened";
                     next.ResultReason = "Three surviving ritual sites opened the way. Cthulhu awakens.";

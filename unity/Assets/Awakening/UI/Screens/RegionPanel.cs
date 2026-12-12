@@ -19,7 +19,8 @@ namespace Awakening.UI
         public static readonly (string name, string[] actions)[] Groups =
         {
             ("CULT", new[] { "recruit", "expand", "reveal", "hide", "conceal", "bury", "counter", "scatter", "silence" }),
-            ("RITES", new[] { "sacrifice", "manifest", "prepare", "restore" }),
+            ("RITES", new[] { "sacrifice", "manifest", "prepare", "restore", "consume" }),
+            ("DEEP", Deep.Powers.Where(id => id != "consume").ToArray()),
             ("OMENS", new[] { "exploit", "convert", "reveal_figure" }),
         };
 
@@ -48,6 +49,7 @@ namespace Awakening.UI
         string _detailId = "";
         string _detailShown = "";
         bool _tabGuideOpen;
+        readonly Label _brief;
         bool _markingTabs;
 
         public RegionPanel(GameController game, GameScreen screen)
@@ -161,6 +163,8 @@ namespace Awakening.UI
                 _body.Add(_cards);
                 _body.Add(_profile);
             }
+            _brief = Kit.Body("", 14, Palette.Omen);
+            _body.Add(_brief);
             _body.Add(_tabs);
             _body.Add(_tabGuide);
             _body.Add(_actions);
@@ -283,6 +287,13 @@ namespace Awakening.UI
             };
         }
 
+        void Perform(string action)
+        {
+            if (Deep.Powers.Contains(action) && GameEngine.PreviewAction(_game.State, action, Region).Ok)
+                _screen.Dialogs.OpenPower(action, Region);
+            else _game.Act(action, Region);
+        }
+
         void BuildRows()
         {
             if (_detail.parent == _actions)
@@ -299,7 +310,7 @@ namespace Awakening.UI
                 string action = id;
                 var button = new Button { focusable = false, name = id };
                 button.AddToClassList("aw-row");
-                Tap(button, Kit.Touch ? (Action)(() => Choose(action)) : () => _game.Act(action, Region));
+                Tap(button, Kit.Touch ? (Action)(() => Choose(action)) : () => Perform(action));
                 // Name on the left, price or the reason it is unavailable on the right.
                 Label title = Kit.Label("", 18, Palette.Text, Fonts.Body);
                 title.style.flexGrow = 1;
@@ -361,6 +372,12 @@ namespace Awakening.UI
             int grace = !placing && !over ? GameEngine.ThreatGraceLeft(s, Region) : 0;
             Kit.SetVisible(_grace, grace > 0);
             if (grace > 0) _grace.text = $"Hushed for {Format.Months(grace)}";
+            _brief.text = Deep.Affinity(Region);
+            if (s.InspectorRegion == Region)
+                _brief.text += $"\n{Inspector.Report(s)}. Buy him off under Deep or disperse before he seizes up to 3 altar months.";
+            if (!placing && (Group == "DEEP" || Group == "RITES"))
+                _brief.text += $"\n{Derived.ReadySites(s)} ready · Ward {s.Ward}/{Deep.WardMonths}. " +
+                    (Group == "DEEP" ? "One altar sends dreams, two link cells, three turn inquiries aside." : "Each month with a ready altar before alignment weaves the ward.");
             FillStats(s, r);
             _population.Population = r.Population;
             FillLegend(r);
@@ -388,7 +405,7 @@ namespace Awakening.UI
                 _markingTabs = false;
             }
             Kit.SetVisible(_tabGuide, !over && _tabGuideOpen);
-            Kit.SetVisible(_noCell, r.Population.Followers <= 0);
+            Kit.SetVisible(_noCell, Group != "DEEP" && r.Population.Followers <= 0);
             _noCell.text = Group == "CULT"
                 ? "No faithful gather here yet. Seed a cell first to unlock further designs."
                 : "No faithful gather here yet. Seed a cell from the Cult tab first.";
@@ -404,7 +421,9 @@ namespace Awakening.UI
                 // Without a cell only Establish a cell applies; the note below says so once.
                 bool hidden = id == "reveal" && r.Public || id == "hide" && !r.Public || id == "expand" && r.Population.Followers > 0
                     || Notes.Responses.Contains(id) && r.Threat == null
-                    || id != "expand" && r.Population.Followers <= 0;
+                    || id == "consume" && Stories.Phase(s) != 3
+                    || id == "corrupt" && s.InspectorRegion != Region
+                    || id != "expand" && id != "whisper" && r.Population.Followers <= 0;
                 Kit.SetVisible(row.button, !hidden);
                 int restoreMonths = id == "restore" ? GameEngine.RestoreMonths(s, Region) : 0;
                 bool restoreHighlight = id == "restore" && r.Site.Invested && r.Site.Recoverable > 0 && restoreMonths > 0;
@@ -458,7 +477,7 @@ namespace Awakening.UI
                 bool showAware = preview.Ok && preview.Awareness > 0;
                 bool showBuryGain = id == "bury" && preview.Ok;
                 string subText = showAware ? AwarenessText(preview)
-                    : showBuryGain ? $"−{GameEngine.BuryAwareness(s)} AWARENESS"
+                    : showBuryGain ? $"−{Deep.Burial(Region)} AWARENESS"
                     : restoreHighlight ? $"+{restoreMonths} MO LOST"
                     : "";
                 row.aware.text = subText;
@@ -603,7 +622,7 @@ namespace Awakening.UI
                 ActionPreview preview = GameEngine.PreviewAction(s, action, Region);
                 string effectCopy = Prose.ActionEffect(s, action, Region, preview);
                 Button button = Kit.Stamp(Prose.ActionName(action).ToUpperInvariant() + " · " + preview.Influence, null, Accent.Omen);
-                Tap(button, () => _game.Act(action, Region));
+                Tap(button, () => Perform(action));
                 button.SetEnabled(preview.Ok);
                 button.tooltip = effectCopy + (!preview.Ok ? "\n" + Prose.BlockerLong(preview.Reason) : "");
                 box.Add(Kit.Body(effectCopy, 15, Palette.Text, Fonts.Italic));
@@ -819,7 +838,8 @@ namespace Awakening.UI
             if (preview.Influence > 0) parts.Add(preview.Influence + " INF");
             if (preview.Dread > 0) parts.Add(preview.Dread + " DREAD");
             if (preview.Followers > 0) parts.Add(preview.Followers + " FOLLOWERS");
-            return parts.Count > 0 ? string.Join("  ", parts) : "FREE";
+            if (preview.Dread > 0 && preview.Followers > 0) return $"{preview.Dread} D · {preview.Followers} SOULS";
+            return parts.Count > 0 ? string.Join("  ", parts) : preview.Awareness > 0 ? "NO TRIBUTE" : "FREE";
         }
 
         /// <summary>For a price the cult cannot pay, how much is missing ("29 INF SHORT"); otherwise the blocker.</summary>
@@ -898,7 +918,7 @@ namespace Awakening.UI
                 }
                 case KeyCode.Return:
                 case KeyCode.KeypadEnter:
-                    if (_detailId != "" && _rows.ContainsKey(_detailId)) _game.Act(_detailId, Region);
+                    if (_detailId != "" && _rows.ContainsKey(_detailId)) Perform(_detailId);
                     return true;
             }
             return false;
@@ -1013,7 +1033,7 @@ namespace Awakening.UI
                 Button perform = Kit.Primary(cost != "" ? "Perform · " + cost.ToLowerInvariant() : "Perform");
                 perform.style.fontSize = 19;
                 perform.style.minHeight = 52;
-                Tap(perform, () => _game.Act(id, Region));
+                Tap(perform, () => Perform(id));
                 perform.SetEnabled(preview.Ok);
                 _detail.Add(perform);
                 var spacer = new VisualElement();

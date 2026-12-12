@@ -131,6 +131,14 @@ namespace Awakening.UI
 
         public void OpenDialog(string kind) => Dialogs.Open(kind);
 
+        GameState _readState;
+        internal void ShowPendingPage()
+        {
+            if (Dialogs.IsOpen || _game.State == null || ReferenceEquals(_game.State, _readState)) return;
+            _readState = _game.State;
+            if (Stories.Current(_readState) != null) OpenDialog("story");
+        }
+
         /// <summary>Screen shortcuts; returns true when the key was used.</summary>
         public bool HandleKey(KeyCode key, bool shift)
         {
@@ -722,7 +730,7 @@ namespace Awakening.UI
                 default: _countdown.text = s.Status == "won" ? "CTHULHU AWAKENS" : "THE ARCHIVE CLOSES"; break;
             }
             RiteStatus riteStatus = Forecast.Rite(s);
-            bool riteHalted = s.Status == "awakening" && !riteStatus.Advancing && riteStatus.Progress < riteStatus.Required;
+            bool riteHalted = s.Status == "awakening" && riteStatus.Blockers.Count > 0;
             // The deadline brightens as it nears: amber when tight, red in the last year, verdigris once aligned.
             bool playing = s.Status == "playing";
             _countdown.style.color = riteHalted ? Palette.DangerBright
@@ -735,7 +743,7 @@ namespace Awakening.UI
                 : "";
             if (s.Status == "awakening")
             {
-                string prefix = riteHalted ? "RITE HALTED" : GameEngine.InProcession(s) ? "PROCESSION" : "FINAL RITE";
+                string prefix = riteHalted ? "RITE HALTED" : Stories.PhaseName(s);
                 _countdown.text = $"{prefix} {riteStatus.Progress} / {riteStatus.Required} · {Balance.Deadline - month} MONTHS LEFT";
             }
             for (int i = 0; i < _speed.Count; i++)
@@ -751,13 +759,13 @@ namespace Awakening.UI
             _influence.parent.tooltip = $"Tribute gathered each month by your faithful{(upkeep > 0 ? $", less {Js.Num(upkeep)} for altar upkeep" : "")}.\nSpent on every worldly design. Keep a reserve for when the stars align.";
             _influenceRate.style.color = net < 0 ? Palette.Danger : Palette.Muted;
             _dread.text = Format.Count(s.Dread);
-            double madDread = Js.RoundHalfUp(GameEngine.MadnessDreadTotal(s) * 10) / 10;
+            double madDread = Js.RoundHalfUp((GameEngine.MadnessDreadTotal(s) + Stories.ProphetDread(s)) * 10) / 10;
             if (madDread > 0)
             {
                 string rateNum = Js.Num(madDread);
                 _dreadRate.text = Kit.Compact ? $"+{rateNum} / MO" : $"+{rateNum} / MONTH";
                 _dreadRate.style.color = Palette.Omen;
-                _dread.parent.tooltip = $"The dark currency of the rites. Regional Madness currently distills +{rateNum} Dread/month.\nAlso reaped from sacrifice and omens. Sites demand 60, 100, and 160. The final rite demands 100.";
+                _dread.parent.tooltip = $"The dark currency of the rites. Madness and prophets currently yield +{rateNum} Dread/month.\nAlso reaped from sacrifice and omens. Sites demand 60, 100, and 160. The final rite demands 100.";
             }
             else
             {
@@ -833,7 +841,7 @@ namespace Awakening.UI
             bool doomed = level == "doomed";
             bool quiet = level == "quiet";
             bool canConcede = GameEngine.CanConcede(s);
-            bool riteHalted = rite && !riteStatus.Advancing && riteStatus.Progress < riteStatus.Required;
+            bool riteHalted = rite && riteStatus.Blockers.Count > 0;
             bool riteHealthy = margin.Fits && !riteHalted;
 
             Color fill = quiet ? Palette.Paper : Palette.PaperLight;

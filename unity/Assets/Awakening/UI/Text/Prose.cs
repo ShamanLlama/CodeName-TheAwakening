@@ -103,7 +103,7 @@ namespace Awakening.UI
                 case "silence":
                     return F("The threat dies tonight. No fresh inquiry rises here for {0} months.", Balance.ThreatGraceMonths);
                 case "conceal":
-                    string local = "−" + Js.Fixed(Math.Min(25.0, Math.Max(0.0, r.Exposure - EvidenceFloor(r))), 0) + " Exposure";
+                    string local = "−" + Js.Fixed(Math.Min(Deep.Concealment(regionId), Math.Max(0.0, r.Exposure - EvidenceFloor(r))), 0) + " Exposure";
                     int cd = GameEngine.ConcealWorldCooldown(s);
                     if (cd == 0 && s.Awareness > 0)
                         return local + ", −" + Js.Fixed(Math.Min(Balance.ConcealAwareness, s.Awareness), 0) + " world awareness. The price rises with waking suspicion.";
@@ -111,11 +111,11 @@ namespace Awakening.UI
                         return local + F(" only. World concealment returns in {0} months.", cd);
                     return local + ".";
                 case "manifest":
-                    return F("Up to {0} deniers and {1} unaware souls break into belief. Madness here +{2} ({3}): each month it distills Madness/{4} Dread and fevers a consecrating altar by Madness%.",
+                    return (regionId == "africa" ? "+10 Dread from the stones. " : "") + F("Up to {0} deniers and {1} unaware souls break into belief. Madness here +{2} ({3}): each month it distills Madness/{4} Dread and fevers a consecrating altar by Madness%.",
                         Derived.ManifestDeniers(regionId), Derived.ManifestUnaware(regionId), Js.Num(Balance.ManifestMadness),
                         Js.Num(Js.RoundHalfUp(Math.Min(100.0, r.Madness + Balance.ManifestMadness))), Js.Num(Balance.MadnessDreadDivisor));
                 case "bury":
-                    return "−" + Js.Fixed(Math.Min(GameEngine.BuryAwareness(s), s.Awareness), 0) + " world awareness. Concealment's own veil remains unspent.";
+                    return "−" + Js.Fixed(Math.Min(Deep.Burial(regionId), s.Awareness), 0) + " world awareness. Concealment's own veil remains unspent.";
                 case "restore":
                     int months = GameEngine.RestoreMonths(s, regionId);
                     return months > 0 ? F("+{0} altar months mended.", months) : ActionDescription("restore");
@@ -123,13 +123,13 @@ namespace Awakening.UI
                     return F("Commit {0} Dread and {1} Influence, sustain {2} Influence/month in tribute, and hold local support for {3} months. Each further altar demands more.",
                         preview.Dread, preview.Influence, Js.Num(Balance.SiteUpkeep), siteMonths);
                 case "recruit":
-                    return "+" + Js.Fixed(Math.Min(Balance.RecruitAmount, Derived.Recruitable(r)), 0) + " faithful; +3 Exposure.";
+                    return "+" + Js.Fixed(Math.Min(Deep.Gathering(r, regionId), Derived.Recruitable(r)), 0) + " faithful; +3 Exposure.";
                 case "exploit":
                     return r.Opportunity != null && r.Opportunity.Kind == "nightmare"
                         ? "+30 Dread once, up to the cap."
                         : "+8 months of altar consecration once.";
                 default:
-                    return ActionDescription(id);
+                    return Deep.Powers.Contains(id) ? preview.Effect : ActionDescription(id);
             }
         }
 

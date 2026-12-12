@@ -35,12 +35,12 @@ namespace Awakening.Core.Tests
         public void FreshAndPartialCapturesUseTheNewAdapterAndRuleset()
         {
             var game = Session();
-            Assert.Equal("alignment-7", O(Events(game).First(), "data")["ruleset"]);
-            Assert.Equal("awakening-6", O(game.Lab.Active(), "context")["adapter"]);
+            Assert.Equal("alignment-8", O(Events(game).First(), "data")["ruleset"]);
+            Assert.Equal("awakening-7", O(game.Lab.Active(), "context")["adapter"]);
             game.SetParticipation(false); game.SetParticipation(true);
             var partial = Events(game).First();
             Assert.Equal("capture_started", partial["type"]);
-            Assert.Equal("alignment-7", O(partial, "data")["ruleset"]);
+            Assert.Equal("alignment-8", O(partial, "data")["ruleset"]);
             Assert.True(PlaytestCapture.ValidEvent(partial));
             O(partial, "data")["ruleset"] = "alignment-6";
             Assert.False(PlaytestCapture.ValidEvent(partial));
@@ -61,7 +61,7 @@ namespace Awakening.Core.Tests
             Assert.False(restored.Corrupt);
             Assert.True(restored.Restore()); restored.Resume(rig.State);
             Assert.Equal(original, Item(restored.Data, "jobs", 0)["body"]);
-            Assert.Equal("awakening-6", O(restored.Active(), "context")["adapter"]);
+            Assert.Equal("awakening-7", O(restored.Active(), "context")["adapter"]);
             var start = O(Item(restored.Data, "staging", 0), "event");
             Assert.Equal("capture_started", start["type"]);
             Assert.True(PlaytestCapture.ValidEvent(start));
@@ -211,7 +211,7 @@ namespace Awakening.Core.Tests
         }
 
         [Theory]
-        [InlineData("normal", "measure-0")]
+        [InlineData("normal", "measure-7")]
         [InlineData("easy", "dreams")]
         public void RealMadnessPoliciesExportNormalAndEasyBatches(string difficulty, string seed)
         {
@@ -229,7 +229,7 @@ namespace Awakening.Core.Tests
             int index = 0;
             foreach (Dictionary<string, object> job in A(game.Lab.Data, "jobs"))
             {
-                Assert.Equal("awakening-6", Body(job)["adapter"]);
+                Assert.Equal("awakening-7", Body(job)["adapter"]);
                 Assert.All(A(Body(job), "events"), e => Assert.True(PlaytestCapture.ValidEvent(e), JsonWriter.Write(e)));
                 string output = Environment.GetEnvironmentVariable("AWAKENING_PLAYTEST_BATCH_OUTPUT");
                 if (string.IsNullOrEmpty(output)) continue;

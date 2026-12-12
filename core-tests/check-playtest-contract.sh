@@ -8,7 +8,7 @@ playtest_lab="${1:-/mnt/1tb-p/Proyects/GTC-page/playtest-lab}"
 playtest_output="${2:-$(mktemp -d /tmp/awakening-playtest-batches.XXXXXX)}"
 mkdir -p -- "$playtest_output"
 playtest_output="$(cd -- "$playtest_output" && pwd)"
-AWAKENING_PLAYTEST_BATCH_OUTPUT="$playtest_output" "${DOTNET:-$HOME/.dotnet/dotnet}" test "$playtest_root/core-tests/Tests" --filter 'FullyQualifiedName~PlaytestContractTests|FullyQualifiedName~PlaytestAlignment5Tests|FullyQualifiedName~PlaytestAlignment6Tests|FullyQualifiedName~GameSessionTests.GameCommandsEmitActualCostsAndPreserveGoldenOutcomes'
+AWAKENING_PLAYTEST_BATCH_OUTPUT="$playtest_output" "${DOTNET:-$HOME/.dotnet/dotnet}" test "$playtest_root/core-tests/Tests" --filter 'FullyQualifiedName~PlaytestContractTests|FullyQualifiedName~PlaytestAlignment5Tests|FullyQualifiedName~PlaytestAlignment6Tests|FullyQualifiedName~PlaytestAlignment7Tests|FullyQualifiedName~PlaytestAlignment8Exports|FullyQualifiedName~GameSessionTests.GameCommandsEmitActualCostsAndPreserveGoldenOutcomes'
 cd -- "$playtest_lab"
 # playtest-lab ships the Awakening adapters as an optional reference package.
 playtest_registry=()

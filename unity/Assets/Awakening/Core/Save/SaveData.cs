@@ -34,7 +34,7 @@ namespace Awakening.Core.Save
     public static class SaveData
     {
         public const int SaveVersion = 2;
-        public static readonly string[] RetiredRulesets = { "alignment-1", "alignment-2", "alignment-3", "alignment-4", "alignment-5", "alignment-6" };
+        public static readonly string[] RetiredRulesets = { "alignment-1", "alignment-2", "alignment-3", "alignment-4", "alignment-5", "alignment-6", "alignment-7" };
         public static readonly string[] ResultCodes = { "awakened", "world_awareness", "deadline", "conceded" };
         public const string RetiredNotice = "Your unfinished run used older rules (%s) and cannot continue under %s. Settings and playtest records are kept; start a new run.";
         public static SaveEnvelope DefaultSave() => new SaveEnvelope();
@@ -86,6 +86,12 @@ namespace Awakening.Core.Save
                 || !OneOf(Get(v, "status"), GameData.Statuses) || !OneOf(Get(v, "difficulty"), GameData.DifficultyIds)
                 || !Integer(Get(v, "speed"), 2) || !Number(Get(v, "influence"), Balance.InfluenceCap)
                 || !Number(Get(v, "dread"), Balance.DreadCap) || !Number(Get(v, "awareness"), 100)
+                || !Integer(Get(v, "ward"), Deep.WardMonths)
+                || !Integer(Get(v, "inspectorDue"), Balance.Deadline + 24)
+                || !Integer(Get(v, "painterReturn"), Balance.Deadline + 24)
+                || !Equals(Get(v, "inspectorRegion"), "") && !OneOf(Get(v, "inspectorRegion"), GameData.RegionIds)
+                || !Equals(Get(v, "painterRegion"), "") && !OneOf(Get(v, "painterRegion"), GameData.RegionIds)
+                || Equals(v["painterRegion"], "") != (N(v["painterReturn"]) == 0)
                 || !TalentsValid(Get(v, "talents"), Get(v, "difficulty") as string) || !Integer(Get(v, "buryUses"), 1000)
                 || !(Get(v, "riteMonthsRequired") is object riteMonths) || !Integer(riteMonths, Balance.FinalMonths)
                 || N(riteMonths) != Balance.FinalMonths && N(riteMonths) != Balance.ProcessionRiteMonths

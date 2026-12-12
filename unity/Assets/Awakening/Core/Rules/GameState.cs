@@ -22,6 +22,12 @@ namespace Awakening.Core.Rules
         public List<string> Talents = new List<string>();
         /// <summary>Times Bury the record was used this run; each use raises its price.</summary>
         public int BuryUses;
+        public string InspectorRegion = "";
+        public int InspectorDue;
+        public string PainterRegion = "";
+        public int PainterReturn;
+        public int Ward;
+
         /// <summary>What each taken talent has given this run (alignment-6), in the unit GameEngine.TalentYieldText names.</summary>
         public Dictionary<string, double> TalentYield = new Dictionary<string, double>();
         /// <summary>Invokable capstones already spent this run.</summary>

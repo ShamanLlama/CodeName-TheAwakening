@@ -954,7 +954,7 @@ namespace Awakening.UI.Map
             {
                 (Label title, Label count, Label madness) = _regionLabels[id];
                 RegionState r = State.Regions[id];
-                title.text = GameData.Regions[id].Name;
+                title.text = GameData.Regions[id].Name + (State != null && State.InspectorRegion == id && !GameEngine.IsOver(State) ? $" · VALE {State.InspectorDue - State.ElapsedMonths}" : "");
                 double followers = r.Population.Followers;
                 int mad = followers > 0 ? (int)Math.Round(r.Madness, MidpointRounding.AwayFromZero) : 0;
                 count.text = followers > 0 ? Format.Count(followers) : "";

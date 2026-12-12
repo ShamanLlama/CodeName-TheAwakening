@@ -595,7 +595,7 @@ namespace Awakening.Core.Tests
             var decoded = SaveData.DecodeSave(raw);
             Assert.NotNull(decoded); Assert.Null(decoded.State);
             Assert.Equal(70.0, decoded.Settings.Volume); Assert.Equal(1.25, decoded.Settings.UiScale); Assert.True(decoded.TutorialComplete);
-            Assert.Equal("Your unfinished run used older rules (alignment-5) and cannot continue under alignment-7. Settings and playtest records are kept; start a new run.",
+            Assert.Equal("Your unfinished run used older rules (alignment-5) and cannot continue under alignment-8. Settings and playtest records are kept; start a new run.",
                 SaveData.TakeRetiredNotice(decoded));
             Assert.Contains("alignment-5", SaveData.RetiredRulesets);
         }

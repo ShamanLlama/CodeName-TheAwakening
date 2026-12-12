@@ -26,7 +26,7 @@ namespace Awakening.Core.Rules
         static int ScatterDelay(GameState state, RegionState r) => r.Scattered ? Math.Max(0, r.ScatteredUntil - state.ElapsedMonths - 1) : 0;
         /// <summary>
         /// The final rite's margin. EarliestStart and Margin assume each funded site keeps progressing with no acceleration.
-        /// Fits is the optimistic test used to allow conceding: it counts the eclipses and secret figures present now
+        /// Fits is the optimistic test used to allow conceding: it counts available visions, eclipses and secret figures
         /// and new sites funded this month, but not omens that have not appeared yet.
         /// </summary>
         public static RiteMargin Margin(GameState state)
@@ -47,7 +47,8 @@ namespace Awakening.Core.Rules
                         Region = id, MonthsLeft = delay + left, Supported = Derived.Supported(r), Scattered = r.Scattered,
                         Followers = (int)Math.Floor(r.Population.Followers), Required = (int)Derived.SiteRequirement(r)
                     });
-                    best.Add(delay + Quickened(r, Math.Max(0, left - GameEngine.Acceleration(r))));
+                    int vision = left > 0 && Deep.Preview(state, "vision", id).Ok ? Deep.VisionMonths(state, id) : 0;
+                    best.Add(delay + Quickened(r, Math.Max(0, left - GameEngine.Acceleration(r) - vision)));
                 }
                 else best.Add(delay + Quickened(r, siteMonths - GameEngine.Acceleration(r)));
             }
@@ -91,7 +92,7 @@ namespace Awakening.Core.Rules
                 else reasons.Add(new RiteBlocker { Region = id, Reason = reason });
             }
             result.Advancing = counting >= Balance.RequiredSites && state.FinalProgress < state.RiteMonthsRequired;
-            if (!result.Advancing) result.Blockers = reasons;
+            if (counting < Balance.RequiredSites) result.Blockers = reasons;
             return result;
         }
         /// <summary>Why this site will not count next month; null when it will.</summary>

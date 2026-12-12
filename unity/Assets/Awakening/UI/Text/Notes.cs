@@ -37,7 +37,7 @@ namespace Awakening.UI
     {
         public const string TabsHintId = "file_tabs";
         public const string TabsHintTitle = "Reading the dossier";
-        public const string TabsHintText = "CULT expands cells, effaces traces, and answers hunters. RITES distills Dread from blood and raises altars. OMENS claims fleeting dreams, eclipses, and mortals of note.";
+        public const string TabsHintText = "CULT expands cells, effaces traces, and answers hunters. RITES distills Dread from blood and raises altars. DEEP calls on prepared altars and turns hunters aside. OMENS claims fleeting dreams, eclipses, and mortals of note.";
         public const string RiteDoomedHeadline = "The stars will pass without you";
 
         static readonly Dictionary<string, string> ShortRegions = new Dictionary<string, string>
@@ -240,6 +240,7 @@ namespace Awakening.UI
         {
             ["CULT"] = "Expand hidden cells, efface the paper trail, and answer encroaching threats.",
             ["RITES"] = "Feed the altars for Dread, rend sanity with manifestations, and consecrate ritual sites.",
+            ["DEEP"] = "Send dreams, bind cells or turn hunters against another shore.",
             ["OMENS"] = "Fleeting plagues of dreams, black eclipses, and mortals of note.",
         };
 
@@ -418,7 +419,7 @@ namespace Awakening.UI
             if (s.Status == "awakening")
             {
                 RiteStatus rite = Forecast.Rite(s);
-                if (!rite.Advancing && rite.Progress < rite.Required)
+                if (rite.Blockers.Count > 0)
                     return $"RITE HALTED · {rite.Progress} of {rite.Required} months";
                 return GameEngine.InProcession(s)
                     ? $"Great Procession · {rite.Progress} of {rite.Required} months"
@@ -567,7 +568,8 @@ namespace Awakening.UI
             RegionState r = s.Regions[regionId];
             Population p = r.Population;
             (string, string) found = ("", "");
-            if (id != "expand" && p.Followers <= 0)
+            if (Deep.Powers.Contains(id) && Deep.Tier(id) > Derived.ReadySites(s)) return (Deep.Tier(id) == 1 ? "NEED 1 ALTAR" : $"NEED {Deep.Tier(id)} ALTARS", preview.Reason);
+            if (id != "expand" && id != "whisper" && p.Followers <= 0)
             {
                 found = ("NO CELL HERE", "Establish a cult here first.");
             }

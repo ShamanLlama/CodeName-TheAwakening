@@ -7,8 +7,8 @@ Cada build que pueda llegar a un playtest, con o sin GTC Playtest Lab, tiene una
 Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 1. **Versión del juego** (`bundleVersion` en `unity/ProjectSettings/ProjectSettings.asset`; hasta 0.4.0, `config/version` en `godot/project.godot`): sube en cada build distribuida. Un cambio de motor sin cambio de reglas también sube la versión menor (0.5.0). Cambio de reglas o balance → versión menor (0.3.0); solo UI, texto o correcciones → parche (0.2.1).
-2. **Ruleset** (hoy `alignment-7`): cambia con cualquier modificación de reglas o valores de balance. Se envía en `run_started`/`capture_started` y se guarda en los saves.
-3. **Adaptador** (hoy `awakening-6`): cambia si cambian acciones, regiones, doctrinas, eventos o sus campos. Requiere actualizar el contrato en `GTC-page/gtc-web/contracts/playtests/`, que recibe los playtests en el dominio de GTC, y la misma versión en el paquete de referencia de `GTC-page/playtest-lab/` (`contracts/playtests/`, `adapters_builtin/`). `core-tests/check-playtest-contract.sh` comprueba ambos (con playtest-lab, además, el receptor).
+2. **Ruleset** (hoy `alignment-8`): cambia con cualquier modificación de reglas o valores de balance. Se envía en `run_started`/`capture_started` y se guarda en los saves.
+3. **Adaptador** (hoy `awakening-7`): cambia si cambian acciones, regiones, doctrinas, eventos o sus campos. Requiere actualizar el contrato en `GTC-page/gtc-web/contracts/playtests/`, que recibe los playtests en el dominio de GTC, y la misma versión en el paquete de referencia de `GTC-page/playtest-lab/` (`contracts/playtests/`, `adapters_builtin/`). `core-tests/check-playtest-contract.sh` comprueba ambos (con playtest-lab, además, el receptor).
 4. **GTC:** una build nueva exige build y ronda nuevas en el Lab. La build lleva en **cambios de esta build** un resumen de su entrada aquí (versión, fecha, commit, reglas, qué cambió y por qué) y el enlace a este registro; quienes revisan la ronda lo ven en GTC. No se comparan rondas con reglas o política de reloj distintas sin decirlo.
 5. **Entrada en este registro**, en la misma rama que el cambio: fecha, versión, commit, ruleset, adaptador, cambios, motivo y medición que lo respalda.
 
@@ -16,6 +16,7 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
+| 0.10.0 | 2026-12-11 | Rama `gameplay/despertar-de-cthulhu` | `alignment-8` | `awakening-7` | Sin ronda | Prueba local de Linux, sin publicar |
 | 0.9.6 | 2026-12-09 | `ecc23a7` | `alignment-7` | `awakening-6` | «0.9.6 demo público · voz de archivo lovecraftiana», abierta hasta 2026-12-23 (UTC) | En itch.io (demo público) |
 | 0.9.5 | 2026-12-07 | `79cde40` | `alignment-7` | `awakening-6` | «0.9.5 demo público · comentarios completos», cerrada el 2026-12-09 (UTC) con 3 partidas | Reemplazada por 0.9.6 |
 | 0.9.4 | 2026-12-07 | `e6673a5` | `alignment-7` | `awakening-6` | «0.9.4 demo público · menos datos a la vista», cerrada el 2026-12-07 (UTC) con 1 partida | Reemplazada por 0.9.5 |
@@ -38,6 +39,47 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 | 0.3.1 | 2026-11-02 | `2256c6c` | `alignment-2` | `awakening-1` | «0.3.1 playtest por invitación · decisiones económicas», cerrada el 2026-11-03 con 2 partidas | Reemplazada por 0.3.2 |
 | 0.3.0 | 2026-11-02 | `85f5905`; exportada desde `dbfb07f` | `alignment-2` | `awakening-1` | «0.3.0 playtest por invitación · decisiones económicas», cerrada el mismo día sin partidas | Reemplazada por 0.3.1 |
 | 0.2.0 | 2026-10-30 / 2026-10-31 | `ae38ec0`; adaptador E4–E6 en `6aa2419` | `alignment-1` | `awakening-1` | QA técnica E7 y «E7 piloto interno de gameplay» (abierta hasta 2026-11-09) | Reemplazada en itch.io por 0.3.0 el 2026-11-02 |
+
+### 0.10.0 — El culto antes del despertar
+
+**Objetivo.** Dar motivos para sostener un altar pronto y decisiones propias a cada etapa del
+rito. En la prueba de referencia de `alignment-7`, los bots ganaron las 288 partidas al
+retrasar la primera financiación hasta al menos el mes 164.
+
+- Los altares sostenidos abren cinco poderes y acumulan protección durante la preparación.
+  Con 48 meses de protección se puede evitar el ataque de la ruptura.
+- Cada región aporta una ventaja. Vale sigue la evidencia entre células, acepta sobornos y
+  puede caer en una pista falsa. Las páginas de la pintora, su regreso, el expediente y la radio
+  detienen el reloj. La elección queda en el guardado.
+- Sueños, ruptura y despertar añaden una decisión por fase. La ofrenda de una célula completa
+  puede acelerar el rito, pero se necesitan tres altares en pie al cierre. Hay cuatro textos
+  de victoria según el remate.
+- Las partidas de reglas anteriores se retiran con aviso. Se conservan ajustes y registros de
+  playtest. El adaptador registra decisiones, poderes y las respuestas `devour` y `prophecy`.
+  Cambios locales en gtc-web (`7c380c0`) y Playtest Lab (`8cf810b`). Captura desactivada.
+
+**Medición local.** 1.728 partidas en Normal con las semillas `review-0` a `review-95`,
+inicio en África y la ruta fija de `Playthrough`. Se cambió solo el primer mes permitido para
+`prepare` en una copia de prueba del bot. Victorias sobre 96 por estrategia y sobre 288 en total.
+
+| Mes mínimo | Congregación | Mano Oculta | Heraldo | Total |
+| --- | --- | --- | --- | --- |
+| 0 | 60 | 85 | 53 | 198 |
+| 90 | 49 | 94 | 71 | 214 |
+| 115 | 53 | 95 | 88 | 236 |
+| 144 | 14 | 85 | 91 | 190 |
+| 164 | 33 | 91 | 32 | 156 |
+| 176 | 43 | 88 | 2 | 133 |
+
+En esta ruta, esperar hasta el mes 164 dejó de asegurar la victoria. El mejor resultado de
+los seis se dio en el mes 115. La Mano Oculta sigue siendo fuerte. Los bots contestan las
+páginas con una prioridad fija y no usan los nuevos poderes opcionales. Faltan otras rutas y
+partidas humanas para evaluar el balance, la claridad de los costes y el ritmo de las pausas.
+
+**Verificación.** 320 pruebas de .NET. Los dos contratos aceptaron los 105 lotes del motor C#
+y rechazaron el caso inválido. El receptor local de Playtest Lab reconstruyó 22 partidas.
+Build de Linux con Unity 6000.3.25f1, comprobación automática de la interfaz y 60 de 60
+combinaciones de tamaño, escala y entrada superadas.
 
 ### 0.9.6 — Reescritura de textos de interfaz en voz lovecraftiana
 

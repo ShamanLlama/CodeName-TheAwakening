@@ -43,6 +43,7 @@ namespace Awakening.Core.Tests
             for (int step = 0; step < stopMonth; step++)
             {
                 if (GameEngine.IsOver(s)) break;
+                ReadPages(() => s, act);
                 foreach (string id in GameData.RegionIds) if (s.Regions[id].Threat != null) {
                     var target = Respond(s, id);
                     if (!ReferenceEquals(target, s))
@@ -126,6 +127,7 @@ namespace Awakening.Core.Tests
                 if (s.Awareness >= BuryAt || GameEngine.InProcession(s) && s.Awareness >= BuryAt - 15) spareBury();
                 bool walk = !GameEngine.HasTalent(s, "great_procession") || GameEngine.ProcessionRegions(s) >= Balance.ProcessionPublicRegions || s.ElapsedMonths >= ProcessionWait;
                 if (s.Status == "alignment" && Derived.ReadySites(s) >= 3 && walk) s = Command(game.Awaken);
+                ReadPages(() => s, act);
                 // Optional test interventions still go through accepted session commands.
                 onMonth?.Invoke(game);
                 s = game.State;
@@ -142,7 +144,7 @@ namespace Awakening.Core.Tests
             int index = 0;
             foreach (Dictionary<string, object> job in A(game.Lab.Data, "jobs"))
             {
-                Assert.Equal("awakening-6", Body(job)["adapter"]);
+                Assert.Equal("awakening-7", Body(job)["adapter"]);
                 Assert.All(A(Body(job), "events"), e => Assert.True(PlaytestCapture.ValidEvent(e), JsonWriter.Write(e)));
                 string output = Environment.GetEnvironmentVariable("AWAKENING_PLAYTEST_BATCH_OUTPUT");
                 if (string.IsNullOrEmpty(output)) continue;
@@ -153,8 +155,8 @@ namespace Awakening.Core.Tests
 
         [Theory]
         [InlineData("early", "procession")]
-        [InlineData("late", "forget")]
-        [InlineData("terror", "dreams")]
+        [InlineData("late", "measure-0")]
+        [InlineData("terror", "measure-7")]
         public void RealPoliciesEmitCapstonesYieldsAndEveryRiteTick(string strategy, string seed)
         {
             var game = Play(strategy, seed);
@@ -202,7 +204,7 @@ namespace Awakening.Core.Tests
         public void RealScatteringHaltsTheRiteAndDreamSacrificesReportBothOutcomes()
         {
             bool scattered = false, sacrificed = false;
-            var game = Play("terror", "dreams", g =>
+            var game = Play("terror", "measure-7", g =>
             {
                 if (scattered || g.State.Status != "awakening") return;
                 Assert.True(GameEngine.PreviewAction(g.State, "scatter", Targets[0]).Ok);
@@ -245,7 +247,7 @@ namespace Awakening.Core.Tests
         public void ARealRiteResumesPartialCaptureWithoutInventingItsStartOrTalents()
         {
             bool resumed = false;
-            var game = Play("terror", "dreams", g =>
+            var game = Play("terror", "measure-7", g =>
             {
                 if (resumed || g.State.Status != "awakening") return;
                 g.SetParticipation(false); g.SetParticipation(true);
@@ -264,7 +266,7 @@ namespace Awakening.Core.Tests
         [Fact]
         public void V5ValidatorRejectsMalformedObservationsAndRetiredResponses()
         {
-            var game = Play("terror", "dreams");
+            var game = Play("terror", "measure-7");
             var events = Events(game);
             void Reject(string kind, Action<Dictionary<string, object>> mutate)
             {

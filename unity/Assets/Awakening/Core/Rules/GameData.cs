@@ -78,7 +78,6 @@ namespace Awakening.Core.Rules
     public static class GameData
     {
         public static readonly string[] RegionIds = {"north_america", "latin_america", "europe", "africa", "middle_east", "south_asia", "east_asia", "oceania"};
-        public static readonly string[] ActionIds = {"recruit", "expand", "sacrifice", "reveal", "hide", "conceal", "manifest", "prepare", "counter", "scatter", "silence", "exploit", "convert", "reveal_figure", "bury", "restore"};
         public static readonly string[] Statuses = {"placing", "playing", "alignment", "awakening", "won", "lost"};
         public static readonly string[] DifficultyIds = {"easy", "normal", "hard"};
         public static readonly string[] BranchIds = {"congregation", "hidden_hand", "harbinger"};
@@ -144,7 +143,31 @@ namespace Awakening.Core.Rules
                 ["reveal_figure"] = new ActionDefinition { Id = "reveal_figure", Name = "Reveal their allegiance", Description = "Recruit up to 60 people and advance the local site by 8 months once. Ends the secret benefit.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
                 ["bury"] = new ActionDefinition { Id = "bury", Name = "Bury the record", Description = F("Editors, coroners and archivists lose the file. Remove {0} world awareness for {1} Influence, more for every earlier burial. The bribes leave traces here: +{2} Exposure.", Balance.BuryAwareness, Balance.BuryBaseCost, Js.Num(Balance.BuryExposure)), Influence = Balance.BuryBaseCost, Dread = 0, Followers = 0, Cooldown = Balance.BuryCooldown },
                 ["restore"] = new ActionDefinition { Id = "restore", Name = "Restore the site", Description = F("Redraw what the occultists defaced. Recover half the preparation months they took, rounded up, at {0} Influence a month. +{1} Exposure.", Balance.RestoreMonthCost, Js.Num(Balance.RestoreExposure)), Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["whisper"] = new ActionDefinition { Id = "whisper", Name = "Abyssal whispers", Description = "Send a nightmare to a distant shore.", Influence = 0, Dread = 20, Followers = 0, Cooldown = 18 },
+                ["link"] = new ActionDefinition { Id = "link", Name = "Shared dream", Description = "Bind all neighbouring cells in a single dream.", Influence = 0, Dread = 25, Followers = 0, Cooldown = 18 },
+                ["vision"] = new ActionDefinition { Id = "vision", Name = "Vision of R'lyeh", Description = "Hasten an unfinished altar.", Influence = 0, Dread = 30, Followers = 0, Cooldown = 24 },
+                ["devour"] = new ActionDefinition { Id = "devour", Name = "Devour memory", Description = "Wipe out the inquiry and all removable Exposure here.", Influence = 0, Dread = 15, Followers = 40, Cooldown = 12 },
+                ["prophecy"] = new ActionDefinition { Id = "prophecy", Name = "False prophecy", Description = "Send hunters down a false trail.", Influence = 0, Dread = 30, Followers = 0, Cooldown = 12 },
+                ["corrupt"] = new ActionDefinition { Id = "corrupt", Name = "Corrupt Vale", Description = "Buy 24 months without Vale.", Influence = 50, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["consume"] = new ActionDefinition { Id = "consume", Name = "Consume the cell", Description = "Sacrifice every faithful soul here.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["inspire"] = new ActionDefinition { Id = "inspire", Name = "Inspire the painter", Description = "Up to 80 recruits here and +20 Madness.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["ordain"] = new ActionDefinition { Id = "ordain", Name = "Anoint a prophet", Description = "+1 Dread each month while this cell is active. +6 awareness.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["burn_canvas"] = new ActionDefinition { Id = "burn_canvas", Name = "Burn the canvases", Description = "Remove local evidence down to its floor and lose 3 awareness.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["open_door"] = new ActionDefinition { Id = "open_door", Name = "Let him in", Description = "+45 Dread and +4 awareness. Vale follows the painter unless bought off.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["seal_door"] = new ActionDefinition { Id = "seal_door", Name = "Brick up the door", Description = "Lose 4 awareness. The voice behind the door falls silent.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["forge"] = new ActionDefinition { Id = "forge", Name = "Forge the date", Description = "Delay Vale by 12 months.", Influence = 25, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["bait"] = new ActionDefinition { Id = "bait", Name = "Leave the file", Description = "+25 Dread and +15 Exposure in the marked cell.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["broadcast"] = new ActionDefinition { Id = "broadcast", Name = "Sing their names", Description = "Up to 100 recruits here and +6 awareness.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["blackout"] = new ActionDefinition { Id = "blackout", Name = "Cut the wires", Description = "Lose 5 awareness. The saboteurs leave 15 Exposure here.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["feed_dream"] = new ActionDefinition { Id = "feed_dream", Name = "Feed the sleepers", Description = "+45 Dread and +5 awareness.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["veil_dream"] = new ActionDefinition { Id = "veil_dream", Name = "Veil this altar", Description = "No fresh inquiry here for 5 months. Existing threats remain.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["ward"] = new ActionDefinition { Id = "ward", Name = "Break the ward", Description = "Spend the ward to avert the coordinated strike.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["stand"] = new ActionDefinition { Id = "stand", Name = "Pay the divers", Description = "Keep your preparation. Give up a sixth of each founding flock, a third at 50+ Madness. Unprotected altars face inquiries.", Influence = 0, Dread = 80, Followers = 0, Cooldown = 0 },
+                ["yield_altar"] = new ActionDefinition { Id = "yield_altar", Name = "Yield the plans", Description = "Let the divers take the altar plans.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["hunger"] = new ActionDefinition { Id = "hunger", Name = "Answer the hunger", Description = "+60 Dread and +6 awareness.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
+                ["patience"] = new ActionDefinition { Id = "patience", Name = "Wait in silence", Description = "Lose 4 awareness.", Influence = 0, Dread = 0, Followers = 0, Cooldown = 0 },
             });
+        public static readonly string[] ActionIds = Actions.Keys.ToArray();
 
         public static readonly IReadOnlyDictionary<string, BranchDefinition> Branches =
             new ReadOnlyDictionary<string, BranchDefinition>(new Dictionary<string, BranchDefinition>

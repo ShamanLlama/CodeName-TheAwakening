@@ -4,7 +4,7 @@ namespace Awakening.Core.Rules
 {
     public static class Balance
     {
-        public const string Ruleset = "alignment-7";
+        public const string Ruleset = "alignment-8";
         public const int PreparationMonths = 200;
         public const int AlignmentMonths = 24;
         public const int FinalMonths = 12;

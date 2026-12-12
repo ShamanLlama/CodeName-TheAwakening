@@ -1,0 +1,55 @@
+using System.Linq;
+
+namespace Awakening.Core.Rules
+{
+    public static class Inspector
+    {
+        public static string Report(GameState s)
+        {
+            if (s.InspectorRegion == "") return s.InspectorDue == 0 ? "" : $"Vale bought off · {s.InspectorDue - s.ElapsedMonths} mo";
+            return $"Vale · {GameData.Regions[s.InspectorRegion].Name} · {s.InspectorDue - s.ElapsedMonths} mo";
+        }
+
+        internal static void Follow(GameState s, string id)
+        {
+            if (s.InspectorRegion == "" && s.InspectorDue > s.ElapsedMonths) return;
+            if (s.InspectorRegion == "") s.InspectorDue = s.ElapsedMonths + 12;
+            s.InspectorRegion = id;
+            Derived.AddLog(s, $"Inspector Vale traces a dream to {GameData.Regions[id].Name}. He arrives in {s.InspectorDue - s.ElapsedMonths} months.");
+        }
+
+        static double Evidence(RegionState r) => r.Exposure + r.Madness + (r.Site.Invested ? 35 : 0)
+            + (r.Cooldowns.ContainsKey("manifest") ? 30 : 0) + (r.Public ? 20 : 0);
+
+        internal static void Tick(GameState s)
+        {
+            if (s.InspectorDue > s.ElapsedMonths || s.InspectorDue == 0 && s.Awareness < 25 && s.ElapsedMonths < 72) return;
+            string here = s.InspectorRegion;
+            if (here != "")
+            {
+                var r = s.Regions[here];
+                if (Deep.Present(r) && GameEngine.ThreatGraceLeft(s, here) == 0)
+                {
+                    r.Exposure = Derived.ClampPct(r.Exposure + 12);
+                    if (r.Site.Invested && r.Site.Progress > 0)
+                    {
+                        int loss = System.Math.Min(3, r.Site.Progress);
+                        r.Site.Progress -= loss;
+                        r.Site.Recoverable = loss;
+                        Derived.AddLog(s, $"Vale seizes {loss} months of altar plans in {GameData.Regions[here].Name}.");
+                    }
+                    else Director.ScheduleThreat(s, here);
+                }
+                else Derived.AddLog(s, "Vale finds only an empty room and a broken watch.");
+            }
+            // Follow a neighbouring file before taking a fresh lead overseas.
+            var candidates = GameData.RegionIds.Where(id => id != here && Deep.Present(s.Regions[id]));
+            string target = candidates.OrderByDescending(id => here != "" && GameData.Regions[here].Adjacent.Contains(id))
+                .ThenByDescending(id => Evidence(s.Regions[id])).FirstOrDefault();
+            s.InspectorRegion = "";
+            s.InspectorDue = 0;
+            if (target != null) Follow(s, target);
+            else if (here != "") s.InspectorDue = s.ElapsedMonths + 12;
+        }
+    }
+}

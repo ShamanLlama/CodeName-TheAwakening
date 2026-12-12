@@ -13,7 +13,7 @@ namespace Awakening.Core.Rules
             state.RngState = value.State;
             return value.Value;
         }
-        public static void ScheduleThreat(GameState state, string id, bool ritual = false)
+        public static void ScheduleThreat(GameState state, string id, bool ritual = false, int minimumSeverity = 1)
         {
             var r = state.Regions[id];
             if (r.Threat != null || r.Population.Followers <= 0) return;
@@ -22,7 +22,7 @@ namespace Awakening.Core.Rules
                 + (r.Figure != null && r.Figure.Kind == "politician" && !r.Figure.Revealed ? 2 : 0);
             // alignment-7: high Madness draws occultists to a hidden cell that has no site.
             string kind = ritual || r.Site.Invested ? "occult" : r.Public ? "raid" : GameEngine.MadnessHigh(r) ? "occult" : "investigation";
-            int severity = (int)Derived.ClampPct(1 + Math.Floor((r.Exposure + state.Awareness) / 60.0), 1, 3);
+            int severity = (int)Derived.ClampPct(1 + Math.Floor((r.Exposure + state.Awareness) / 60.0), minimumSeverity, 3);
             r.Threat = new Threat { Kind = kind, DueMonth = state.ElapsedMonths + warning, Severity = severity };
             Derived.AddLog(state, GameData.ThreatNames[kind] + " in " + GameData.Regions[id].Name + F(". Respond within {0} months. If ignored: ", warning) + Threats.Describe(state, r));
         }
@@ -86,6 +86,7 @@ namespace Awakening.Core.Rules
         }
         public static void Tick(GameState state)
         {
+            Inspector.Tick(state);
             if (state.ElapsedMonths == Balance.PreparationMonths - Balance.FinaleWarningMonths)
                 Derived.AddLog(state, F("The world senses the coming alignment. In {0} months threats against ritual sites will intensify; keep Influence in reserve.", Balance.FinaleWarningMonths));
             if (state.ElapsedMonths % Balance.ThreatRollMonths == 0)

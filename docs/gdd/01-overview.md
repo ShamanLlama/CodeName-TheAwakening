@@ -1,6 +1,6 @@
 # 01. Resumen de reglas y flujo de partida
 
-**Estado:** `alignment-7` (Unity `0.9.0` / `0.9.1`). Código en `unity/Assets/Awakening/Core/Rules/`.
+**Estado:** `alignment-8` (Unity `0.10.0`, rama local de gameplay). Código en `unity/Assets/Awakening/Core/Rules/`.
 
 ## Premisa mecánica
 
@@ -17,7 +17,8 @@ de la ventana de alineación antes de que el mundo te descubra o venza el plazo.
    cada seguidor sube el conocimiento global (`Awareness`).
 2. **Defender exige elegir.** Toda amenaza tiene tres respuestas garantizadas en monedas
    distintas: Influence y 12 meses de espera (`counter`), meses con la célula oculta
-   (`scatter`), o Dread y awareness (`silence`).
+   (`scatter`), o Dread y awareness (`silence`). Al sostener tres altares también puedes
+   devorar un recuerdo o desviar la investigación a otra célula.
 3. **La ubicación cambia el plan.** El apoyo de un sitio depende de la población total de su
    región. Además, el escepticismo, la resistencia institucional y el `Mysticism` cambian lo
    que cuesta reclutar, manifestar y defender.
@@ -32,7 +33,7 @@ de la ventana de alineación antes de que el mundo te descubra o venza el plazo.
 | Colocación | `placing` | Eliges región inicial (`GameEngine.PlaceStartingFoothold`). El tiempo está detenido. |
 | Preparación | `playing` | Meses 0 a 199 (ene. 1908 a ago. 1924): expandes la red, tomas talentos al abrirse sellos, gestionas visibilidad y `Madness`, y preparas 3 sitios. |
 | Alineación | `alignment` | Mes 200 (sept. 1924): el reloj pausa y se abre la ventana de 24 meses (`Balance.AlignmentMonths`) para iniciar el rito. |
-| Rito final | `awakening` | Sostienes 3 sitios listos durante 12 meses acumulados (u 8 con *The Great Procession*) mientras el mundo caza tus sitios. |
+| Rito final | `awakening` | Sostienes 3 sitios listos durante 12 meses acumulados (u 8 con *The Great Procession*) en tres fases con decisiones propias (*The Dreams*, *The Breach* y *The Waking*). |
 | Resuelta | `won` / `lost` | La partida termina con su código en `GameState.ResultCode`. |
 
 El calendario dura `Balance.PreparationMonths` (200) + `Balance.AlignmentMonths` (24) = 224
@@ -53,13 +54,14 @@ Cada mes simulado corre en `GameEngine.AdvanceSimulation` en este orden:
    (`GameEngine.MadnessDreadTotal`).
 4. Por región: reclutamiento automático, deriva de exposición, avance de preparación de sitios
    (más aceleración por `Madness`) y awareness mensual por sitios, células públicas o `Madness`
-   alta.
+   alta. Hasta el mes 200 inclusive, tener al menos un sitio listo suma un mes de protección
+   (máximo 48). La profetisa aporta 1 Dread al mes mientras su célula esté activa.
 5. Sube la `Awareness` global según la fracción de la humanidad que sigue al culto
    (`Derived.CultShare`, sin contar células públicas si tienes *Open worship*).
 6. Si el rito está activo y hay 3 sitios listos y apoyados, avanza 1 mes (`FinalProgress`).
 7. Se comprueban en orden: victoria, derrota por awareness (100) y derrota por calendario
    (mes 224).
-8. Corre el director (`Director.Tick`): tiradas de amenazas cada 4 meses y oportunidades cada
+8. El director (`Director.Tick`) mueve a Vale cuando vence su plazo y hace tiradas de amenazas cada 4 meses y oportunidades cada
    12 meses.
 
 Las acciones del jugador no consumen meses; las limitan la Influence, el Dread, los seguidores,
@@ -69,7 +71,8 @@ los sellos de talentos y los cooldowns. Pausar para pensar y actuar es parte nor
 
 - **Victoria (`awakened`):** inicias el rito dentro de la ventana (con 3 sitios listos y
   `Balance.FinalDread` = 100 Dread) y acumulas los meses requeridos antes del mes 224. El
-  progreso es acumulativo: perder apoyo pausa el conteo sin reiniciarlo.
+  progreso es acumulativo. Perder apoyo detiene el rito incluso si la última ofrenda llenó
+  el medidor. La victoria se comprueba al avanzar el mes con tres sitios activos.
 - **Derrota por conocimiento global (`world_awareness`):** `Awareness` llega a 100 y la partida
   termina al instante ese mes.
 - **Derrota por calendario (`deadline`):** llega el mes 224 sin completar el rito.

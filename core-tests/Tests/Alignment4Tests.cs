@@ -133,6 +133,7 @@ namespace Awakening.Core.Tests
         public void LateSitesFitOnlyWithAccelerationAvailableNow()
         {
             var s = Sites(190, 24, 24, 0);
+            s.Dread = 0; // Isolate the eclipse from the vision now unlocked by two prepared sites.
             var late = Forecast.Margin(s);
             Assert.Equal(214, late.EarliestStart); Assert.Equal(-2, late.Margin); Assert.False(late.Fits);
             Assert.True(GameEngine.CanConcede(s));

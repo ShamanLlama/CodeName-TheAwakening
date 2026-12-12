@@ -1,6 +1,6 @@
 # Experiencia, loops y sistemas
 
-**Versión:** 0.9 · **Fecha:** 2026-11-23 · **Estado:** síntesis de `alignment-7` (juego 0.9.0, Unity); pilares sin cambios.
+**Versión 0.10 · 2026-12-11 · Reglas `alignment-8` en la rama local de gameplay.**
 
 ## Pilares de la base actual
 
@@ -571,9 +571,43 @@ partidas ganan menos que el promedio.
 - En Easy, ¿cuándo se financia cada sitio y cuántos talentos se toman?
 - Preguntar «¿usaste la Madness a propósito?» y «¿alguna amenaza te dejó sin respuesta?».
 
+## Cambios de `alignment-8` — 2026-12-11
+
+Un altar listo y sostenido abre decisiones durante la preparación. Si pierde el apoyo, los
+poderes disponibles se recalculan. Antes de la alineación, cada mes con al menos uno listo
+suma un mes de protección. El progreso se conserva si se interrumpe la preparación.
+
+| Altares listos | Acción | Beneficio y riesgo |
+| --- | --- | --- |
+| 1 | Susurros abisales | 20 Dread. Hasta 50 fieles en otra región, incluso sin frontera. Ambas regiones ganan 15 de Madness. |
+| 1 | Visión de R'lyeh | 30 Dread. Adelanta hasta 8 meses otro altar y atrae una investigación ocultista de gravedad 3. |
+| 2 | Sueño compartido | 25 Dread. Cada célula vecina activa gana hasta 20 fieles, 20 de Madness y 10 de exposición. Vale sigue el rastro. |
+| 3 | Devorar el recuerdo | 15 Dread y 40 fieles. Elimina la investigación y la evidencia que se pueda ocultar en la región. |
+| 3 | Falsa profecía | 30 Dread. Desvía a Vale o la investigación a una célula vecina. Conserva el plazo y añade 15 de exposición al destino. |
+
+El expediente indica la ventaja local. Oceanía acelera la visión hasta 12 meses, Latinoamérica
+recibe hasta 80 fieles por susurro y Oriente Medio devuelve 20 Dread al enlazar células.
+África devuelve 10 Dread al manifestarse. En Asia del Sur las reuniones públicas atraen hasta
+15 fieles adicionales. En Asia Oriental ocultar borra 15 puntos extra de exposición. En
+Norteamérica enterrar el registro reduce 2 puntos extra de awareness. En Europa sobornar a
+Vale cuesta 20 de Influence en lugar de 50.
+
+Vale aparece al dejar un rastro, al llegar a 25 de awareness o en el mes 72. Cada 12 meses
+puede quitar hasta 3 meses de preparación o abrir una investigación. Prioriza expedientes
+vecinos con evidencia. La dispersión y la tregua protegen a la célula. El soborno lo aparta
+24 meses a cambio de 3 de awareness y el coste regional.
+
+El rito se divide en tercios. En los sueños eliges Dread o una tregua local. En la ruptura,
+48 meses de protección evitan el ataque coordinado. También puedes entregar hasta 12 meses de
+preparación del altar más avanzado o pagar 80 Dread y un sexto de cada congregación fundadora
+(un tercio con Madness de 50 o más). Estas dos últimas vías exponen los altares sin tregua a
+investigaciones. En el despertar puedes consumir una célula entera para adelantar hasta 2 meses
+(3 con *Dreams of R'lyeh*) a cambio de 5 de awareness. El altar local se pierde con la célula.
+
 ## Acciones y progresión actuales
 
-El conjunto actual tiene dieciséis acciones: `recruit`, `expand`, `sacrifice`, `reveal`,
+Además de los cinco poderes, el soborno, la ofrenda final y las 16 opciones narrativas,
+se conservan las dieciséis acciones básicas del juego. Entre ellas están `recruit`, `expand`, `sacrifice`, `reveal`,
 `hide`, `conceal`, `manifest`, `prepare`, `counter`, `scatter`, `silence`, `exploit`,
 `convert`, `reveal_figure`, `bury` y `restore`. Sus condiciones y costes están en los datos y
 en `previewAction`; las referencias detalladas del índice explican cada sistema.

@@ -65,6 +65,17 @@ namespace Awakening.Core.Dev
             if (ledger == null || amount <= 0) return;
             ledger[id] = (ledger.TryGetValue(id, out double value) ? value : 0.0) + amount;
         }
+        public static void ReadPages(Func<GameState> state, Action<string, string> act)
+        {
+            while (Stories.Current(state()) is Page page)
+            {
+                var before = state();
+                string choice = page.Choices.OrderBy(id => id is "burn_canvas" or "seal_door" or "blackout" or "patience" ? 0 : 1).First(id => GameEngine.PreviewAction(before, id, page.Region).Ok);
+                act(choice, page.Region);
+                if (ReferenceEquals(state(), before)) throw new InvalidOperationException("Page was not resolved.");
+            }
+        }
+
         public static int DreadOwed(GameState state)
         {
             int funded = 0;
@@ -159,6 +170,7 @@ namespace Awakening.Core.Dev
             for (int step = 0; step < stopMonth; step++)
             {
                 if (GameEngine.IsOver(s)) break;
+                ReadPages(() => s, act);
                 foreach (string id in GameData.RegionIds) if (s.Regions[id].Threat != null) s = Respond(s, id, ledger);
                 foreach (string id in Targets)
                 {
@@ -241,6 +253,7 @@ namespace Awakening.Core.Dev
                 if (s.Awareness >= BuryAt || GameEngine.InProcession(s) && s.Awareness >= BuryAt - 15) spareBury();
                 bool walk = !GameEngine.HasTalent(s, "great_procession") || GameEngine.ProcessionRegions(s) >= Balance.ProcessionPublicRegions || s.ElapsedMonths >= ProcessionWait;
                 if (s.Status == "alignment" && Derived.ReadySites(s) >= 3 && walk) s = GameEngine.StartAwakening(s).State;
+                ReadPages(() => s, act);
                 onMonth?.Invoke(s);
                 s = GameEngine.AdvanceSimulation(s, 1);
             }

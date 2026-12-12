@@ -1,10 +1,10 @@
 # Mundo y narrativa sistémica
 
-**Versión:** 0.7 · **Fecha:** 2026-11-25 · **Estado:** narrativa sistémica implementada; identidad del jugador (Old God) y estructura de eventos escritos (D13) cerradas a nivel de diseño; implementación de eventos escritos, epílogos y feedback audiovisual planeada como futura feature.
+**Versión 0.8 · 2026-12-11 · Primera implementación local de eventos y epílogos para Cthulhu.**
 
 ## Premisa e identidad del jugador (D04)
 
-Juegas como un Old God (Dios Antiguo). Hoy encarnas a Cthulhu (`0.9.1`) y, con el
+Juegas como un Old God (Dios Antiguo). Hoy encarnas a Cthulhu (`0.10.0`) y, con el
 financiamiento del grant, podrás elegir también a Nyarlathotep o Shub-Niggurath
 ([Old_Gods.md](../02_Game_Design/Old_Gods.md)). Entre enero de 1908 y septiembre de 1926
 decides qué hacer con tus cultistas, cuándo manifestarte ante los mortales y a quién controlar
@@ -15,7 +15,7 @@ La humanidad responde a las señales, al tamaño del culto, a la locura regional
 rituales; si te descubre por completo, la red cae. Las figuras convertibles son arquetipos
 genéricos (*celebrated artist* y *minister*).
 
-## Qué está implementado hoy (`0.9.1`)
+## Qué está implementado hoy (`0.10.0`)
 
 - **Crónica sistémica:** la historia de cada partida sale de tus acciones, manifestaciones,
   amenazas, respuestas, oportunidades, sitios interrumpidos, talentos y desenlace.
@@ -25,7 +25,23 @@ genéricos (*celebrated artist* y *minister*).
 - **Hecho fechado al cierre:** la pantalla final resume la causa de victoria o derrota con un
   dato fechado sacado de la propia partida (`Notes.DatedFact`).
 
-## Diseño confirmado de eventos escritos y epílogos (D13, futura feature)
+## Decisiones en la partida local
+
+En el mes 24, Inez presenta sus cuadros en Buenos Aires si hay una célula activa en
+Latinoamérica. En otro caso se dirige a la congregación activa más numerosa. Inspirarla
+aumenta seguidores y locura, ungirla produce Dread mensual y quemar sus cuadros elimina
+evidencia. Dos años después reaparece la puerta de sus pinturas. La primera elección cambia
+el relato y el jugador decide si deja entrar a Vale o sella la puerta.
+
+El primer expediente de Vale y la emisión de radio al llegar a 40 de awareness abren otras dos
+decisiones. El rito añade tres páginas, una por fase. La interfaz detiene el reloj y conserva
+las elecciones al guardar. La victoria incluye un cierre distinto para la Procesión, Sueños,
+Olvido y el rito común.
+
+Esta versión puede presentar hasta siete páginas. Varias tienen dos alternativas. Queda por
+validar el ritmo con jugadores y ampliar la variedad hasta el objetivo de D13.
+
+## Diseño confirmado de eventos escritos y epílogos (D13)
 
 Definido por dirección el 2026-11-25 para implementarse en el ciclo financiado:
 

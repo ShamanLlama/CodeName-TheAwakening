@@ -208,6 +208,7 @@ namespace Awakening.UI
             if (_shot.Count > 0) return;
             Storage.Poll();
             _outbox?.Process();
+            if (_screen is GameScreen screen) screen.ShowPendingPage();
             Session.Process(Time.unscaledDeltaTime, Storage.Failed);
         }
 
@@ -724,6 +725,12 @@ namespace Awakening.UI
                     State = GameEngine.AdvanceSimulation(State, 14);
                     ShowGame();
                     break;
+                case "painter":
+                    State = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "ineZ"), "latin_america").State;
+                    State = GameEngine.AdvanceSimulation(State, 24);
+                    ShowGame();
+                    ((GameScreen)_screen).OpenDialog("story");
+                    break;
                 case "awakening":
                     // This seed's run reaches the final rite; month 206 is six months into it.
                     State = Awakening.Core.Dev.Playthrough.Play("early", "resume", 206);
@@ -898,8 +905,8 @@ namespace Awakening.UI
                     break;
                 default:
                     var months = new Dictionary<string, int> { ["mid"] = 96, ["late"] = 170, ["alignment"] = 200, ["won"] = Balance.Deadline, ["lost"] = Balance.Deadline };
-                    // With alignment-6, "measure-2" awakens Cthulhu (8-month Procession) and "drowned" loses at the deadline (month 224).
-                    string seed = scenario == "won" ? "measure-2" : scenario == "lost" ? "drowned" : "rlyeh";
+                    // With alignment-8, "measure-3" awakens Cthulhu (8-month Procession) and "drowned" loses at the deadline (month 224).
+                    string seed = scenario == "won" ? "measure-3" : scenario == "lost" ? "drowned" : "rlyeh";
                     State = Awakening.Core.Dev.Playthrough.Play("early", seed, months.TryGetValue(scenario, out int m) ? m : 96);
                     ShowGame();
                     break;

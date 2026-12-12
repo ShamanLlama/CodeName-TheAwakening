@@ -391,6 +391,23 @@ namespace Awakening.UI
             Check(game.State.Status == "awakening" && game.State.RiteMonthsRequired == Balance.ProcessionRiteMonths, "starting Procession fixes 8-month rite");
             Check(screen.Query<Label>().ToList().Any(l => l.text.Contains("0 / 8")), "active Procession displays Progress / 8");
 
+            screen.ShowPendingPage();
+            yield return Layout();
+            Check(screen.Dialogs.Kind == "story" && game.ClockHeld, "first rite page pauses play");
+            screen.HandleKey(KeyCode.Escape, false);
+            Check(screen.Dialogs.Kind == "story", "Escape cannot discard a choice");
+            Press(screen.Dialogs, "Feed the sleepers");
+            Check(!game.ClockHeld && Stories.Chosen(game.State, "feed_dream"), "choice is applied once and resumes play");
+            screen.Select("north_america");
+            screen.Panel.LayoutSetGroup("DEEP");
+            yield return Layout();
+            Check(screen.Panel.LayoutActionVisible("whisper"), "Deep powers reach a distant, empty shore");
+            screen.Dialogs.OpenPower("whisper", "north_america");
+            yield return Layout();
+            Press(screen.Dialogs, "Invoke · 20 DREAD");
+            Check(game.State.Regions["north_america"].Population.Followers >= 50 && !game.ClockHeld, "the remote cell receives the dream");
+            screen.Deselect();
+
             // The world forgets: invocable from ledger quick access and tree, confirmation shows InvokeRisk, spent afterwards.
             var forgetsState = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "forgets-ui"), "africa").State;
             forgetsState.ElapsedMonths = 160;
@@ -730,7 +747,7 @@ namespace Awakening.UI
 
             foreach (string outcome in new[] { "won", "lost" })
             {
-                game.State = Awakening.Core.Dev.Playthrough.Play("early", outcome == "won" ? "measure-2" : "drowned", Balance.Deadline);
+                game.State = Awakening.Core.Dev.Playthrough.Play("early", outcome == "won" ? "measure-3" : "drowned", Balance.Deadline);
                 Check(game.State.Status == outcome, outcome + " harness seed ends as " + outcome);
                 game.Lab.StartRun(GameController.Capture(GameEngine.CreateGameState("normal", "ending")));
                 game.Lab.EmitEvent("run_finished", new Dictionary<string, object> { ["outcome"] = outcome, ["reason"] = outcome == "won" ? "awakened" : "deadline" }, GameController.Capture(game.State), "ended");

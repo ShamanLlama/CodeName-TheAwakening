@@ -8,6 +8,14 @@ y (3) qué problemas históricos ya quedaron cerrados.
 
 ---
 
+## Pruebas pendientes de la rama local 0.10.0
+
+Comprobar si el jugador entiende a tiempo cómo formar la protección de 48 meses y si puede
+anticipar la próxima visita de Vale. Observar si sacrifica una cuarta célula durante el rito,
+si detecta cuándo perdería el tercer altar y si cambia su expansión según la región de inicio.
+La estrategia de la Mano Oculta sigue ganando con frecuencia en la ruta fija del bot. Falta
+medir otras rutas y decisiones humanas. La beta pública mantiene sus reglas anteriores.
+
 ## 1. Abiertos actuales para observar en beta abierta (`alignment-7`)
 
 Según D25, el ajuste fino de balance se deja para una fase tardía: hoy la prioridad es observar
@@ -50,14 +58,14 @@ el diseño, los datos de la beta abierta y el camino de producción activo:
 
 | # | Futura feature / mejora | Qué aportaría | Nota de diseño |
 | --- | --- | --- | --- |
-| A | **Eventos escritos que pausan (D13)** | Capa principal de narrativa y horror lovecraftiano (1908–1926); quiebra la monotonía del medio juego | Confirmada como futura feature; ~5–8 por partida con consecuencias mecánicas visibles |
-| B | **Eventos de umbral de awareness (p. ej. 25 / 50 / 75)** | Hace sentir que el mundo escala su reacción a medida que descubre al culto | Encaja naturalmente dentro del sistema de eventos escritos (A) |
+| A | **Eventos escritos que pausan (D13)** | Capa principal de narrativa y horror lovecraftiano (1908–1926); quiebra la monotonía del medio juego | Hasta siete páginas en 0.10.0 local. Falta validar el ritmo y ampliar opciones |
+| B | **Eventos de umbral de awareness (p. ej. 25 / 50 / 75)** | Hace sentir que el mundo escala su reacción a medida que descubre al culto | La emisión de radio se activa a 40 en 0.10.0 |
 | C | **Mejorar visibilidad y peso de oportunidades (`exploit` / `convert`)** | Aprovecha 3 de los 16 verbos ya programados que hoy pasan desapercibidos | Bajo coste en reglas y UI; evaluar tras datos de la beta pública |
-| D | **Investigador persistente que persigue tu región más fuerte** | Antagonista reconocible para la narrativa y tensión táctica continua | Cuidar que no rompa la claridad del sistema actual de amenazas |
+| D | **Investigador persistente que persigue tu región más fuerte** | Antagonista reconocible para la narrativa y tensión táctica continua | Vale sigue evidencia entre regiones en 0.10.0. Validar si se entiende su recorrido |
 | E | **Cultos rivales** | Otro actor en el mapa compitiendo por regiones o seguidores | Alto impacto en reglas, UI y balance; evaluar más adelante |
 | F | **Eventos exclusivos por región** | Refuerza identidad geográfica (p. ej. R'lyeh en Oceanía, expediciones en África/Europa) | Se acopla bien de forma acotada dentro de (A) |
 | G | **Escenarios o variantes entre partidas** | Rejugabilidad adicional más allá de semilla, dificultad y talentos | En Camino 2 se combina o potencia con los **1–2 nuevos Old Gods** |
-| H | **Epílogos diferenciados y representación visual del despertar** | Cierre memorable acorde al remate usado (Procesión, Olvido, Sueños) o a la derrota | En texto primero; con ilustración, música y feedback audiovisual al contratar equipo |
+| H | **Epílogos diferenciados y representación visual del despertar** | Cierre memorable acorde al remate usado (Procesión, Olvido, Sueños) o a la derrota | Cuatro cierres de victoria en texto en 0.10.0. Quedan los cierres por derrota y la presentación audiovisual |
 
 ---
 

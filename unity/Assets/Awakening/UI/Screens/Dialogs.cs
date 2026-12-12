@@ -15,6 +15,14 @@ namespace Awakening.UI
         readonly ScrollView _scroll;
         readonly VisualElement _backdrop;
         bool _confirmAbandon;
+        string _power, _target;
+        public void OpenPower(string action, string region)
+        {
+            _power = action;
+            _target = region;
+            Open("power");
+        }
+
         string _talentBranch = GameData.BranchIds[0];
         string _invokeTalentId = GameData.InvokableTalentIds[0];
         float _width;
@@ -72,6 +80,8 @@ namespace Awakening.UI
             _backdrop.style.backgroundColor = Palette.Alpha(Palette.Desk, .8f);
             switch (kind)
             {
+                case "story": Story(); break;
+                case "power": Power(); break;
                 case "menu": Menu(); break;
                 case "talents":
                 case "doctrine":
@@ -125,7 +135,7 @@ namespace Awakening.UI
         {
             if (key == KeyCode.Escape)
             {
-                if (Kind != "guide") Close();
+                if (Kind != "guide" && Kind != "story") Close();
                 return true;
             }
             return SheetUI.HandleKey(_content, key);
@@ -167,6 +177,63 @@ namespace Awakening.UI
         Button Primary(string text, Action press) => SheetUI.Button(text, press, true);
         Button Secondary(string text, Action press) => SheetUI.Button(text, press);
 
+        void Power()
+        {
+            var p = GameEngine.PreviewAction(_game.State, _power, _target);
+            Title(Prose.ActionName(_power), Palette.Omen, 32);
+            _content.Add(SheetUI.Caption(GameData.Regions[_target].Name));
+            _content.Add(SheetUI.Body(p.Effect, 18, Palette.Text));
+            _content.Add(SheetUI.Body(p.Risk, 17, Palette.Danger));
+            string price = p.Influence > 0 ? $" · {p.Influence} INF" : p.Dread > 0 ? $" · {p.Dread} DREAD" : "";
+            _content.Add(Primary("Invoke" + price, () =>
+            {
+                Close();
+                _game.Act(_power, _target);
+            }));
+            _content.Add(Secondary("Withdraw", Close));
+        }
+
+        void Story()
+        {
+            var s = _game.State;
+            var page = Stories.Current(s);
+            _width = 640;
+            _content.Add(SheetUI.Caption($"{Format.Date(s.ElapsedMonths)}  ·  {GameData.Regions[page.Region].Name}  ·  TIME HELD", Palette.Omen));
+            Title(page.Title, Palette.Text, 34);
+            _content.Add(SheetUI.Body(page.Text, 19, Palette.Text, Fonts.Italic));
+            _content.Add(SheetUI.Caption($"{Format.Count(s.Influence)} INF    {Format.Count(s.Dread)} DREAD    {Math.Floor(s.Awareness)}% AWARENESS"));
+            foreach (string action in page.Choices)
+            {
+                if (action == "veil_dream")
+                {
+                    foreach (string id in s.RiteSites.Where(id => s.Regions[id].Site.Invested))
+                    {
+                        var veil = Secondary("Veil " + GameData.Regions[id].Name + " · 5 mo", () =>
+                        {
+                            Close();
+                            _game.Act(action, id);
+                        });
+                        _content.Add(veil);
+                    }
+                    _content.Add(SheetUI.Body(GameData.Actions[action].Description, 16, Palette.Text));
+                    continue;
+                }
+                var preview = GameEngine.PreviewAction(s, action, page.Region);
+                var option = Kit.VBox(4);
+                string price = preview.Influence > 0 ? $" · {preview.Influence} INF" : preview.Dread > 0 ? $" · {preview.Dread} DREAD" : "";
+                var button = Secondary(Prose.ActionName(action) + price, () =>
+                {
+                    Close();
+                    _game.Act(action, page.Region);
+                });
+                button.name = "decision-" + action;
+                button.SetEnabled(preview.Ok);
+                option.Add(button);
+                option.Add(SheetUI.Body(preview.Effect + (preview.Ok ? "" : " " + preview.Reason), 16, preview.Ok ? Palette.Text : Palette.Warn));
+                _content.Add(option);
+            }
+        }
+
         void Guide()
         {
             _width = 620;
@@ -197,7 +264,7 @@ namespace Awakening.UI
                 row.Add(text);
                 _content.Add(row);
             }
-            _content.Add(SheetUI.Body("The calendar turns of its own accord. Pause whenever you wish; every order may be given in stillness.", 16, Palette.Text));
+            _content.Add(SheetUI.Body("Prepared altars open the Deep tab. Keep one standing for 48 months before alignment to ward off the breach. Track Inspector Vale on the chart and bribe him in his dossier. The calendar turns of its own accord. Pause whenever you wish; every order may be given in stillness.", 16, Palette.Text));
             if (!Kit.Touch)
             {
                 VisualElement keys = Keys();
@@ -934,6 +1001,7 @@ namespace Awakening.UI
             {
                 _content.Add(SheetUI.Body(Prose.AwakeningReason(s), 16, Palette.Warn, Fonts.BodyBold));
             }
+            _content.Add(SheetUI.Body($"Ward {s.Ward}/{Deep.WardMonths} · At the breach, spend the ward to prevent a strike or risk losing altar plans.", 16, Palette.Omen));
             string beginText = processionReady ? $"Begin the Great Procession · {riteMonths} mo · 100 Dread" : "Begin the Final Rite · 100 Dread";
             var begin = Primary(beginText, () =>
             {
@@ -954,7 +1022,11 @@ namespace Awakening.UI
                 pass.style.paddingLeft = pass.style.paddingRight = 14;
                 Buttons(begin, pass, Secondary("Not Yet", Close));
             }
-            else Buttons(begin, Secondary("Not Yet", Close));
+            else
+            {
+                _content.Add(begin);
+                _content.Add(Secondary("Not Yet", Close));
+            }
         }
 
         void Concede()
@@ -1013,7 +1085,7 @@ namespace Awakening.UI
                 _content.Add(SheetUI.Caption(Format.Date(s.ElapsedMonths) + " · R'lyeh rises", Palette.Cult));
                 Title("Cthulhu Awakens", Palette.Cult, 60);
                 _content.Add(SheetUI.Body("That is not dead which can eternal lie,\nAnd with strange aeons even death may die.", 20, Palette.Muted, Fonts.DisplayItalic));
-                _content.Add(SheetUI.Body(story.Cause + " The drowned house rises, and the dreamer wakes.", 17, Palette.Text, Fonts.Italic));
+                _content.Add(SheetUI.Body(story.Cause + " " + Stories.Ending(s), 17, Palette.Text, Fonts.Italic));
                 if (!string.IsNullOrEmpty(story.Fact)) _content.Add(SheetUI.Body(story.Fact, 16, Palette.Muted, Fonts.Italic));
             }
             else

@@ -24,7 +24,7 @@ namespace Awakening.Core.Tests
             var saved = Saved(r.Capture, r.State);
             var restored = new PlaytestCapture(); restored.Configure(Configuration(), saved);
             Assert.False(restored.Corrupt);
-            Assert.Equal("awakening-6", O(restored.Active(), "context")["adapter"]);
+            Assert.Equal("awakening-7", O(restored.Active(), "context")["adapter"]);
             for (int n = 0; n < PlaytestCapture.MaxEvents; n++) r.Capture.EmitEvent("speed_changed", M("previous", 0, "new", 1), r.State);
             Assert.False(r.Capture.Capturing());
             Assert.True(r.Capture.PendingEvents() <= PlaytestCapture.MaxEvents);
