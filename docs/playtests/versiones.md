@@ -16,9 +16,9 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.11.0 | 2026-12-11 | `6083f04` | `alignment-9` | `awakening-7` | Sin ronda | Linux local, sin publicar |
+| 0.11.0 | 2026-12-11 | `6083f04`, exportada desde `0e4882d` | `alignment-9` | `awakening-7` | [0.11.0 demo público · ritmo de investigaciones y despertar](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/971f9708-3024-4e26-a416-9dbfe0522146/), abierta hasta 2026-12-26 04:25 UTC | En itch.io (demo público) |
 | 0.10.0 | 2026-12-11 | `75eab21` | `alignment-8` | `awakening-7` | Sin ronda | Prueba local de Linux, sin publicar |
-| 0.9.6 | 2026-12-09 | `ecc23a7` | `alignment-7` | `awakening-6` | «0.9.6 demo público · voz de archivo lovecraftiana», abierta hasta 2026-12-23 (UTC) | En itch.io (demo público) |
+| 0.9.6 | 2026-12-09 | `ecc23a7` | `alignment-7` | `awakening-6` | «0.9.6 demo público · voz de archivo lovecraftiana», cerrada el 2026-12-12 (UTC) con 5 partidas | Reemplazada por 0.11.0 |
 | 0.9.5 | 2026-12-07 | `79cde40` | `alignment-7` | `awakening-6` | «0.9.5 demo público · comentarios completos», cerrada el 2026-12-09 (UTC) con 3 partidas | Reemplazada por 0.9.6 |
 | 0.9.4 | 2026-12-07 | `e6673a5` | `alignment-7` | `awakening-6` | «0.9.4 demo público · menos datos a la vista», cerrada el 2026-12-07 (UTC) con 1 partida | Reemplazada por 0.9.5 |
 | 0.9.3 | 2026-11-27 | `8db7d66` | `alignment-7` | `awakening-6` | «0.9.3 demo público · avisos sin parpadeo», cerrada el 2026-12-07 (UTC) con 18 partidas | Reemplazada por 0.9.4 |
@@ -59,12 +59,24 @@ ritmo y la dificultad. [Desglose por estrategia](../gdd/07-balance.md).
 
 **Compatibilidad.** El lanzador local usa una carpeta independiente. Las partidas anteriores
 no se reanudan bajo estas reglas. El adaptador conserva el esquema de eventos y admite ambos
-rulesets en builds separadas. Actualizaciones locales en gtc-web (`a5836c3`) y Playtest Lab
-(`db13525`). Captura desactivada.
+rulesets en builds separadas. La configuración del repositorio mantiene la captura desactivada.
+La demo web solo envía datos si el jugador acepta participar en la ronda.
+
+**Publicación.** El 11 de diciembre (Ecuador) se publicó en [itch.io](itch-page.md) la
+exportación WebGL de `0e4882d`, con los cambios de 0.10.0 y 0.11.0. GTC usa el receptor
+de gtc-web `32e166e` y el contrato de referencia está en Playtest Lab `8e14371`.
 
 **Verificación.** 331 pruebas de .NET, comprobaciones de interfaz en Unity 6000.3.25f1 y
 compilación Linux. Ambos contratos validaron los 101 lotes y rechazaron el caso inválido.
 El receptor local de Playtest Lab aceptó las 22 partidas sin fallos.
+
+**Prueba en producción.** En una ronda técnica separada, GTC recibió 185 eventos en
+7 lotes, reconstruyó una victoria y registró las respuestas `devour` y `prophecy`.
+El reenvío de un lote conservó el recibo sin duplicar datos. Se cerró la ronda técnica
+y se pausó su captura. La ronda pública rechazó un lote con `alignment-8` (HTTP 422).
+En Chromium, la demo permitió iniciar sin compartir datos. Al aceptar, se interceptó
+el primer envío antes de que llegara a GTC para verificar sus identificadores sin
+sumar una partida artificial a la ronda pública.
 
 ### 0.10.0 — El culto antes del despertar
 

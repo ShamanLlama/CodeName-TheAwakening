@@ -12,7 +12,7 @@ No separate Playtest Lab host is planned (decision 2026-12-11). Should that chan
 
 ## Rulesets
 
-The adapter reports the save's ruleset in `run_started`/`capture_started` (`Balance.RULESET`). Since 0.4.0 (2026-11-12) that is `alignment-3`, sent under the `awakening-2` adapter, whose action list adds `scatter` and `silence` ([contract](../../../GTC-page/gtc-web/contracts/playtests/awakening-2/README.md)). Builds 0.2.0–0.3.6 used `awakening-1` with `alignment-1` or `alignment-2`. A save holding an unfinished run under an older ruleset loads without that run: settings, tutorial and playtest records stay, and the start screen explains why. Every build is listed with its ruleset and date in [the version log](playtests/versiones.md); a ruleset change needs a new GTC build and round.
+The adapter reports the save's ruleset in `run_started`/`capture_started` (`Balance.RULESET`). The public Unity demo 0.11.0 sends `alignment-9` under the `awakening-7` adapter. The last Godot build (0.4.0) used `alignment-3` with the `awakening-2` adapter, which added `scatter` and `silence` ([contract](../../../GTC-page/gtc-web/contracts/playtests/awakening-2/README.md)). Builds 0.2.0–0.3.6 used `awakening-1` with `alignment-1` or `alignment-2`. A save holding an unfinished run under an older ruleset loads without that run: settings, tutorial and playtest records stay, and the start screen explains why. Every build is listed with its ruleset and date in [the version log](playtests/versiones.md); a ruleset change needs a new GTC build and round.
 
 ## Player flow
 
