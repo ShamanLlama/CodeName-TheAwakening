@@ -1,0 +1,40 @@
+name: Core and telemetry
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  awakening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            core-tests
+            godot/tests/golden
+            unity/Assets/Awakening/Core
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test core-tests/Tests
+      - uses: actions/checkout@v4
+        with:
+          repository: dzuritaa/playtest-lab
+          ref: 58fe00c6f6444d72661ab3b2f86757625aeb7d69
+          path: lab
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.18"
+          enable-cache: false
+      - name: Validate exported batches and receiver retries
+        env:
+          DOTNET: dotnet
+          UV_PYTHON: "3.12"
+        run: bash core-tests/check-playtest-contract.sh "$PWD/lab"
