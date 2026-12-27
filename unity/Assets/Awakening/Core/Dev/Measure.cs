@@ -20,7 +20,7 @@ namespace Awakening.Core.Dev
         // Godot's printf uses ties-to-even formatting here, unlike Js.Fixed.
         static string Print(double value, int digits) => Math.Round(value, digits, MidpointRounding.ToEven).ToString("F" + digits.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
         public const int BurstConceals = 4;
-        static int Concealed(GameState state) => state.Telemetry.Actions.TryGetValue("conceal", out int count) ? count : 0;
+        static int Concealed(GameState state) => state.ActionCounts.TryGetValue("conceal", out int count) ? count : 0;
         public static void Run(int seeds = 24, TextWriter output = null, string difficulty = "normal")
         {
             if (seeds < 1) throw new ArgumentOutOfRangeException(nameof(seeds));
@@ -67,15 +67,15 @@ namespace Awakening.Core.Dev
                     influence.Add(final.Influence); awareness.Add(final.Awareness); dread.Add(final.Dread); landed.Add(final.Telemetry.RaidLosses);
                     talents.Add(final.Talents.Count); buried.Add(final.BuryUses);
                     bool won = final.Status == "won";
-                    if (final.RiteMonthsRequired < Balance.FinalMonths) { processions++; if (won) processionWins++; }
+                    if (final.Cthulhu().RiteMonthsRequired < Balance.FinalMonths) { processions++; if (won) processionWins++; }
                     if (final.CapstonesUsed.Contains("world_forgets")) { forgotten++; if (won) forgottenWins++; }
-                    int dreams = final.DreamRiteMonths;
+                    int dreams = final.Cthulhu().DreamRiteMonths;
                     madnessDread.Add(final.Telemetry.MadnessDread); quickened.Add(final.Telemetry.QuickenedMonths);
                     spread.Add(GameEngine.TalentYieldOf(final, "dreams_of_rlyeh"));
                     if (final.Telemetry.QuickenedMonths > 0) { quickenedRuns++; if (won) quickenedWins++; }
                     if (dreams > 0) { dreamt++; dreamMonths += dreams; if (won) dreamWins++; }
-                    restored.Add(final.Telemetry.Actions.TryGetValue("restore", out int restores) ? restores : 0);
-                    foreach (string response in Responses) used[response].Add(final.Telemetry.Actions.TryGetValue(response, out int count) ? count : 0);
+                    restored.Add(final.ActionCounts.TryGetValue("restore", out int restores) ? restores : 0);
+                    foreach (string response in Responses) used[response].Add(final.ActionCounts.TryGetValue(response, out int count) ? count : 0);
                 }
                 totalWins += wins;
                 output.WriteLine(string.Format(CultureInfo.InvariantCulture,

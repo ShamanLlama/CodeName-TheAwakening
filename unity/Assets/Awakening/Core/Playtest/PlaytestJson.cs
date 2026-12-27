@@ -75,12 +75,18 @@ namespace Awakening.Core.Playtest
             while (end > start && text[end - 1] <= 32) end--;
             return text.Substring(start, end - start);
         }
-        internal static int Characters(string value)
+        // Count Unicode scalars. An input field can cut a surrogate pair at its UTF-16 limit.
+        internal static bool ValidText(string value, int limit)
         {
-            int count = 0;
-            for (int i = 0; i < value.Length; i++, count++)
-                if (char.IsHighSurrogate(value[i]) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1])) i++;
-            return count;
+            if (string.IsNullOrEmpty(value)) return false;
+            for (int i = 0; i < value.Length; i++)
+            {
+                if (--limit < 0) return false;
+                if (!char.IsSurrogate(value[i])) continue;
+                if (!char.IsSurrogatePair(value, i)) return false;
+                i++;
+            }
+            return true;
         }
         internal static bool Number(object value, double maximum = 9007199254740991d)
         {

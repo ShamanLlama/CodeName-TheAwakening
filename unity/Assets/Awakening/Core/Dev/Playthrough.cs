@@ -65,12 +65,15 @@ namespace Awakening.Core.Dev
             if (ledger == null || amount <= 0) return;
             ledger[id] = (ledger.TryGetValue(id, out double value) ? value : 0.0) + amount;
         }
-        public static void ReadPages(Func<GameState> state, Action<string, string> act)
+        /// <summary>What the policy answers on each page when no preference is given: the prudent choice it can pay.</summary>
+        static readonly string[] Prudent = { "claim_patron", "nurse_ward", "burn_canvas", "forge_census", "yield_names", "seal_door", "blackout", "patience" };
+        /// <param name="prefer">Optional: choices to take whenever they are offered and legal, before the prudent ones.</param>
+        public static void ReadPages(Func<GameState> state, Action<string, string> act, string[] prefer = null)
         {
             while (Stories.Current(state()) is Page page)
             {
                 var before = state();
-                string choice = page.Choices.OrderBy(id => id is "burn_canvas" or "seal_door" or "blackout" or "patience" ? 0 : 1).First(id => GameEngine.PreviewAction(before, id, page.Region).Ok);
+                string choice = page.Choices.OrderBy(id => prefer != null && prefer.Contains(id) ? 0 : Prudent.Contains(id) ? 1 : 2).First(id => GameEngine.PreviewAction(before, id, page.Region).Ok);
                 act(choice, page.Region);
                 if (ReferenceEquals(state(), before)) throw new InvalidOperationException("Page was not resolved.");
             }
@@ -147,7 +150,7 @@ namespace Awakening.Core.Dev
         /// <param name="onMonth">Optional observer, called with the state after each month's orders and before the month passes.</param>
         /// <param name="ledger">Optional: Influence spent by action id, plus "talent" for the tree.</param>
         public static GameState Play(string strategy, string seed, int stopMonth = Balance.Deadline, Action<GameState> onMonth = null, string difficulty = "normal",
-            IDictionary<string, double> ledger = null)
+            IDictionary<string, double> ledger = null, string[] prefer = null)
         {
             var s = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState(difficulty, seed), Farm).State;
             Action<string, string> act = (id, region) =>
@@ -170,8 +173,15 @@ namespace Awakening.Core.Dev
             for (int step = 0; step < stopMonth; step++)
             {
                 if (GameEngine.IsOver(s)) break;
-                ReadPages(() => s, act);
+                ReadPages(() => s, act, prefer);
                 foreach (string id in GameData.RegionIds) if (s.Regions[id].Threat != null) s = Respond(s, id, ledger);
+                if (!Stories.PactAnswered(s))
+                {
+                    // alignment-10: the first purse is saved for the pact that was announced with the first cell.
+                    onMonth?.Invoke(s);
+                    s = GameEngine.AdvanceSimulation(s, 1);
+                    continue;
+                }
                 foreach (string id in Targets)
                 {
                     var r = s.Regions[id];
@@ -246,14 +256,14 @@ namespace Awakening.Core.Dev
                     {
                         var r = s.Regions[id];
                         double keep = r.Site.Invested ? Derived.SiteRequirement(r) + 20 : 60;
-                        if (GameEngine.DreamAdvances(s, id) && s.Awareness + Balance.DreamsAwareness <= DreamCeiling && r.Population.Followers - Balance.SacrificeFollowers >= keep)
+                        if (CthulhuRite.DreamAdvances(s, id) && s.Awareness + Balance.DreamsAwareness <= DreamCeiling && r.Population.Followers - Balance.SacrificeFollowers >= keep)
                             act("sacrifice", id);
                     }
                 if (ShouldForget(s)) s = GameEngine.InvokeCapstone(s, "world_forgets").State;
-                if (s.Awareness >= BuryAt || GameEngine.InProcession(s) && s.Awareness >= BuryAt - 15) spareBury();
-                bool walk = !GameEngine.HasTalent(s, "great_procession") || GameEngine.ProcessionRegions(s) >= Balance.ProcessionPublicRegions || s.ElapsedMonths >= ProcessionWait;
-                if (s.Status == "alignment" && Derived.ReadySites(s) >= 3 && walk) s = GameEngine.StartAwakening(s).State;
-                ReadPages(() => s, act);
+                if (s.Awareness >= BuryAt || CthulhuRite.InProcession(s) && s.Awareness >= BuryAt - 15) spareBury();
+                bool walk = !GameEngine.HasTalent(s, "great_procession") || CthulhuRite.ProcessionRegions(s) >= Balance.ProcessionPublicRegions || s.ElapsedMonths >= ProcessionWait;
+                if (s.Status == "alignment" && Derived.ReadySites(s) >= 3 && walk) s = CthulhuRite.StartAwakening(s).State;
+                ReadPages(() => s, act, prefer);
                 onMonth?.Invoke(s);
                 s = GameEngine.AdvanceSimulation(s, 1);
             }

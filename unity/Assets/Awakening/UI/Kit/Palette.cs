@@ -12,36 +12,36 @@ namespace Awakening.UI
     public static class Palette
     {
         // The desk, the sea, and text that sits on them.
-        public static readonly Color Desk = Hex("0d0b08");
-        public static readonly Color DeskRaised = Hex("1c1711");
-        public static readonly Color DeskEdge = Hex("3b3022");
-        public static readonly Color Lamp = Hex("ebdfc2");
-        public static readonly Color LampDim = Hex("b8a78c");
-        public static readonly Color Brass = Hex("c9a55d");
-        public static readonly Color Ocean = Hex("0f1b1d");
-        public static readonly Color OceanLine = Hex("1e3234");
-        public static readonly Color Land = Hex("ab9873");
-        public static readonly Color LandEdge = Hex("5e4c33");
+        public static readonly Color Desk = Hex("081c24");
+        public static readonly Color DeskRaised = Hex("10232a");
+        public static readonly Color DeskEdge = Hex("365158");
+        public static readonly Color Lamp = Hex("fff0ce");
+        public static readonly Color LampDim = Hex("d3c9b0");
+        public static readonly Color Brass = Hex("e5be84");
+        public static readonly Color Ocean = Hex("123440");
+        public static readonly Color OceanLine = Hex("345761");
+        public static readonly Color Land = Hex("93a7a2");
+        public static readonly Color LandEdge = Hex("29484b");
 
         // Paper and the ink printed on it.
-        public static readonly Color Paper = Hex("d7c7a1");
-        public static readonly Color PaperLight = Hex("e4d7b5");
-        public static readonly Color PaperShade = Hex("c6b38c");
-        public static readonly Color PaperEdge = Hex("7d6a4b");
-        public static readonly Color Text = Hex("19120a");
-        public static readonly Color Muted = Hex("423322");
-        /// <summary>Decorative ink and disabled labels: 6.5:1 on paper, 5.3:1 on shaded paper.</summary>
-        public static readonly Color Faint = Hex("4a3b26");
+        public static readonly Color Paper = Hex("ede1c2");
+        public static readonly Color PaperLight = Hex("f6eccf");
+        public static readonly Color PaperShade = Hex("d5c7a5");
+        public static readonly Color PaperEdge = Hex("887958");
+        public static readonly Color Text = Hex("152d32");
+        public static readonly Color Muted = Hex("394846");
+        /// <summary>Decorative ink and disabled labels on paper.</summary>
+        public static readonly Color Faint = Hex("464d46");
 
-        public static readonly Color Cult = Hex("24421e");
-        public static readonly Color CultBright = Hex("9cbc63");
-        public static readonly Color CultWash = new Color(36f / 255f, 66f / 255f, 30f / 255f, 0.14f);
-        public static readonly Color Danger = Hex("7a140d");
-        public static readonly Color DangerBright = Hex("f06859");
+        public static readonly Color Cult = Hex("126052");
+        public static readonly Color CultBright = Hex("9be0c2");
+        public static readonly Color CultWash = Alpha(Cult, 0.14f);
+        public static readonly Color Danger = Hex("972f23");
+        public static readonly Color DangerBright = Hex("ffab88");
         public static readonly Color Warn = Hex("5c3704");
-        public static readonly Color WarnBright = Hex("dcab4c");
-        public static readonly Color Omen = Hex("432864");
-        public static readonly Color OmenBright = Hex("b69ce0");
+        public static readonly Color WarnBright = Hex("f3c27b");
+        public static readonly Color Omen = Hex("49386c");
+        public static readonly Color OmenBright = Hex("d3bef7");
         public static readonly Color OmenDeep = Hex("231832");
 
         public static Color Hex(string rgb)

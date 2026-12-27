@@ -1,6 +1,23 @@
 # Interfaz, aprendizaje y accesibilidad
 
-**Versión:** 1.1 · **Fecha:** 2026-12-07 · **Estado:** interfaz de 0.3.5–0.4.0 rehecha en Unity UI Toolkit (0.5.0), corregida en legibilidad (0.5.1), ampliada en onboarding, margen del rito y cierre anticipado (0.6.0), actualizada a `alignment-5` con árbol de talentos, `bury`/`restore`, amenaza acorralada, Mysticism y reglas de dificultad (0.7.0), ampliada a `alignment-6` con remates diferenciados, invocación de *The world forgets*, rendimiento por talento, estado de rito detenido y avisos de detención del rito (0.8.0), actualizada a `alignment-7` con Madness como recurso visible, respiro tras responder, *Dreams of R'lyeh* rehecho y meses de sitio por dificultad (0.9.0), y podada en información y texto (0.9.4); usabilidad por validar con personas, en teléfono físico y en el ejecutable para Steam.
+**Versión 1.5 · 2026-12-27 · Unity UI Toolkit 0.15.0 local**
+La demo pública sigue en 0.11.0. Queda por validar la comprensión con jugadores y la precisión táctil en teléfono físico.
+
+## Comparar antes de confirmar
+
+- En **Rites**, activa la comparación al pasar el puntero sobre **Sacrifice followers**,
+  enfocar la orden con las flechas o tocar la fila. Cada cifra de la carta indica fieles restantes / requisito del
+  altar. **STOP** indica que un altar financiado quedaría sin apoyo. **CELL LOST** indica pérdida
+  de la célula. **LOCKED** indica una orden bloqueada. El expediente explica el motivo.
+- **G** o **Compare on chart** abre la lista en pausa con las alertas regionales. Elegir una región
+  solo cambia el expediente. Al cambiar de orden, salir de Rites o cerrar el expediente se recuperan
+  los recuentos normales. La carta conserva el orden geográfico y no jerarquiza las opciones.
+- Clic en la orden, Intro o **Review sacrifice** abre la confirmación con la misma previsión.
+  Solo **Sacrifice · 40 faithful** cobra el precio. **Withdraw** o Esc cancela.
+- En el censo, **Compare lists** muestra cada célula elegible, el apoyo resultante y la exposición
+  adicional. Elegir una abre la revisión. Esc vuelve a la lista y luego a la página sin reanudar
+  el reloj. **Submit list** abre Rites en la región que pagó. Si falta apoyo, el encabezado marca
+  el altar detenido. Sin otra célula elegible se conserva la respuesta directa de la página.
 
 ## Flujo implementado
 
@@ -9,10 +26,32 @@ el culto → gestionar la red → revisar la alineación → iniciar y sostener 
 leer resultado y reiniciar. Al volver a abrir el juego, el guardado permite retomar
 la partida. Véanse las diferencias de guardado en [Base técnica](../08_Programacion_y_Technical_Design/Base_tecnica.md).
 
-El mapa ocupa la pantalla. El HUD muestra recursos y progreso; las amenazas se apilan
-a la izquierda, el panel regional aparece a la derecha y la barra inferior da acceso
-a la crónica. Las acciones regionales se agrupan en **CULT**, **RITES** y **OMENS**.
-Los tooltips explican efectos, riesgos y motivos de bloqueo.
+## Revisión de la interfaz local (0.12.3)
+
+- **Continuar.** Si hay una partida en curso, el foco inicial queda en **Continue**. Un resumen indica si falta fundar el culto, resolver una decisión o atender una amenaza. En ausencia de avisos muestra el avance hacia el objetivo. Cambiar el tamaño de la ventana mantiene abiertas las preguntas de reemplazo, participación y salida. En pantallas compactas, **New game options** despliega la configuración de otra partida. Reemplazar y abandonar abren confirmaciones distintas. Pulsar Enter sin cambiar el foco conserva la partida.
+- **Orientarse.** La guía resume cuatro pasos. Al desplegar sus detalles se ven los símbolos y, en escritorio, los atajos. La indicación inicial deja el mapa libre para elegir una de las ocho regiones. Las líneas discontinuas representan conexiones entre vecinos y las continuas unen los sitios al ojo.
+- **Comparar regiones.** **Menú → Regions** o **G** detiene el reloj y reúne las ocho regiones. Antes de fundar muestra el apoyo necesario para cada sitio. Después indica los seguidores, el estado de cada sitio y los plazos de la amenaza y de Vale, aunque coincidan en una región. Elegir una fila abre el expediente sin gastar recursos. Al salir se recupera la velocidad anterior.
+- **Responder.** El nombre de una región abre su expediente. El círculo rojo abre la amenaza, el sello abre **Rites** y el rombo violeta abre **Omens**. En el mapa compacto con varias amenazas, los plazos van bajo el nombre. Al ampliar con dos dedos, el mapa sigue el desplazamiento de ambos puntos de contacto. En **All** se ven la fecha y los meses restantes. La lista se desplaza por separado del botón de cierre. En el expediente, el riesgo para la célula o el rito precede a las pérdidas de seguidores, ingresos y preparación. **View responses** y **Back to report** cambian la posición de lectura sin ejecutar órdenes.
+- **Pausar y salir.** Los botones táctiles de pausa, velocidad y menú tienen áreas separadas. Para 844 × 390 se recomienda una escala de 160 % o 200 %. **Settings** agrupa tamaño, movimiento, audio y objetivos. **Return to title** conserva la sesión. En escritorio se cierra el juego con **Quit to desktop** desde el título. Ante un fallo de guardado, el aviso aparece junto al reloj. Cerrar la ventana puede perder el progreso en memoria.
+- **Participación.** El panel de inicio explica que detener el envío borra los registros pendientes del dispositivo. Al consultar las opciones de exportación y regresar a resultados, se recupera el comentario sin enviar. El borrador se descarta al salir de resultados. Si el comentario solo queda en memoria, la interfaz pide exportar antes de cerrar.
+- **Validación pendiente.** En un teléfono físico, observar si se distingue el objetivo al primer toque, si se puede recuperar la vista completa tras ampliar y si se puede responder a una amenaza sin ayuda. Con jugadores nuevos, comprobar si explican qué falta para preparar un sitio y cómo continuar sin abandonar la partida.
+
+El [registro de versiones](../../playtests/versiones.md#0123--regiones-y-avisos-simultáneos) recoge los hallazgos, los cambios y el alcance de las pruebas.
+
+## Anuncio de la agenda (0.12.0)
+
+El próximo evento ocupa una tarjeta clara después de las amenazas, con los meses que faltan. Al
+pasar el cursor o abrirla se lee qué va a pedir. El pacto se anuncia desde el mes 0 y los demás
+hasta 6 meses antes. Si las amenazas llenan la fila, el anuncio queda en **All**. En la página del
+evento, cada opción muestra su precio completo, aunque combine Influence y fieles.
+
+## Carta de las mareas (0.11.1)
+
+- La cabecera reúne fecha, velocidad, recursos, sellos y conocimiento mundial. La rosa de R’lyeh abre el ojo al financiar sitios y las rutas conectan esos sitios con la rosa. La señal sigue visible con movimiento reducido.
+- Los avisos de investigación y de Vale se ordenan por meses restantes. El primero permanece visible. Si hay más de los que caben, **All** abre la lista completa y detiene el reloj. **C** abre la crónica aunque su extracto no quepa.
+- Seleccionar una región abre **Region** con los grupos **Cult**, **Rites**, **Deep** y **Omens**. Seleccionar un aviso abre **Threat** o **Vale**, con sus propias decisiones. La vista previa muestra el precio, el riesgo y el destino de una profecía. **Cornered** contempla poderes disponibles. La métrica histórica de playtest sigue midiendo solo las tres respuestas básicas.
+- El pie distingue los sitios financiados de los listos. Indica la fecha límite, el margen del rito, la preparación, el apoyo que falta y la protección acumulada. Tocar un sitio muestra su detalle.
+- En una partida nueva sin preferencias guardadas, la interfaz táctil arranca al 160 % si el lado corto mide hasta 540 píxeles. En WebGL se miden píxeles CSS. El tamaño se ajusta en inicio o menú. En el expediente compacto, las acciones preceden a la ayuda y a las estadísticas.
 
 La pausa permite actuar. Espacio pausa, 1 y 2 cambian velocidad y Esc cierra el panel
 o abre menú. Perder el foco pausa la partida. Al comenzar el rito, el juego reanuda a
@@ -177,7 +216,7 @@ Interfaz de `alignment-7` (U1), alimentada por `GameEngine` (`MadnessDread`, `Ma
 - **Respiro tras responder (`ThreatGraceLeft`).** Al obstruir o silenciar una amenaza, el expediente muestra **«Quiet for N months»** bajo el estado de la célula mientras dura el respiro de 5 meses (`GameEngine.ThreatGraceLeft > 0`). Los recortes de amenaza, las respuestas del expediente y el detalle de cada sitio en la franja del margen también informan del respiro.
 - **Madness y sitios acelerados en el mapa (`WorldMap.cs`).** Las regiones con célula y Madness reciben un velado violeta sutil sobre el pergamino y una etiqueta discreta `MAD N%` junto al conteo de seguidores (con borde reforzado a partir de `50%`). Los sitios cuya preparación acelera por Madness (`MadnessQuickens`) giran más deprisa, añaden un anillo violeta y muestran un medallón de doble chevrón (`>>`) en el borde del sello, legible sin depender del color ni de la animación.
 - **Ingreso de Dread por Madness en el libro mayor (`GameScreen.cs`).** Bajo el contador de Dread aparece el aporte mensual total de Madness (`+N/mo from Madness` en escritorio y `+N/MO MAD` en compacto/teléfono para mantener estrecho el libro mayor sin recortes) y el tooltip de Dread detalla la contribución actual.
-- **Previsiones de acción, árbol de talentos y guía (`RegionPanel.cs`, `Dialogs.cs`, `Notes.cs`).** Las filas y detalles de `Impossible manifestation` y `Sacrifice followers` marcan el incremento de Madness (`+20 MADNESS` / `+10 MADNESS`, o `+20` con *Dreams of R'lyeh*) además del efecto de `PreviewAction`. En el árbol, *Dreams of R'lyeh* actualiza su recuadro **WHEN / EFFECT / COST** y muestra su rendimiento (`+N Madness spread so far` y, durante el rito, `+N Madness spread · M rite months dreamed forward so far`); durante el rito final, la fila y el detalle de sacrificio distinguen `+1` o `+2` meses según `GameEngine.DreamMonths`. La guía (`Dialogs.Guide`), la nota contextual `madness` y los consejos de cierre (`Notes.cs`) explican Madness brevemente y reemplazan cualquier duración fija de 24 meses por `GameEngine.SiteMonths(s)` (20 meses en Easy, 24 en Normal y Hard).
+- **Previsiones de acción, árbol de talentos y guía (`RegionPanel.cs`, `Dialogs.cs`, `Notes.cs`).** Las filas y detalles de `Impossible manifestation` y `Sacrifice followers` marcan el incremento de Madness (`+20 MADNESS` / `+10 MADNESS`, o `+20` con *Dreams of R'lyeh*) además del efecto de `PreviewAction`. En el árbol, *Dreams of R'lyeh* actualiza su recuadro **WHEN / EFFECT / COST** y muestra su rendimiento (`+N Madness spread so far` y, durante el rito, `+N Madness spread · M rite months dreamed forward so far`); durante el rito final, la fila y el detalle de sacrificio distinguen `+1` o `+2` meses según `CthulhuRite.DreamMonths`. La guía (`Dialogs.Guide`), la nota contextual `madness` y los consejos de cierre (`Notes.cs`) explican Madness brevemente y reemplazan cualquier duración fija de 24 meses por `GameEngine.SiteMonths(s)` (20 meses en Easy, 24 en Normal y Hard).
 
 ## Menos datos a la vista (0.9.4 — 2026-12-07)
 

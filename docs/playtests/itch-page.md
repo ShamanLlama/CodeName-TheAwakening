@@ -1,5 +1,7 @@
 # Página pública de itch.io
 
+La versión publicada se documenta aquí. Para la siguiente actualización, ver [preparación y texto de 0.12.0](itch-0.12.0.md).
+
 Publicada como **demo gratuito** el 2026-11-24 en <https://shamanllamagames.itch.io/the-awakening-of-cthulhu>. Visibilidad **Public**: acceso sin sesión ni contraseña. La descripción corta y la página están solo en inglés.
 
 Desde el 2026-12-11 (Ecuador) se juega la versión **0.11.0**, upload `21330434` (`the-awakening-0.11.0-pilot.zip`). La versión 0.9.6 queda oculta como respaldo. Se mantienen los ajustes, pero las partidas anteriores sin terminar requieren empezar de nuevo.

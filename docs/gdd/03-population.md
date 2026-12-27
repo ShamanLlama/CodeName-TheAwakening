@@ -1,6 +1,6 @@
 # 03. Población, Mysticism y Madness
 
-**Estado:** `alignment-7` (Unity `0.9.0` / `0.9.1`). Código en `Balance.cs`, `GameData.cs`, `Derived.cs` y `GameEngine.cs`.
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
 ## Los cinco grupos poblacionales
 
@@ -12,7 +12,7 @@ Cada región divide su población en cinco cubetas (`Population` en `GameState.c
 | `Deniers` | Personas que rechazan lo sobrenatural. Solo se reclutan tras convertirlas con una manifestación. |
 | `Believers` | Personas que aceptan lo imposible pero aún no entran al culto. Se reclutan antes que `Unaware` y suben la presión de amenazas. |
 | `Followers` | Tu culto en la región. Genera Influence, sostiene sitios y sufre bajas. |
-| `Losses` | Bajas permanentes por sacrificios u oposición. Nunca vuelven. |
+| `Losses` | Bajas permanentes por sacrificios, decisiones narrativas u oposición. |
 
 ## Invariante de conservación
 
@@ -54,7 +54,7 @@ dispersa o vacía. Cuando está activa parte de `0,6 + Followers × 0,0075` y se
 - Lastre por awareness (`AwarenessDrag`): aplica a todas las células salvo las públicas cuando
   tienes *Open worship*.
 
-La acción `recruit` suma un bloque inmediato de hasta 35 seguidores (18 Influence, 12 meses de
+La acción `recruit` suma un bloque inmediato de hasta 60 seguidores (32 Influence, +10 de exposición, 18 meses de
 cooldown regional). Sirve sobre todo para arrancar células o reponer bajas tras un golpe.
 
 ## Manifestaciones y Mysticism
@@ -80,7 +80,7 @@ región con 30 o más contagia +2 al mes a cada vecina con célula (+1 neto tras
 
 Mientras la región tiene célula activa, la Madness produce beneficios y riesgos al mismo tiempo:
 
-| Efecto | Regla vigente (`alignment-7`) | Referencia en código |
+| Efecto | Regla en 0.15.0 | Referencia en código |
 | --- | --- | --- |
 | Dread pasivo | `+Madness / 20` de Dread por mes (hasta `DreadCap`) | `GameEngine.MadnessDread` |
 | Aceleración de sitio | Un sitio financiado, activo y con apoyo gana `+Madness / 100` meses extra de preparación al mes (fracción en `Site.Quickening`) | `GameEngine.MadnessQuickens` / `MadnessHaste` |
@@ -91,6 +91,10 @@ Mientras la región tiene célula activa, la Madness produce beneficios y riesgo
 `GameEngine.MadnessText` resume en vivo qué produce la Madness en esa región.
 
 ## Pérdida de seguidores y colapso de célula
+
+Entregar nombres en el censo mueve 40 personas de `Followers` a `Losses` en una sola región.
+La capacidad regional y el umbral del altar se conservan. Si Oceanía entrega por África,
+ninguna persona se muda a África. El expediente registra el favor entre congregaciones.
 
 `Derived.LoseFollowers` traslada seguidores a `Losses`. Si una región cae a 0 seguidores, la
 célula colapsa: termina el culto público, se cancela la dispersión y cualquier sitio ritual en

@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using Awakening.Core.Dev;
+using Awakening.Core.Rules;
 
 static class Program
 {
@@ -40,9 +41,9 @@ static class Program
                         r.Site.Invested ? " s" + r.Site.Progress : "", r.Threat != null ? " T" + r.Threat.Kind.Substring(0, 1) + r.Threat.Severity : "", r.Scattered ? " X" : ""));
                 }
                 Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "m{0} {1} I{2:0} D{3:0} A{4:0.0} rite{5} t[{6}] | {7}", s.ElapsedMonths, s.Status, s.Influence, s.Dread, s.Awareness,
-                    s.FinalProgress, string.Join(",", s.Talents), string.Join(" | ", parts)));
+                    s.Cthulhu().FinalProgress, string.Join(",", s.Talents), string.Join(" | ", parts)));
             }, difficulty);
-            Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "END m{0} {1} {2} A{3:0.0} D{4:0} rite{5}/{6} dreams{7}", end.ElapsedMonths, end.Status, end.ResultCode, end.Awareness, end.Dread, end.FinalProgress, end.RiteMonthsRequired, end.DreamRiteMonths));
+            Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "END m{0} {1} {2} A{3:0.0} D{4:0} rite{5}/{6} dreams{7}", end.ElapsedMonths, end.Status, end.ResultCode, end.Awareness, end.Dread, end.Cthulhu().FinalProgress, end.Cthulhu().RiteMonthsRequired, end.Cthulhu().DreamRiteMonths));
             return 0;
         }
         if (args.Length == 2 && args[0] == "regenerate-goldens")

@@ -1,12 +1,16 @@
 # 06 — Sitios rituales, árbol de talentos y rito final
 
-**Estado:** consolidado sobre `alignment-7` (Unity `0.9.0` / `0.9.1`). Fuente de verdad en código: `Balance.cs`, `GameData.cs`, `GameEngine.cs` y `Forecast.cs`.
+**Estado:** calendario de `alignment-12` conservado en `alignment-13` (Unity `0.15.0`). Fuente de verdad en código: `Balance.cs`, `GameData.cs`, `GameEngine.cs` y `Forecast.cs`.
 
 Tres sitios rituales preparados y sostenidos son la base para ganar. Todo el resto de la
 economía y la defensa existe para financiar esos sitios, mantenerlos vivos y completar el rito
 antes del cierre de la alineación.
 
 ## Apoyo regional (`Derived.SiteRequirement` / `Derived.Supported`)
+
+El [sacrificio y el censo](02_Game_Design/Experiencia_y_loops.md#quién-paga-el-costo) anticipan
+el apoyo restante con este mismo umbral. Perder apoyo interrumpe la preparación. Perder la
+última persona en un sacrificio destruye la célula y su sitio.
 
 Un sitio cuenta como apoyado cuando la célula **no está dispersa** y mantiene suficientes
 seguidores locales respecto a la población total de la región:
@@ -31,9 +35,10 @@ Financiar un sitio cuesta **40 Influence** más un coste creciente en Dread
 - Exige **1 Influence/mes** de mantenimiento (`Balance.SiteUpkeep`). Si no alcanza la Influence
   para cubrirlo, el sitio queda `Dormant` ese mes (no avanza ni sostiene el rito).
 
-`GameEngine.PreviewAction` bloquea financiar un sitio si matemáticamente ya no queda tiempo
-para prepararlo y completar el rito antes del mes 224 (descontando eclipses, figuras secretas
-presentes y aceleración disponible).
+Al financiar, `GameEngine.PreviewAction` usa `Forecast.NewSiteMonths` para contar los meses
+de preparación con la Madness actual y los bonos disponibles. El último inicio del rito es el
+mes 212 o el 216 con *The Great Procession* activa. En Normal, sin aceleración, se puede
+financiar hasta el mes 188 o el 192 respectivamente.
 
 ## Preparación, aceleración y restauración (`restore`)
 
@@ -69,14 +74,20 @@ que ninguna partida completa el árbol. Cada talento tomado registra y muestra l
 
 ## El rito final y su previsión (`Forecast`)
 
-1. Al llegar el mes 200 (`alignment`), el reloj pausa. Para iniciar (`GameEngine.StartAwakening`)
+1. Al llegar el mes 200 (`alignment`), el reloj pausa. Para iniciar (`CthulhuRite.StartAwakening`)
    se requieren **3 sitios listos** (`Derived.ReadySites`), **100 Dread** y estar dentro de la
    ventana. La duración requerida (`RiteMonthsRequired`: 12 u 8) se fija al comenzar.
 2. El progreso es **acumulativo**: cada mes con 3 sitios listos avanza 1 mes. Desde el mes 200
    opera la caza de sitios (`+0,6` presión).
 3. **Previsión y margen (`Forecast.Margin`):** calcula el inicio más temprano, el último inicio
-   posible (`Deadline − RiteMonthsFor`) y el margen en meses. Si `!Fits` y el rito no comenzó,
-   habilita el cierre voluntario (`GameEngine.CanConcede`).
+   posible (`Deadline − RiteMonthsFor`) y el margen en meses sin aceleración. Para decidir si
+   ofrece el cierre voluntario, `Fits` también considera los meses recuperables con una
+   restauración asequible, la fracción acumulada de Madness y las células que se pueden
+   hacer públicas este mes. Si falta el talento de la procesión, cuenta los sellos y la
+   Influence para cada compra de la rama, incluidos los prerrequisitos. El jugador debe
+   completar las compras y tener cinco regiones públicas antes de iniciar el rito corto.
+   Los altares preparados pero dispersos o inactivos esperan el reagrupamiento o el próximo pago.
+   Es una estimación optimista con los recursos actuales, sin predecir eventos futuros.
 4. **Rito detenido (`Forecast.Rite`):** mientras el rito corre, indica si avanza este mes o qué
    sitios lo bloquean (`destroyed`, `dormant`, `scattered`, `unsupported`, `unprepared`). La
    vista previa de `scatter` y `sacrifice` avisa explícitamente si ejecutarlos detendrá el rito.

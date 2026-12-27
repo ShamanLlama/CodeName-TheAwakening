@@ -1,6 +1,6 @@
 # 02 — Economía
 
-**Estado:** consolidado sobre `alignment-7` (Unity `0.9.0` / `0.9.1`). Fuente de verdad en código: `Balance.cs`, `GameData.cs`, `Derived.cs` y `GameEngine.cs`.
+**Previsión actualizada a 0.15.0 · `alignment-13`.** La base económica procede de `alignment-7`. Los valores ejecutables están en `Balance.cs`, `GameData.cs`, `Derived.cs` y `GameEngine.cs`.
 
 Tres magnitudes sostienen la economía: **Influence**, **Dread** y **Followers**. Solo las dos
 primeras se gastan como moneda; los seguidores son a la vez motor económico, apoyo ritual y
@@ -15,7 +15,7 @@ Es la moneda operativa global (sobornos, redes, reclutamiento, talentos y defens
 ```
 ingresoBruto = Σ ingresoRegional(r) × AwarenessDrag(state)
 ingresoRegional(r) = 0 si la célula está dispersa o sin seguidores;
-                     si no, Followers × InfluencePerFollower + 0,6 (si hay celebridad secreta)
+                     si no, Followers × InfluencePerFollower + 1,2 (si hay celebridad secreta)
 ingresoNeto = ingresoBruto − (sitiosFinanciados × SiteUpkeep)
 ```
 
@@ -56,6 +56,14 @@ creciente (`Balance.SiteDreadCosts`: **60, 100, 160**) e iniciar el rito final
 
 ### El sacrificio como intercambio central
 
+**Previsión local 0.15.0.** El expediente compara dos tasas netas del mismo instante, antes
+y después de la orden. Descuenta mantenimiento y aplica la penalización de Awareness al ingreso
+bruto mundial. Perder 40 fieles que tributan resta 0,56 brutos al mes. Con 30 de Awareness
+y todo lo demás igual, la caída neta es 0,56 × (1 − 30/150) = **0,448**. La interfaz muestra
+ambas tasas con dos decimales. Si desaparece la célula, también cesan los ingresos de su
+mecenas y el mantenimiento de su altar. Si el sueño adelanta el rito, el cálculo incorpora
+la nueva Awareness. Reclutamiento y acontecimientos futuros pueden cambiar la tasa.
+
 Sacrificar hace cuatro cosas a la vez:
 
 1. Entrega Dread inmediato y **Madness** regional (que seguirá rindiendo Dread y acelerando
@@ -72,9 +80,22 @@ Viven por región, nunca en una reserva global. 500 seguidores repartidos en cin
 equivalen a 500 en una sola, porque el apoyo ritual, las amenazas y los sacrificios son
 regionales.
 
+## Dos maneras de perder cuarenta fieles
+
+| Orden | Quién paga | Efecto inmediato antes de aplicar topes |
+| --- | --- | --- |
+| Sacrificio básico | La célula elegida con 40 fieles o más | +25 Dread, +10 Madness y +12 Exposure local. Si no queda nadie, se pierde la célula y su altar |
+| Entrega en el censo | La mayor célula activa, con al menos 60 fieles | Pierde 40 sin obtener poder ni sumar exposición |
+| Entrega por otra congregación | Otra célula activa con al menos 60 fieles | Pierde 40 y recibe +8 Exposure local. La mayor conserva sus fieles |
+
+El censo exige que queden 20 fieles. El sacrificio puede consumir la célula entera.
+Si el jugador prefiere conservar a todos, puede falsificar el registro por 25 Influence
+(40 si rechazó al mecenas) y 8 Exposure en la región investigada, o callar y atraer a Vale
+a esa región en 12 meses. [Consecuencias narrativas](04_Narrativa/Mundo_y_narrativa.md).
+
 ## Costes variables principales
 
-Los precios base están en `GameData.Actions`. Los costes calculados dinámicamente son:
+Los precios comunes están en `GameData.Actions`. El catálogo completo de la partida está en `GameState.God.Actions`. Los costes calculados dinámicamente son:
 
 | Acción / sistema | Fórmula en código | Notas |
 | --- | --- | --- |

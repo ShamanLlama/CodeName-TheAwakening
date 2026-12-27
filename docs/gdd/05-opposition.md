@@ -1,9 +1,16 @@
 # 05 — Oposición, amenazas y oportunidades
 
-**Estado:** rama local `alignment-9` (Unity `0.11.0`). Fuente de verdad en código: `Director.cs`, `Threats.cs`, `GameEngine.cs` y `Balance.cs`.
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
 El mundo no es una IA rival independiente, sino un sistema de presión determinista
 (`Director.Tick`) que reacciona a lo visible y arriesgado que se vuelve tu culto.
+
+## El censo y la visita de Vale
+
+Al callar, el jugador cita a Vale en la congregación activa más numerosa en 12 meses.
+Entregar los nombres en otra región deja allí evidencia que influye en la presión local.
+El traslado por sí mismo no ordena una visita. Una visita con fecha y el riesgo de una
+investigación futura son señales distintas.
 
 ## Cadencias del Director
 
@@ -61,8 +68,10 @@ Determinados al programarse (`Director.ScheduleThreat`):
 
 Financiar un sitio dispara inmediatamente una amenaza `occult` en esa región.
 
-- **Ventana de aviso:** base **5 meses** (`+2` Easy, `−1` Hard, `+2` con *Quiet friends*, `+2`
-  con político secreto).
+- **Ventana de aviso:** Normal **10 meses** hasta el mes 60 y **7** después; Easy
+  siempre 12 y Hard siempre 4. *Quiet friends* y un político secreto suman 2 cada uno.
+- **Una a la vez al inicio:** hasta el mes 48 las tiradas aleatorias no abren otra amenaza si hay
+  una pendiente. Si varias regiones la atraen, cae en la de mayor presión.
 - **Severidad (`1–3`):** `clamp(1 + floor((Exposure + Awareness) / 60), 1, 3)`. Escala tanto el
   daño del golpe como el coste de obstruir o silenciar.
 
@@ -92,13 +101,14 @@ distintas:
 
 ## Oportunidades
 
-Cada región puede tener una oportunidad activa durante 8 meses:
+Desde el mes 60 llega un presagio al año y dura 8 meses (`Director.Omen`). Los tipos se turnan y se
+salta el que el culto no puede usar o pagar; el azar elige la región:
 
 | Oportunidad | Acción | Efecto |
 | --- | --- | --- |
 | `nightmare` (Pesadilla compartida) | `exploit` (10 Inf) | Entrega un bloque inmediato de Dread |
 | `eclipse` (Eclipse sin luz) | `exploit` (10 Inf) | Adelanta varios meses la preparación de un sitio incompleto |
-| `celebrity` (Artista célebre) | `convert` (45 Inf) → `reveal_figure` | Secreta: `+0,6` Influence/mes. Al revelarse: hasta 60 reclutas y `+8` meses de sitio (+8 awareness, exposición y backlash) |
+| `celebrity` (Artista célebre) | `convert` (45 Inf) → `reveal_figure` | Secreta: `+1,2` Influence/mes. Al revelarse: hasta 60 reclutas y `+8` meses de sitio (+8 awareness, exposición y backlash) |
 | `politician` (Ministro estudioso) | `convert` (45 Inf) → `reveal_figure` | Secreto: `+2` meses de aviso ante amenazas. Al revelarse: mismo efecto que artista y termina el bono secreto |
 
 Su nivel real de uso frente a las amenazas queda como observación activa para la beta pública

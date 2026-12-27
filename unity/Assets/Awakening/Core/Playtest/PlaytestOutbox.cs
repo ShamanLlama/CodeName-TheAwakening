@@ -40,6 +40,7 @@ namespace Awakening.Core.Playtest
     /// monotonicMilliseconds is the platform clock (performance.now on WebGL).</summary>
     public sealed class PlaytestOutbox
     {
+        internal const string SavingReceipt = "Saving the server receipt…";
         readonly PlaytestCapture _capture;
         readonly IPlaytestStorage _storage;
         readonly IPlaytestTransport _transport;
@@ -48,7 +49,7 @@ namespace Awakening.Core.Playtest
         string _sending = "";
         string _prepared = "";
         long _generation = -1;
-        Dictionary<string, object> _undo = Map();
+        long _expiryGeneration = -1;
         double _nextSend;
         double _flushAt;
         public string Notice { get; private set; } = "";
@@ -65,25 +66,36 @@ namespace Awakening.Core.Playtest
         public void Process()
         {
             _storage.Poll();
+            // A later write may already have failed by the time we poll a durable receipt.
+            if (_capture.ReceiptPending && _generation >= 0 && _storage.SavedGeneration >= _generation)
+            {
+                _capture.ReceiptSaved();
+                Notice = "Receipt confirmed and saved locally.";
+            }
             if (_storage.Failed)
             {
-                if (_undo.Count != 0) { _capture.UndoConfirmation(_undo); _undo = Map(); }
+                _capture.UndoPendingReceipt();
                 _capture.StopCapture("Storage is unavailable. Capture and sending stopped; export the local record.");
                 Cancel();
                 return;
             }
             if (!_storage.Ready || !_storage.Writable) return;
-            if (!_capture.Corrupt && _capture.Expire()) _storage.Persist();
-            if (!_capture.Confirmed) return;
-            if (_undo.Count != 0)
+            // An expiry write can overlap a prepared request or a pending receipt.
+            // Keep its generation separate and wait for durable removal before sending.
+            if (_storage.SavedGeneration < _expiryGeneration) return;
+            if (!_capture.Corrupt) _capture.Expire();
+            if (_capture.ExpiryNeedsSave)
             {
-                if (_storage.SavedGeneration >= _generation)
+                _expiryGeneration = _storage.Persist();
+                if (_expiryGeneration < 0)
                 {
-                    _undo = Map();
-                    Notice = "Receipt confirmed and saved locally.";
+                    _capture.StopCapture("Expired playtest records could not be removed from storage. Capture and sending stopped.");
+                    return;
                 }
-                else return;
+                _capture.ExpiryNeedsSave = false;
+                if (_storage.SavedGeneration < _expiryGeneration) return;
             }
+            if (!_capture.Confirmed || _capture.ReceiptPending) return;
             if (_sending.Length != 0)
             {
                 foreach (var response in _transport.PollResponses()) Completed(response.Id, response.Status, response.Body, response.RetryAfter);
@@ -100,11 +112,10 @@ namespace Awakening.Core.Playtest
                 return;
             }
             double now = _monotonicMilliseconds();
-            var staging = Arr(_capture.Data, "staging");
-            if (staging.Count != 0 && (_capture.Urgent || staging.Count >= 32 || now >= _flushAt))
+            int staged = _capture.StagedCount;
+            if (staged != 0 && (_capture.Urgent || staged >= PlaytestCapture.BatchEvents || now >= _flushAt))
             {
-                _capture.SealBatch();
-                _generation = _storage.Persist();
+                if (_capture.SealBatch().Count != 0) _generation = _storage.Persist();
                 _flushAt = now + 20000;
             }
             if (now < _nextSend) return;
@@ -134,13 +145,12 @@ namespace Awakening.Core.Playtest
             if (job.Count == 0) return;
             if (status == 200 || status == 201)
             {
-                _undo = JsonReader.TryParse(body, out object receipt) && receipt is Dictionary<string, object> map ? _capture.ConfirmJob(job, map) : Map();
-                if (_undo.Count == 0)
+                if (!JsonReader.TryParse(body, out object receipt) || !(receipt is Dictionary<string, object> map) || _capture.ConfirmJob(job, map).Count == 0)
                 {
                     _capture.Postpone(job);
                     Notice = "The server did not provide a valid receipt. Records remain pending.";
                 }
-                else Notice = "Saving the server receipt…";
+                else Notice = SavingReceipt;
             }
             else if (status == 413 && _capture.SplitJob(job)) Notice = "Splitting the pending batch; event identifiers are unchanged.";
             else if (status == 0 || status == 429 || status >= 500)
@@ -154,11 +164,11 @@ namespace Awakening.Core.Playtest
                 Notice = _capture.Warning;
             }
             _generation = _storage.Persist();
-            if (_generation < 0 && _undo.Count != 0)
+            if (_generation < 0 && _capture.ReceiptPending)
             {
-                _capture.UndoConfirmation(_undo);
-                _undo = Map();
+                _capture.UndoPendingReceipt();
                 _capture.StopCapture("The receipt could not be saved. Records remain available for export.");
+                Notice = _capture.Warning;
             }
         }
         public static double RetryAfterSeconds(string value, double? unixSeconds = null)
@@ -175,16 +185,17 @@ namespace Awakening.Core.Playtest
         public void Cancel()
         {
             _transport.Cancel();
+            Notice = "";
             _sending = "";
             _prepared = "";
-            _undo = Map();
         }
         /// <summary>The controller uses this when the player stops participation.</summary>
         public void Withdraw()
         {
             _capture.Withdraw();
             Cancel();
-            _storage.Persist();
+            if (!_storage.Ready || !_storage.Writable || _storage.Failed || _storage.Persist() < 0)
+                Notice = "Sharing stopped only in this window. Your choice was not saved.";
         }
     }
 }

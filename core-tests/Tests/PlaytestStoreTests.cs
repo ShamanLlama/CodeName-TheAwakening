@@ -22,33 +22,54 @@ namespace Awakening.Core.Tests
             Assert.NotSame(stored, c.Data);
             string body = (string)Item(stored, "jobs", 0)["body"];
             var state = State(); state.Seed = "godot-stored-fixture"; state.Ruleset = "alignment-3";
-            Assert.Equal(stored["signature"], PlaytestCapture.Signature(state));
-            state.Ruleset = "alignment-9";
+            Assert.Equal(stored["signature"], c.Data["signature"]);
+            Assert.NotEqual(stored["signature"], PlaytestCapture.Signature(state));
+            state.Ruleset = Rules.Balance.Ruleset;
             Assert.True(c.Restore()); c.Resume(state);
             Assert.NotEqual(stored["active"], c.Data["active"]);
-            Assert.Equal("awakening-7", O(c.Active(), "context")["adapter"]);
+            Assert.Equal("awakening-8", O(c.Active(), "context")["adapter"]);
             Assert.Equal("partial", O(c.Active(), "context")["coverage"]);
             Assert.Equal(body, Item(c.Data, "jobs", 0)["body"]);
             Assert.Equal(0, N(O(c.Active(), "clock"), "elapsed_ms"));
         }
+        [Theory]
+        [InlineData("alignment-10")]
+        [InlineData("alignment-11")]
+        [InlineData("alignment-12")]
+        public void MigratedRunPreservesPreviousQueueAndStartsSeparateCapture(string previous)
+        {
+            var r = new Rig();
+            r.State.Ruleset = previous;
+            r.Start();
+            var body = r.Capture.SealBatch()["body"];
+            var stored = Saved(r.Capture, r.State);
+            var restored = new PlaytestCapture(() => r.Unix);
+            restored.Configure(Configuration(), stored);
+            Assert.True(restored.Restore());
+            r.State.Ruleset = Rules.Balance.Ruleset;
+            restored.Resume(r.State);
+            Assert.NotEqual(stored["active"], restored.Data["active"]);
+            Assert.Equal(body, Item(restored.Data, "jobs", 0)["body"]);
+            var start = O(Item(restored.Data, "staging", 0), "event");
+            Assert.Equal("capture_started", start["type"]);
+            Assert.Equal(Rules.Balance.Ruleset, O(start, "data")["ruleset"]);
+            Assert.True(PlaytestCapture.ValidStore(restored.Snapshot(r.State)));
+        }
+
         [Fact]
         public void PreviousAdapterQueueRetainsItsDoctrineAndImmutableBody()
         {
             var r = new Rig(); r.Start();
             r.State.Status = "playing";
             r.Capture.EmitEvent("doctrine_selected", M("doctrine", "terror", "spent", M("influence", 50, "dread", 0, "followers", 0)), r.State);
-            O(r.Capture.Active(), "context")["adapter"] = "awakening-3";
-            var job = r.Capture.SealBatch();
-            var body = Body(job);
-            O(Item(body, "events", 0), "data")["ruleset"] = "alignment-4";
-            job["body"] = JsonWriter.Write(body);
-            string original = (string)job["body"];
+            var saved = LegacyBatch(r, "awakening-3", "alignment-4");
+            string original = (string)Item(saved, "jobs", 0)["body"];
             var restored = new PlaytestCapture(() => r.Unix);
-            restored.Configure(Configuration(), Saved(r.Capture, r.State));
+            restored.Configure(Configuration(), saved);
             Assert.False(restored.Corrupt);
             restored.Accept(); restored.Resume(r.State);
             Assert.Equal(original, Item(restored.Data, "jobs", 0)["body"]);
-            Assert.Equal("awakening-7", O(restored.Active(), "context")["adapter"]);
+            Assert.Equal("awakening-8", O(restored.Active(), "context")["adapter"]);
             Assert.Equal("capture_started", O(Item(restored.Data, "staging", 0), "event")["type"]);
             Assert.True(PlaytestCapture.ValidStore(restored.Snapshot(r.State)));
         }
@@ -57,20 +78,36 @@ namespace Awakening.Core.Tests
         public void V4OfferingQueueRemainsImmutableWhenV5StartsAPartialCapture()
         {
             var rig = new Rig(); rig.State.Ruleset = "alignment-5"; rig.Start();
-            O(rig.Capture.Active(), "context")["adapter"] = "awakening-4";
             rig.State.Status = "playing";
             rig.Capture.EmitEvent("threat_resolved", M("region", "africa", "kind", "occult", "severity", 2, "due_month", 20, "legal_responses", new List<object> { "scatter" }, "response", "offering", "losses", M("followers", 0, "preparation_months", 0, "income_per_month", 0, "cells", 0, "sites", 0)), rig.State);
-            var job = rig.Capture.SealBatch();
-            string body = (string)job["body"];
+            var saved = LegacyBatch(rig, "awakening-4", "alignment-5");
+            string body = (string)Item(saved, "jobs", 0)["body"];
             var restored = new PlaytestCapture(() => rig.Unix);
-            restored.Configure(Configuration(), Saved(rig.Capture, rig.State));
+            restored.Configure(Configuration(), saved);
             Assert.False(restored.Corrupt);
-            rig.State.Ruleset = "alignment-9";
+            rig.State.Ruleset = Rules.Balance.Ruleset;
             Assert.True(restored.Restore()); restored.Resume(rig.State);
             Assert.Equal(body, Item(restored.Data, "jobs", 0)["body"]);
-            Assert.Equal("awakening-7", O(restored.Active(), "context")["adapter"]);
+            Assert.Equal("awakening-8", O(restored.Active(), "context")["adapter"]);
             Assert.Equal("capture_started", O(Item(restored.Data, "staging", 0), "event")["type"]);
             Assert.True(PlaytestCapture.ValidStore(restored.Snapshot(rig.State)));
+        }
+
+        [Fact]
+        public void StoredJobCannotBorrowConsentFromAnotherRound()
+        {
+            var r = new Rig(); r.Start(); r.Capture.SealBatch();
+            var stored = Saved(r.Capture, r.State);
+            var options = Configuration();
+            options["round_id"] = PlaytestCapture.Identifier();
+            O(stored, "choices")[(string)Configuration()["round_id"]] = false;
+            Item(stored, "jobs", 0)["round_id"] = options["round_id"];
+            r.Capture.Configure(options, stored);
+            r.Capture.Accept();
+            r.Send();
+            Assert.Empty(r.Transport.Sent);
+            Assert.True(r.Capture.Corrupt);
+            Assert.Same(stored, r.Capture.Snapshot());
         }
 
         [Fact]
@@ -90,30 +127,34 @@ namespace Awakening.Core.Tests
                 s => s["active"] = "missing",
                 s => s["signature"] = 0,
                 s => s["losses"] = -1,
-                s => Run(s)["sequence"] = 20001,
-                s => Run(s)["sessions"] = 0,
-                s => Run(s)["sessions"] = 65,
-                s => Run(s)["comments"] = 11,
-                s => Run(s)["closed"] = 1,
-                s => Run(s)["stopped"] = null,
-                s => Run(s)["seen"] = "broken",
-                s => Run(s)["last_event"] = false,
-                s => Run(s)["last_session_id"] = 0,
-                s => Run(s)["session_id"] = "invalid",
-                s => Run(s)["endpoint"] = "http://example.invalid/api/playtests/v1/batches/",
-                s => O(Run(s), "context")["run_id"] = PlaytestCapture.Identifier(),
-                s => O(Run(s), "context")["schema_version"] = "2.0",
-                s => O(Run(s), "context")["adapter"] = "awakening-99",
-                s => O(Run(s), "context")["participation_version"] = "other",
-                s => O(Run(s), "context")["coverage"] = "unknown",
-                s => O(Run(s), "context")["tester_id"] = false,
-                s => O(Run(s), "clock")["elapsed_ms"] = 1,
-                s => O(Run(s), "clock")["background_ms"] = -1,
-                s => O(Run(s), "clock")["planning_ms"] = 0.5,
-                s => O(Run(s), "clock")["elapsed_ms"] = 604800001,
-                s => Run(s)["closed"] = true, // session_started is not terminal
+                s => SavedRun(s)["sequence"] = 20001,
+                s => SavedRun(s)["sessions"] = 0,
+                s => SavedRun(s)["sessions"] = 65,
+                s => SavedRun(s)["comments"] = 11,
+                s => SavedRun(s)["closed"] = 1,
+                s => SavedRun(s)["stopped"] = null,
+                s => SavedRun(s)["rejected"] = 1,
+                s => SavedRun(s)["seen"] = "broken",
+                s => SavedRun(s)["last_event"] = false,
+                s => SavedRun(s)["last_session_id"] = 0,
+                s => SavedRun(s)["session_id"] = "invalid",
+                s => SavedRun(s)["endpoint"] = "http://example.invalid/api/playtests/v1/batches/",
+                s => O(SavedRun(s), "context")["run_id"] = PlaytestCapture.Identifier(),
+                s => O(SavedRun(s), "context")["schema_version"] = "2.0",
+                s => O(SavedRun(s), "context")["adapter"] = "awakening-99",
+                s => O(SavedRun(s), "context")["participation_version"] = "other",
+                s => O(SavedRun(s), "context")["coverage"] = "unknown",
+                s => O(SavedRun(s), "context")["tester_id"] = false,
+                s => O(s, "testers")[(string)Configuration()["round_id"]] = PlaytestCapture.Identifier(),
+                s => O(SavedRun(s), "clock")["elapsed_ms"] = 1,
+                s => O(SavedRun(s), "clock")["background_ms"] = -1,
+                s => O(SavedRun(s), "clock")["planning_ms"] = 0.5,
+                s => O(SavedRun(s), "clock")["elapsed_ms"] = 604800001,
+                s => SavedRun(s)["closed"] = true, // session_started is not terminal
                 s => Item(s, "jobs", 0)["id"] = PlaytestCapture.Identifier(),
                 s => Item(s, "jobs", 0)["round_id"] = "invalid",
+                s => Item(s, "jobs", 0)["endpoint"] = "https://other.invalid/api/playtests/v1/batches/",
+                s => A(s, "jobs").Add(Item(s, "jobs", 0)),
                 s => Item(s, "jobs", 0)["run_id"] = "missing",
                 s => Item(s, "jobs", 0)["body"] = "{",
                 s => Item(s, "jobs", 0)["queued_at"] = double.PositiveInfinity,
@@ -122,6 +163,12 @@ namespace Awakening.Core.Tests
                 s => Item(s, "jobs", 0)["blocked"] = "yes",
                 s => ModifyBody(s, b => b["events"] = new List<object>()),
                 s => ModifyBody(s, b => b["run_id"] = PlaytestCapture.Identifier()),
+                s => ModifyBody(s, b => b["round_id"] = PlaytestCapture.Identifier()),
+                s => ModifyBody(s, b => b["collection_id"] = PlaytestCapture.Identifier()),
+                s => ModifyBody(s, b => b["tester_id"] = PlaytestCapture.Identifier()),
+                s => ModifyBody(s, b => b["build_id"] = PlaytestCapture.Identifier()),
+                s => ModifyBody(s, b => b["participation_version"] = "other"),
+                s => ModifyBody(s, b => b["padding"] = new string('界', 22000)),
                 s => ModifyBody(s, b => b["session_id"] = null),
                 s => ModifyBody(s, b => Item(b, "events", 0)["sequence"] = 0),
                 s => ModifyBody(s, b => Item(b, "events", 0)["game_month"] = 225),
@@ -129,7 +176,7 @@ namespace Awakening.Core.Tests
                 s => ModifyBody(s, b => Item(b, "events", 0)["type"] = "made_up"),
                 s => ModifyBody(s, b => Item(b, "events", 0)["data"] = new List<object>()),
                 s => ModifyBody(s, b => O(Item(b, "events", 0), "clock")["elapsed_ms"] = 1),
-                s => A(s, "staging").Add(M("run_id", s["active"], "session_id", PlaytestCapture.Identifier(), "event", O(Run(s), "last_event"), "created_at", -1)),
+                s => A(s, "staging").Add(M("run_id", s["active"], "session_id", PlaytestCapture.Identifier(), "event", O(SavedRun(s), "last_event"), "created_at", -1)),
                 s => A(s, "staging").Add(M("run_id", "missing")),
                 s => A(s, "staging").Add(true),
             };
@@ -144,22 +191,34 @@ namespace Awakening.Core.Tests
         public void StoredLegacyAdapterAndUnknownFieldsArePreserved()
         {
             var r = new Rig(); r.Start(); r.Capture.SealBatch(); var saved = Saved(r.Capture, r.State);
-            O(Run(saved), "context")["adapter"] = "awakening-1";
+            O(SavedRun(saved), "context")["adapter"] = "awakening-1";
             ModifyBody(saved, b => b["adapter"] = "awakening-1");
             saved["future_metadata"] = M("keep", true);
             var c = new PlaytestCapture(); c.Configure(Configuration(), saved);
             Assert.False(c.Corrupt); Assert.Equal(JsonWriter.Write(saved), JsonWriter.Write(c.Snapshot()));
         }
         [Fact]
+        public void DeclinedRoundsAlsoCountTowardsTheSavedChoiceLimit()
+        {
+            var saved = PlaytestCapture.Fresh();
+            for (int i = 0; i < 64; i++) O(saved, "choices")[PlaytestCapture.Identifier()] = false;
+            var c = new PlaytestCapture();
+            c.Configure(Configuration(), saved);
+            c.Decline();
+            Assert.True(PlaytestCapture.ValidStore(c.Snapshot()));
+            Assert.False(c.Accept());
+            Assert.Contains("round limit", c.Warning);
+            Assert.Empty(O(c.Data, "testers"));
+            Assert.True(PlaytestCapture.ValidStore(c.Snapshot()));
+        }
+        [Fact]
         public void RoundAndRunLimitsRemainBounded()
         {
-            var r = new Rig(); r.Start();
-            for (int i = 0; i < 64; i++)
-            {
-                string id = PlaytestCapture.Identifier(); O(r.Capture.Data, "testers")[id] = PlaytestCapture.Identifier();
-            }
-            Assert.True(O(r.Capture.Data, "testers").Count > 64);
-            r.Capture.StartRun(r.State); Assert.False(r.Capture.Capturing());
+            var r = new Rig();
+            for (int i = 0; i < 64; i++) r.Start();
+            Assert.Equal(64, O(r.Capture.Data, "runs").Count);
+            r.Start(); Assert.False(r.Capture.Capturing());
+            Assert.True(PlaytestCapture.ValidStore(Saved(r.Capture, r.State)));
             var c = new PlaytestCapture(); var stored = PlaytestCapture.Fresh();
             for (int i = 0; i < 64; i++) O(stored, "testers")[PlaytestCapture.Identifier()] = PlaytestCapture.Identifier();
             c.Configure(Configuration(), stored); Assert.False(c.Accept()); Assert.Contains("round limit", c.Warning);
@@ -185,7 +244,6 @@ namespace Awakening.Core.Tests
             var receipt = Receipt(job); receipt["run_expires_at"] = expiry;
             Assert.NotEmpty(r.Capture.ConfirmJob(job, receipt));
         }
-        static Dictionary<string, object> Run(Dictionary<string, object> s) => O(O(s, "runs"), (string)s["active"]);
         static void ModifyBody(Dictionary<string, object> s, Action<Dictionary<string, object>> modify)
         {
             var job = Item(s, "jobs", 0); var body = Body(job); modify(body); job["body"] = JsonWriter.Write(body);

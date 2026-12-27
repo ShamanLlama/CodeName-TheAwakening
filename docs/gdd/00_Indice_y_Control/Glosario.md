@@ -1,6 +1,6 @@
 # Glosario de trabajo
 
-**Versión:** 0.4 · **Fecha:** 2026-11-25 · **Estado:** referencia del juego vigente (`alignment-7`, 0.9.0 / 0.9.1).
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
 Los términos en español ayudan a conversar sobre el diseño; los términos en inglés reflejan
 la interfaz y el código actuales sin comprometer todavía una localización.
@@ -13,8 +13,12 @@ la interfaz y el código actuales sin comprometer todavía una localización.
 | Believers | Creyentes que aceptan lo imposible pero aún no pertenecen al culto; se reclutan antes que `Unaware` y elevan la presión regional |
 | Deniers | Negadores: rechazan lo sobrenatural; solo las manifestaciones los convierten en creyentes |
 | Unaware | Población ajena a lo sobrenatural y disponible para reclutamiento |
-| Losses | Población perdida permanentemente por sacrificios u oposición; nunca regresa |
-| Cell | Célula regional del culto, activa mientras mantenga al menos un seguidor |
+| Losses | Bajas permanentes por sacrificios, entregas de fieles en decisiones narrativas u oposición |
+| Cell | Congregación regional. Para el censo está activa si conserva seguidores y no está dispersa |
+| Sacrifice followers | Sacrificar 40 fieles para obtener Dread y Madness. La confirmación anticipa el apoyo y la tasa neta mensual |
+| The Census of the Missing | Decisión de la agenda que permite falsificar, entregar 40 nombres o callar |
+| Compare lists | Elección de una célula activa con al menos 60 fieles. Si otra congregación paga, recibe hasta 8 de exposición adicional |
+| STOP | En la comparación de sacrificios, el altar financiado quedaría sin apoyo |
 | Exposure | Exposición: evidencia local (0–100) que eleva frecuencia y severidad de amenazas; no causa derrota por sí sola |
 | Awareness | Conocimiento global del mundo sobre el culto (0–100); frena ingresos/reclutamiento y causa derrota inmediata al llegar a 100 |
 | Mysticism | Rasgo regional fijo que mide la apertura a lo imposible; reduce la awareness y aumenta las conversiones al manifestar (`alignment-5`) |
@@ -37,6 +41,6 @@ la interfaz y el código actuales sin comprometer todavía una localización.
 | Director | Sistema determinista con semilla (`Director.cs`) que programa amenazas y oportunidades |
 | Seed | Semilla aleatoria que hace reproducible una partida junto con la secuencia de acciones |
 | Old God | Dios Antiguo jugable. Hoy solo existe Cthulhu; en el Camino 2 (Unity Grant) se planea sumar 1 o 2 adicionales para variar reglas y rejugabilidad (futuro) |
-| `alignment-7` | Identificador del conjunto de reglas vigente (juegos 0.9.0 y 0.9.1). El historial completo vive en [versiones.md](../../playtests/versiones.md) |
+| `alignment-13` | Reglas locales de 0.15.0. La demo 0.11.0 usa `alignment-9`. El historial completo vive en [versiones.md](../../playtests/versiones.md) |
 
 [Volver al índice](../README.md)

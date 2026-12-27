@@ -6,7 +6,7 @@ namespace Awakening.Core.Rules
     {
         public static string Report(GameState s)
         {
-            if (s.InspectorRegion == "") return s.InspectorDue == 0 ? "" : $"Vale bought off · {s.InspectorDue - s.ElapsedMonths} mo";
+            if (s.InspectorRegion == "") return s.InspectorDue <= s.ElapsedMonths ? "" : $"Vale has no trail · {s.InspectorDue - s.ElapsedMonths} mo";
             return $"Vale · {GameData.Regions[s.InspectorRegion].Name} · {s.InspectorDue - s.ElapsedMonths} mo";
         }
 
@@ -18,17 +18,25 @@ namespace Awakening.Core.Rules
             Derived.AddLog(s, $"Inspector Vale traces a dream to {GameData.Regions[id].Name}. He arrives in {s.InspectorDue - s.ElapsedMonths} months.");
         }
 
+        /// <summary>A page puts Vale on this trail at once, even while he was bought off.</summary>
+        internal static void Summon(GameState s, string id, int months)
+        {
+            s.InspectorRegion = id;
+            s.InspectorDue = s.ElapsedMonths + months;
+            Derived.AddLog(s, $"Inspector Vale takes the road to {GameData.Regions[id].Name}. He arrives in {months} months.");
+        }
+
         static double Evidence(RegionState r) => r.Exposure + r.Madness + (r.Site.Invested ? 35 : 0)
             + (r.Cooldowns.ContainsKey("manifest") ? 30 : 0) + (r.Public ? 20 : 0);
 
         internal static void Tick(GameState s)
         {
-            if (s.InspectorDue > s.ElapsedMonths || s.InspectorDue == 0 && s.Awareness < 25 && s.ElapsedMonths < 72) return;
+            if (s.InspectorDue > s.ElapsedMonths || s.InspectorDue == 0 && s.Awareness < 25 && s.ElapsedMonths < Balance.ValeMonth) return;
             string here = s.InspectorRegion;
             if (here != "")
             {
                 var r = s.Regions[here];
-                if (Deep.Present(r) && GameEngine.ThreatGraceLeft(s, here) == 0)
+                if (Derived.Present(r) && GameEngine.ThreatGraceLeft(s, here) == 0)
                 {
                     r.Exposure = Derived.ClampPct(r.Exposure + 12);
                     if (r.Site.Invested && r.Site.Progress > 0)
@@ -43,7 +51,7 @@ namespace Awakening.Core.Rules
                 else Derived.AddLog(s, "Vale finds only an empty room and a broken watch.");
             }
             // Follow a neighbouring file before taking a fresh lead overseas.
-            var candidates = GameData.RegionIds.Where(id => id != here && Deep.Present(s.Regions[id]));
+            var candidates = GameData.RegionIds.Where(id => id != here && Derived.Present(s.Regions[id]));
             string target = candidates.OrderByDescending(id => here != "" && GameData.Regions[here].Adjacent.Contains(id))
                 .ThenByDescending(id => Evidence(s.Regions[id])).FirstOrDefault();
             s.InspectorRegion = "";

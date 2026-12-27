@@ -64,8 +64,9 @@ namespace Awakening.Core.Tests
             game.Concede();
             Assert.Equal("lost", game.State.Status);
             Assert.Equal("conceded", game.State.ResultCode);
-            var terminal = Assert.Single(rig.Events, e => Equals(e["type"], "run_finished"));
-            Assert.Same(rig.Events.Last(), terminal);
+            var events = rig.Events;
+            var terminal = Assert.Single(events, e => Equals(e["type"], "run_finished"));
+            Assert.Same(events.Last(), terminal);
             Assert.Equal("lost", O(terminal, "data")["outcome"]);
             Assert.Equal("conceded", O(terminal, "data")["reason"]);
             GoldenTraces.RequireEqual(SaveData.ResultFor(game.State), game.LastResult);
@@ -185,11 +186,12 @@ namespace Awakening.Core.Tests
             Assert.True(checkpoints.Count <= 1);
             if (GameEngine.IsOver(game.State))
             {
-                var terminal = Assert.Single(rig.Events, e => Equals(e["type"], "run_finished"));
-                Assert.Same(rig.Events.Last(), terminal);
+                var events = rig.Events;
+                var terminal = Assert.Single(events, e => Equals(e["type"], "run_finished"));
+                Assert.Same(events.Last(), terminal);
                 Assert.Equal(game.State.Status, O(terminal, "data")["outcome"]);
                 GoldenTraces.RequireEqual(SaveData.ResultFor(game.State), game.LastResult);
-                Assert.True(game.SubmitPlaytestComment("Synthetic session golden run"));
+                Assert.True(game.SubmitPlaytestComment("Synthetic session golden run") > 0);
             }
             while (A(game.Lab.Data, "staging").Count != 0) Assert.NotEmpty(game.Lab.SealBatch());
             var jobs = A(game.Lab.Data, "jobs").Cast<Dictionary<string, object>>().ToList();
@@ -197,7 +199,7 @@ namespace Awakening.Core.Tests
             Assert.All(jobs, job =>
             {
                 var body = Body(job);
-                Assert.Equal("awakening-7", body["adapter"]);
+                Assert.Equal("awakening-8", body["adapter"]);
                 Assert.All(A(body, "events"), e => Assert.True(PlaytestCapture.ValidEvent(e)));
             });
             string output = Environment.GetEnvironmentVariable("AWAKENING_PLAYTEST_BATCH_OUTPUT");
@@ -264,14 +266,51 @@ namespace Awakening.Core.Tests
         }
 
         [Fact]
+        public void OpeningAPageRecordsWhatThePlayerCouldChoose()
+        {
+            var r = new SessionRig(); r.Start(); var g = r.Game;
+            g.Advance(Balance.PactDeadline);
+            var opened = O(Assert.Single(r.Events, e => Equals(e["type"], "page_opened")), "data");
+            Assert.Equal("pact", opened["page"]); Assert.Equal("africa", opened["region"]);
+            Assert.Equal(new object[] { "claim_patron", "seed_shore", "refuse_both" }, A(opened, "choices"));
+            Assert.Equal(3, A(opened, "legal").Count);
+            Assert.All(r.Events, e => Assert.True(PlaytestCapture.ValidEvent(e)));
+        }
+
+        [Fact]
+        public void CensusCaptureSeparatesThePageRegionFromThePayingCell()
+        {
+            var rig = new SessionRig();
+            rig.Start();
+            var game = rig.Game;
+            var s = game.State;
+            s.ElapsedMonths = Balance.CensusMonth - 1;
+            s.ActionCounts["refuse_both"] = s.ActionCounts["nurse_ward"] = s.ActionCounts["burn_canvas"] = 1;
+            s.Cthulhu().PainterRegion = "africa";
+            s.Cthulhu().PainterReturn = 52;
+            Derived.Recruit(s.Regions["africa"], 180);
+            Derived.Recruit(s.Regions["oceania"], 110);
+            game.Advance(1);
+            game.Act("yield_names", "oceania");
+            var page = O(Assert.Single(rig.Events, e => Equals(e["type"], "page_opened")), "data");
+            Assert.Equal("census", page["page"]);
+            Assert.Equal("africa", page["region"]);
+            var order = O(Assert.Single(rig.Events, e => Equals(e["type"], "action_performed")), "data");
+            Assert.Equal("yield_names", order["action"]);
+            Assert.Equal("oceania", order["region"]);
+            Assert.Equal(40, N(O(order, "spent"), "followers"));
+            Assert.All(rig.Events, e => Assert.True(PlaytestCapture.ValidEvent(e)));
+        }
+
+        [Fact]
         public void LongAdvancesKeepEveryAnnualSnapshotAndThreatLifecycleWithoutChangingTheEngine()
         {
             var r = new SessionRig(); r.Start(); var g = r.Game;
-            var expected = GameEngine.AdvanceSimulation(g.State, 48);
-            g.Advance(48);
+            var expected = GameEngine.AdvanceSimulation(g.State, 96);
+            g.Advance(96);
             GoldenTraces.RequireEqual(GoldenTraces.Snapshot(expected, 1, true), GoldenTraces.Snapshot(g.State, 1, true));
             var snapshots = r.Events.Where(e => Equals(e["type"], "month_snapshot")).ToList();
-            Assert.Equal(new[] { 12, 24, 36, 48 }, snapshots.Select(e => (int)N(e, "game_month")));
+            Assert.Equal(new[] { 12, 24, 36, 48, 60, 72, 84, 96 }, snapshots.Select(e => (int)N(e, "game_month")));
             Assert.Equal(g.State.Awareness, N(O(snapshots.Last(), "data"), "awareness"));
             Assert.Equal(g.State.Talents.Count, N(O(snapshots.Last(), "data"), "talents"));
             Assert.Equal(GameEngine.TalentSlotsUnused(g.State), N(O(snapshots.Last(), "data"), "unused_slots"));
@@ -291,11 +330,13 @@ namespace Awakening.Core.Tests
             g.State.ElapsedMonths = 199;
             g.Advance(3);
             Assert.Equal(200, g.State.ElapsedMonths);
-            var speeds = r.Events.Where(e => Equals(e["type"], "speed_changed")).ToList();
+            var events = r.Events;
+            var speeds = events.Where(e => Equals(e["type"], "speed_changed")).ToList();
             Assert.Equal(2, speeds.Count);
             Assert.Equal(2, N(O(speeds.Last(), "data"), "previous"));
             Assert.Equal(0, N(O(speeds.Last(), "data"), "new"));
-            Assert.True(r.Events.FindIndex(e => Equals(e["type"], "phase_changed")) < r.Events.IndexOf(speeds.Last()));
+            int phase = events.FindIndex(e => Equals(e["type"], "phase_changed"));
+            Assert.InRange(phase, 0, events.IndexOf(speeds.Last()) - 1);
             g.SetSpeed(1); g.State.ElapsedMonths = 215; g.State.Awareness = 100;
             g.Advance(1);
             Assert.Equal("run_finished", r.Events.Last()["type"]);
@@ -413,6 +454,81 @@ namespace Awakening.Core.Tests
             if (gap) GoldenTraces.RequireEqual(M("reason", "unknown_time", "missing_events", null), O(gaps.Single(), "data"));
         }
 
+        [Theory]
+        [InlineData("new")]
+        [InlineData("resume")]
+        [InlineData("partial")]
+        public void FirstPeriodicCheckpointBelongsToTheCaptureSessionNotTheTitle(string mode)
+        {
+            var r = new SessionRig(mode != "partial");
+            if (mode == "resume")
+            {
+                r.Start();
+                r = new SessionRig(false, SaveData.DecodeSave(r.Writes.Last()));
+            }
+            if (mode == "partial") r.Start();
+            r.Now = 45000;
+            if (mode == "resume") r.Game.ShowGame();
+            else if (mode == "partial") r.Game.SetParticipation(true);
+            else r.Start();
+            int PeriodicCount() => r.Events.Count(e => Equals(e["type"], "time_checkpoint") && Equals(O(e, "data")["reason"], "periodic"));
+            r.Game.Process(0);
+            Assert.Equal(0, PeriodicCount());
+            r.Now += 19999;
+            r.Game.Process(0);
+            Assert.Equal(0, PeriodicCount());
+            r.Now++;
+            r.Game.Process(0);
+            Assert.Equal(1, PeriodicCount());
+            Assert.Equal(20000, N(r.Clock, "elapsed_ms"));
+        }
+
+        [Theory]
+        [InlineData(double.NaN)]
+        [InlineData(double.PositiveInfinity)]
+        [InlineData(double.NegativeInfinity)]
+        [InlineData(-1)]
+        public void InvalidFrameTimesDoNotPoisonTheFractionalMonth(double delta)
+        {
+            var r = new SessionRig(false);
+            r.Start();
+            r.Game.SetSpeed(2);
+            r.Game.Process(0.5);
+            r.Game.Process(delta);
+            Assert.Equal(0, r.Game.State.ElapsedMonths);
+            r.Game.Process(0.5);
+            Assert.Equal(1, r.Game.State.ElapsedMonths);
+        }
+
+        [Fact]
+        public void LosingNativeFocusInsideAMenuKeepsTheGamePausedAfterReturning()
+        {
+            var r = new SessionRig();
+            r.Start();
+            var g = r.Game;
+            g.SetSpeed(2);
+            g.Process(0.5);
+            g.Hold();
+            r.Now = 1000;
+            g.OnApplicationFocus(false);
+            Assert.False(g.Focused);
+            Assert.Equal(0, g.State.Speed);
+            r.Now += 45000;
+            g.OnApplicationFocus(true);
+            Assert.Equal(45000, N(r.Clock, "background_ms"));
+            Assert.Equal(1000, N(r.Clock, "planning_ms"));
+            Assert.Equal(1, g.Holds);
+            g.Release();
+            g.Process(45);
+            Assert.Equal("planning", g.LabCurrentMode());
+            Assert.Equal(0, g.State.ElapsedMonths);
+            g.SetSpeed(2);
+            g.Process(0.5);
+            Assert.Equal(0, g.State.ElapsedMonths);
+            g.Process(0.5);
+            Assert.Equal(1, g.State.ElapsedMonths);
+        }
+
         [Fact]
         public void ProcessPersistsAtFiveSecondsAndCheckpointsAtTwentySeconds()
         {
@@ -455,6 +571,82 @@ namespace Awakening.Core.Tests
             Assert.Equal(expected, O(r.Events.First(), "data")["seed"]);
         }
 
+        [Theory]
+        [InlineData(false, true, true)]
+        [InlineData(true, false, true)]
+        [InlineData(false, false, false)]
+        public void BackgroundFramesAndTheFirstResumedFrameCannotAdvanceTheClock(bool focused, bool visible, bool capture)
+        {
+            var r = new SessionRig(capture);
+            r.Start();
+            r.Game.SetSpeed(2);
+            r.Game.Process(0.5);
+            r.Visibility.Enqueue(new SessionVisibilityChange(1000, focused, visible));
+            r.Now = 2000;
+            r.Game.Process(1);
+            r.Now = 5000;
+            r.Game.Process(3);
+            Assert.Equal(0, r.Game.State.ElapsedMonths);
+            r.Visibility.Enqueue(new SessionVisibilityChange(10000, true, true));
+            r.Now = 10000;
+            r.Game.Process(5);
+            Assert.Equal(0, r.Game.State.ElapsedMonths);
+            if (capture) Assert.Equal(9000, N(r.Clock, "background_ms"));
+            r.Game.Process(0.5);
+            Assert.Equal(1, r.Game.State.ElapsedMonths);
+        }
+
+        [Fact]
+        public void ATabSuspendedAndRestoredBetweenFramesDoesNotCatchUp()
+        {
+            var r = new SessionRig();
+            r.Start();
+            r.Game.SetSpeed(2);
+            r.Game.Process(0.5);
+            r.Visibility.Enqueue(new SessionVisibilityChange(1000, false, false));
+            r.Visibility.Enqueue(new SessionVisibilityChange(61000, true, true));
+            r.Now = 61000;
+            r.Game.Process(60);
+            Assert.Equal(0, r.Game.State.ElapsedMonths);
+            Assert.Equal(60000, N(r.Clock, "background_ms"));
+            r.Game.Process(0.5);
+            Assert.Equal(1, r.Game.State.ElapsedMonths);
+        }
+
+        [Fact]
+        public void DisabledClockShortcutsCannotChangeTheStartingSpeedDuringPlacement()
+        {
+            var r = new SessionRig();
+            r.Game.Begin("normal", "placement");
+            long generation = r.Generation;
+            r.Game.SetSpeed(2);
+            Assert.Equal(generation, r.Generation);
+            Assert.DoesNotContain(r.Events, e => Equals(e["type"], "speed_changed"));
+            r.Game.Place("africa");
+            Assert.Equal(1, r.Game.State.Speed);
+        }
+
+        [Fact]
+        public void AFinishedButDormantSiteIsNotReadyUntilItsUpkeepIsPaid()
+        {
+            var r = new SessionRig();
+            r.Start();
+            var s = r.Game.State;
+            var cell = s.Regions["africa"];
+            Derived.Recruit(cell, Derived.SiteRequirement(cell));
+            cell.Site = new Site { Invested = true, Dormant = true, Progress = GameEngine.SiteMonths(s) - 1 };
+            cell.Opportunity = new Opportunity { Kind = "eclipse", ExpiresMonth = 2 };
+            r.Game.Act("exploit", "africa");
+            Assert.Equal(GameEngine.SiteMonths(s), r.Game.State.Regions["africa"].Site.Progress);
+            Assert.Equal(0, Derived.ReadySites(r.Game.State));
+            Assert.DoesNotContain(r.Events, e => Equals(e["type"], "checkpoint_reached"));
+            r.Game.Advance(1);
+            Assert.Equal(1, Derived.ReadySites(r.Game.State));
+            var ready = Assert.Single(r.Events, e => Equals(e["type"], "checkpoint_reached"));
+            Assert.Equal("first_site_ready", O(ready, "data")["checkpoint"]);
+            Assert.Equal("africa", O(ready, "data")["region"]);
+        }
+
         [Fact]
         public void ProcessCapsFrameSimulationAndHonorsHoldsScreenAndPause()
         {
@@ -466,6 +658,41 @@ namespace Awakening.Core.Tests
             g.SetSpeed(1); g.ShowStart(); g.Process(10); Assert.Equal(1, g.State.ElapsedMonths);
             g.ShowGame(); g.DebugAdvance(2); Assert.Equal(3, g.State.ElapsedMonths);
             Assert.Single(r.Events, e => Equals(e["type"], "capture_gap"));
+        }
+
+        [Fact]
+        public void ReturningFromTheTitleAfterAWriteFailureCannotRestartCapture()
+        {
+            var r = new SessionRig();
+            r.Start();
+            string active = (string)r.Game.Lab.Data["active"];
+            r.Game.ShowStart();
+            r.Refuse = true;
+            Assert.Equal(-1, r.Game.Commit());
+            Assert.True(r.Game.Blocked);
+            Assert.False(r.Game.Lab.Capturing());
+            r.Game.ShowGame();
+            Assert.False(r.Game.Lab.Capturing());
+            Assert.Equal(active, r.Game.Lab.Data["active"]);
+            r.Game.Advance(1);
+            Assert.Equal(1, r.Game.State.ElapsedMonths);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void StartingAndChangingSpeedEachPersistOneCompleteSnapshot(bool capture)
+        {
+            var r = new SessionRig(capture);
+            long generation = r.Generation;
+            r.Game.Begin("normal", "single-write");
+            Assert.Equal(generation + 1, r.Generation);
+            Assert.Equal("placing", SaveData.DecodeSave(r.Writes.Last()).State.Status);
+            r.Game.Place("africa");
+            generation = r.Generation;
+            r.Game.SetSpeed(2);
+            Assert.Equal(generation + 1, r.Generation);
+            Assert.Equal(2, SaveData.DecodeSave(r.Writes.Last()).State.Speed);
         }
 
         [Fact]
@@ -482,6 +709,44 @@ namespace Awakening.Core.Tests
             Assert.Equal("capture_gap", loaded.Events.Last()["type"]);
             loaded.Game.Process(0, storageFailed: true);
             Assert.True(loaded.Game.Blocked); Assert.False(loaded.Game.Lab.Capturing());
+        }
+
+        [Fact]
+        public void WithdrawalConfirmsOnlyAfterItsGenerationIsDurable()
+        {
+            var r = new SessionRig(); r.Start();
+            long before = r.Generation;
+            r.Game.SetParticipation(false);
+            Assert.False(r.Game.Lab.Confirmed);
+            Assert.Equal(1, r.Cancellations);
+            Assert.Contains("Keep this window open", r.Game.PlaytestStatus(savedGeneration: before));
+            Assert.Contains("cleared from the active save", r.Game.PlaytestStatus(savedGeneration: r.Generation));
+            var reopened = new SessionRig(false, SaveData.DecodeSave(r.Writes.Last()));
+            Assert.False(reopened.Game.Lab.Confirmed);
+            Assert.Equal(0, reopened.Game.Lab.PendingEvents());
+            r.Game.SetParticipation(true);
+            Assert.DoesNotContain("cleared", r.Game.PlaytestStatus(savedGeneration: r.Generation));
+        }
+
+        [Theory]
+        [InlineData("blocked")]
+        [InlineData("refused")]
+        [InlineData("aborted")]
+        public void WithdrawalWithoutADurableWriteWarnsThatSharingCanResume(string mode)
+        {
+            var r = new SessionRig(); r.Start();
+            long before = r.Generation;
+            string lastSave = r.Writes.Last();
+            if (mode == "blocked") r = new SessionRig(false, SaveData.DecodeSave(lastSave), blocked: true);
+            if (mode == "refused") r.Refuse = true;
+            r.Game.SetParticipation(false);
+            if (mode == "aborted") r.Game.Process(0, storageFailed: true);
+            Assert.False(r.Game.Lab.Confirmed);
+            Assert.Equal(1, r.Cancellations);
+            Assert.Contains("not saved", r.Game.PlaytestStatus(savedGeneration: before));
+            var reopened = new SessionRig(false, SaveData.DecodeSave(lastSave));
+            Assert.True(reopened.Game.Lab.Confirmed);
+            Assert.True(reopened.Game.Lab.PendingEvents() > 0);
         }
 
         [Fact]

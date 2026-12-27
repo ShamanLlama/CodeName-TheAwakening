@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using Awakening.Core.Json;
+using Awakening.Core.Save;
 using UnityEngine;
-using UnityEngine.Networking;
 
 namespace Awakening.Platform
 {
@@ -24,36 +25,18 @@ namespace Awakening.Platform
         }
     }
 
-    /// <summary>The answer to one playtest POST. Status 0 means the request never got an answer.</summary>
-    public readonly struct TransportResponse
-    {
-        public readonly string Id;
-        public readonly int Status;
-        public readonly string Body;
-        public readonly string RetryAfter;
-
-        public TransportResponse(string id, int status, string body, string retryAfter)
-        {
-            Id = id;
-            Status = status;
-            Body = body ?? "";
-            RetryAfter = retryAfter ?? "";
-        }
-    }
-
     /// <summary>
-    /// One writer per save, and the playtest transport. Port of godot/core/playtest_platform.gd.
+    /// One writer per save.
     /// WebGL: the whole save envelope goes into one IndexedDB transaction (shared with the Godot
     /// build: database lucid-awakening-save-v1, key = save path) and a Web Lock keeps a second
     /// window from writing or sending. Native: a temporary file, flush and atomic rename, and a
-    /// lock directory next to the save. A generation number tells the outbox when a save that
+    /// session-long exclusive lease next to the save. A generation number tells the outbox when a save that
     /// holds a batch is durable, so nothing is sent before it is saved.
     /// </summary>
     public sealed class GameStorage
     {
         /// <summary>The Godot build's save path, which is also the IndexedDB key on the web.</summary>
         public const string SaveKey = "user://save-v2.json";
-        public const int ResponseLimit = 16384;
 
         public bool Ready { get; private set; }
         public bool Writable { get; private set; }
@@ -61,15 +44,17 @@ namespace Awakening.Platform
         public int SavedGeneration { get; private set; }
         public int Generation { get; private set; }
         /// <summary>Native save file; empty on the web.</summary>
-        public string FilePath { get; private set; } = "";
+        public string FilePath => _native?.FilePath ?? "";
 
         static readonly Stopwatch Clock = Stopwatch.StartNew();
-        string _token = "";
-        string _lockPath = "";
+        NativeSave _native;
         bool _web;
-        readonly Dictionary<string, UnityWebRequest> _requests = new Dictionary<string, UnityWebRequest>();
 
-        public static bool IsWeb => Application.platform == RuntimePlatform.WebGLPlayer;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        public static bool IsWeb => true;
+#else
+        public static bool IsWeb => false;
+#endif
 
         public void Initialize(string nativeDirectory = null)
         {
@@ -79,50 +64,9 @@ namespace Awakening.Platform
                 Browser.Init(SaveKey);
                 return;
             }
-            string directory = nativeDirectory ?? Application.persistentDataPath;
-            Directory.CreateDirectory(directory);
-            FilePath = Path.Combine(directory, "save-v2.json");
-            _lockPath = FilePath + ".lock";
-            string ownerFile = Path.Combine(_lockPath, "owner.json");
-            if (Directory.Exists(_lockPath) && IsStale(ownerFile))
-            {
-                TryDelete(ownerFile);
-                try { Directory.Delete(_lockPath); } catch (IOException) { }
-            }
-            try
-            {
-                if (!Directory.Exists(_lockPath))
-                {
-                    Directory.CreateDirectory(_lockPath);
-                    _token = Guid.NewGuid().ToString();
-                    File.WriteAllText(ownerFile, JsonWriter.Write(new Dictionary<string, object>
-                    {
-                        ["pid"] = (double)Process.GetCurrentProcess().Id, ["token"] = _token,
-                    }));
-                    Writable = true;
-                }
-            }
-            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
-            {
-                Writable = false;
-            }
+            _native = new NativeSave(nativeDirectory ?? Application.persistentDataPath);
+            Writable = _native.TryAcquire();
             Ready = true;
-        }
-
-        /// <summary>A lock whose process is gone (checked through /proc on Linux) can be taken over.</summary>
-        static bool IsStale(string ownerFile)
-        {
-            if (Application.platform != RuntimePlatform.LinuxPlayer && Application.platform != RuntimePlatform.LinuxEditor) return false;
-            try
-            {
-                if (!(JsonReader.Parse(File.ReadAllText(ownerFile)) is Dictionary<string, object> owner) || !(owner.TryGetValue("pid", out object pid) && pid is double id))
-                    return false;
-                return !Directory.Exists("/proc/" + (long)id);
-            }
-            catch (Exception exception) when (exception is IOException || exception is FormatException || exception is UnauthorizedAccessException)
-            {
-                return false;
-            }
         }
 
         public void Poll()
@@ -135,50 +79,62 @@ namespace Awakening.Platform
             SavedGeneration = status["saved"] is double saved ? (int)saved : SavedGeneration;
         }
 
-        /// <summary>The stored save text, or null when there is none. Throws IOException when unreadable.</summary>
+        /// <summary>The stored save text, or null when missing. Read and decoding errors propagate.</summary>
         public string LoadRaw()
         {
             if (_web) return Browser.Load();
-            return File.Exists(FilePath) ? File.ReadAllText(FilePath) : null;
+            return _native?.Read();
         }
 
-        /// <summary>Copies an unreadable native save aside before a new run replaces it.</summary>
-        public bool RetainCopy(string suffix, string raw)
+        // Settings can commit from the title, before a run starts. Protect the original
+        // bytes before handing the session a replacement envelope.
+        public (SaveEnvelope save, bool blocked, string notice) LoadSave(Func<SaveEnvelope> newSave)
         {
-            if (_web || string.IsNullOrEmpty(FilePath)) return true;
-            try
-            {
-                File.WriteAllText(FilePath + suffix, raw);
-                return true;
-            }
+            string raw;
+            try { raw = LoadRaw(); }
+            catch (DecoderFallbackException) { return RecoverUnreadable(newSave); }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
             {
-                return false;
+                return BlockLoad(newSave(), "Storage is unavailable. You can play, but this session will not save.");
             }
+            if (raw == null) return (newSave(), false, "");
+            SaveEnvelope decoded = SaveData.DecodeSave(raw);
+            if (decoded == null) return RecoverUnreadable(newSave);
+            string notice = SaveData.TakeRetiredNotice(decoded);
+            if (notice != "" && !_web && Writable && !_native.RetainRetired(raw))
+                return BlockLoad(decoded, "The previous run could not be backed up. This session continues in memory.");
+            return (decoded, false, notice);
+        }
+
+        (SaveEnvelope save, bool blocked, string notice) RecoverUnreadable(Func<SaveEnvelope> newSave)
+        {
+            if (_web || !Writable)
+                return (newSave(), true, "This save is unreadable. It has been retained. This session continues in memory.");
+            return _native.RetainRecovery()
+                ? (newSave(), false, "This save could not be read. A recovery copy has been saved.")
+                : BlockLoad(newSave(), "The old save could not be backed up. This session continues in memory.");
+        }
+
+        (SaveEnvelope save, bool blocked, string notice) BlockLoad(SaveEnvelope save, string notice)
+        {
+            // The lease is still ours, but even a direct Persist must leave the original untouched.
+            if (_native != null && Writable) Failed = true;
+            return (save, true, notice);
         }
 
         /// <summary>Writes the save. Returns its generation, or -1 when storage cannot write.</summary>
         public int Persist(string envelope)
         {
-            if (!Ready || !Writable || Failed) return -1;
+            if (!Ready || !Writable || Failed || string.IsNullOrEmpty(envelope)) return -1;
             Generation++;
             if (_web)
             {
                 Browser.Save(envelope, Generation);
                 return Generation;
             }
-            string temporary = FilePath + ".tmp";
             try
             {
-                using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
-                using (var writer = new StreamWriter(stream))
-                {
-                    writer.Write(envelope);
-                    writer.Flush();
-                    stream.Flush(true);
-                }
-                if (File.Exists(FilePath)) File.Replace(temporary, FilePath, null);
-                else File.Move(temporary, FilePath);
+                _native.Write(envelope);
                 SavedGeneration = Generation;
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
@@ -204,91 +160,14 @@ namespace Awakening.Platform
             return changes;
         }
 
-        public void Send(string id, string endpoint, string body)
-        {
-            if (_web)
-            {
-                Browser.Send(id, endpoint, body);
-                return;
-            }
-            var request = new UnityWebRequest(endpoint, UnityWebRequest.kHttpVerbPOST)
-            {
-                uploadHandler = new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(body)) { contentType = "application/json" },
-                downloadHandler = new DownloadHandlerBuffer(),
-                timeout = 10,
-                redirectLimit = 0,
-            };
-            request.SetRequestHeader("Content-Type", "application/json");
-            request.SendWebRequest();
-            _requests[id] = request;
-        }
-
-        public List<TransportResponse> Responses()
-        {
-            var responses = new List<TransportResponse>();
-            if (_web)
-            {
-                if (JsonReader.Parse(Browser.Poll()) is List<object> entries)
-                    foreach (object entry in entries)
-                        if (entry is Dictionary<string, object> e)
-                            responses.Add(new TransportResponse((string)e["id"], (int)(double)e["status"], e["body"] as string, e["retry_after"] as string));
-                return responses;
-            }
-            var done = new List<string>();
-            foreach (KeyValuePair<string, UnityWebRequest> pair in _requests)
-            {
-                UnityWebRequest request = pair.Value;
-                if (!request.isDone) continue;
-                done.Add(pair.Key);
-                bool answered = request.result == UnityWebRequest.Result.Success || request.result == UnityWebRequest.Result.ProtocolError;
-                byte[] data = request.downloadHandler?.data;
-                if (!answered || data != null && data.Length > ResponseLimit)
-                    responses.Add(new TransportResponse(pair.Key, 0, "", ""));
-                else
-                    responses.Add(new TransportResponse(pair.Key, (int)request.responseCode, data == null ? "" : System.Text.Encoding.UTF8.GetString(data),
-                        request.GetResponseHeader("Retry-After")));
-                request.Dispose();
-            }
-            foreach (string id in done) _requests.Remove(id);
-            return responses;
-        }
-
-        public void Cancel()
-        {
-            if (_web)
-            {
-                Browser.Cancel();
-                return;
-            }
-            foreach (UnityWebRequest request in _requests.Values)
-            {
-                request.Abort();
-                request.Dispose();
-            }
-            _requests.Clear();
-        }
-
         public void Dispose()
         {
-            Cancel();
             if (_web) Browser.Dispose();
-            else if (!string.IsNullOrEmpty(_token))
-            {
-                string ownerFile = Path.Combine(_lockPath, "owner.json");
-                try
-                {
-                    if (JsonReader.Parse(File.ReadAllText(ownerFile)) is Dictionary<string, object> owner && owner.TryGetValue("token", out object token) && (string)token == _token)
-                    {
-                        File.Delete(ownerFile);
-                        Directory.Delete(_lockPath);
-                    }
-                }
-                catch (Exception exception) when (exception is IOException || exception is FormatException || exception is UnauthorizedAccessException) { }
-            }
+            else _native?.Dispose();
             Writable = false;
         }
 
-        /// <summary>Hands the player a file: a browser download, or a file under the save folder.</summary>
+        /// <summary>Returns the requested browser download or native path, or null on write failure.</summary>
         public string Download(string text, string filename)
         {
             if (_web)
@@ -296,13 +175,30 @@ namespace Awakening.Platform
                 Browser.Download(text, filename, "application/json");
                 return filename;
             }
-            string directory = Path.Combine(Path.GetDirectoryName(FilePath) ?? Application.persistentDataPath, "reports");
-            Directory.CreateDirectory(directory);
-            string path = Path.Combine(directory, filename);
-            File.WriteAllText(path, text);
-            Application.OpenURL("file://" + directory);
-            return path;
+            if (string.IsNullOrEmpty(FilePath)) return null;
+            try
+            {
+                string directory = Path.Combine(Path.GetDirectoryName(FilePath), "reports");
+                Directory.CreateDirectory(directory);
+                foreach (char invalid in Path.GetInvalidFileNameChars()) filename = filename.Replace(invalid, '_');
+                string path = Path.Combine(directory, filename);
+                File.WriteAllText(path, text);
+                Application.OpenURL(new Uri(directory).AbsoluteUri);
+                return path;
+            }
+            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+            {
+                return null;
+            }
         }
+
+        // WebGL's framebuffer can have several device pixels per CSS pixel.
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [DllImport("__Internal", EntryPoint = "AwakeningViewportShortSide")]
+        public static extern int ViewportShortSide();
+#else
+        public static int ViewportShortSide() => Mathf.Min(Screen.width, Screen.height);
+#endif
 
         public static bool TouchScreen()
         {
@@ -310,57 +206,6 @@ namespace Awakening.Platform
             // Desktop players (Linux, Steam) get the mouse layout: Unity reports touch support on
             // desktops that merely have a touch-capable input stack, which Godot did not.
             return Application.isMobilePlatform && Input.touchSupported;
-        }
-
-        static void TryDelete(string file)
-        {
-            try { File.Delete(file); } catch (IOException) { }
-        }
-
-        /// <summary>Calls into AwakeningLab.jslib. Outside a WebGL player these are never reached.</summary>
-        static class Browser
-        {
-#if UNITY_WEBGL && !UNITY_EDITOR
-            [DllImport("__Internal")] static extern void AwakeningLabInit(string key);
-            [DllImport("__Internal")] static extern string AwakeningLabStatus();
-            [DllImport("__Internal")] static extern string AwakeningLabLoad();
-            [DllImport("__Internal")] static extern void AwakeningLabSave(string raw, int generation);
-            [DllImport("__Internal")] static extern double AwakeningLabNow();
-            [DllImport("__Internal")] static extern string AwakeningLabTakeVisibility();
-            [DllImport("__Internal")] static extern void AwakeningLabSend(string id, string url, string body);
-            [DllImport("__Internal")] static extern string AwakeningLabPoll();
-            [DllImport("__Internal")] static extern void AwakeningLabCancel();
-            [DllImport("__Internal")] static extern void AwakeningLabDispose();
-            [DllImport("__Internal")] static extern void AwakeningLabDownload(string text, string filename, string type);
-            [DllImport("__Internal")] static extern int AwakeningLabTouchScreen();
-
-            public static void Init(string key) => AwakeningLabInit(key);
-            public static string Status() => AwakeningLabStatus();
-            public static string Load() => AwakeningLabLoad();
-            public static void Save(string raw, int generation) => AwakeningLabSave(raw, generation);
-            public static double Now() => AwakeningLabNow();
-            public static string TakeVisibility() => AwakeningLabTakeVisibility();
-            public static void Send(string id, string url, string body) => AwakeningLabSend(id, url, body);
-            public static string Poll() => AwakeningLabPoll();
-            public static void Cancel() => AwakeningLabCancel();
-            public static void Dispose() => AwakeningLabDispose();
-            public static void Download(string text, string filename, string type) => AwakeningLabDownload(text, filename, type);
-            public static bool TouchScreen() => AwakeningLabTouchScreen() != 0;
-#else
-            static Exception NotWeb() => new PlatformNotSupportedException("The browser bridge exists only in a WebGL player.");
-            public static void Init(string key) => throw NotWeb();
-            public static string Status() => throw NotWeb();
-            public static string Load() => throw NotWeb();
-            public static void Save(string raw, int generation) => throw NotWeb();
-            public static double Now() => throw NotWeb();
-            public static string TakeVisibility() => throw NotWeb();
-            public static void Send(string id, string url, string body) => throw NotWeb();
-            public static string Poll() => throw NotWeb();
-            public static void Cancel() => throw NotWeb();
-            public static void Dispose() => throw NotWeb();
-            public static void Download(string text, string filename, string type) => throw NotWeb();
-            public static bool TouchScreen() => throw NotWeb();
-#endif
         }
     }
 }

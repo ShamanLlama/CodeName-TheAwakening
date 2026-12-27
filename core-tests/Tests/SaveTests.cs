@@ -36,6 +36,112 @@ namespace Awakening.Core.Tests
             Assert.Null(SaveData.DecodeSave(Envelope(earlyLoss)));
         }
         [Fact]
+        public void ARecordedLossMustMatchItsCause()
+        {
+            var loss = EngineTests.Start();
+            loss.Status = "lost";
+            loss.Speed = 0;
+            loss.ElapsedMonths = Balance.Deadline;
+            loss.ResultCode = "world_awareness";
+            Assert.Null(SaveData.DecodeSave(Envelope(loss)));
+            loss.ResultCode = "deadline";
+            Assert.NotNull(SaveData.DecodeSave(Envelope(loss)));
+
+            // Discovery takes precedence even on the final month.
+            loss.Awareness = 100;
+            Assert.Null(SaveData.DecodeSave(Envelope(loss)));
+            loss.ResultCode = "world_awareness";
+            Assert.NotNull(SaveData.DecodeSave(Envelope(loss)));
+            loss.ResultCode = null;
+            Assert.NotNull(SaveData.DecodeSave(Envelope(loss)));
+        }
+
+        [Fact]
+        public void BonusMonthsCannotExceedTheTimeAlreadyPlayedAcrossAllRegions()
+        {
+            var state = EngineTests.Start();
+            var region = state.Regions["africa"];
+            Derived.Recruit(region, 400);
+            region.Site.Invested = true;
+            region.Madness = 100;
+            state.Telemetry.QuickenedMonths = Balance.Deadline * GameData.RegionIds.Length;
+            Assert.Null(SaveData.DecodeSave(Envelope(state)));
+
+            state.Telemetry.QuickenedMonths = 0;
+            var next = GameEngine.AdvanceSimulation(state, 1);
+            Assert.Equal(1, SaveData.DecodeSave(Envelope(next)).State.Telemetry.QuickenedMonths);
+        }
+
+        [Theory]
+        [InlineData("alignment-10")]
+        [InlineData("alignment-11")]
+        [InlineData("alignment-12")]
+        public void PreviousLocalRulesResumeWithoutLosingProgress(string previous)
+        {
+            var state = Playthrough.Play("late", "measure-0", 97);
+            var original = GameStateJson.ToJson(state);
+            state.Ruleset = previous;
+            var loaded = SaveData.DecodeSave(Envelope(state));
+            Assert.Null(loaded.RetiredRuleset);
+            GoldenTraces.RequireEqual(original, GameStateJson.ToJson(loaded.State));
+        }
+
+        [Fact]
+        public void RejectsOutOfRangeCountersButKeepsUnsignedRandomState()
+        {
+            var state = EngineTests.Start();
+            state.RngState = uint.MaxValue;
+            var data = GameStateJson.ToJson(state);
+            Assert.Equal(uint.MaxValue, GameStateJson.FromJson(data).RngState);
+            data["nextLogId"] = 2147483648d;
+            Assert.Null(GameStateJson.FromJson(data));
+            data["nextLogId"] = state.NextLogId;
+            var telemetry = (Dictionary<string, object>)data["telemetry"];
+            telemetry["threatsCountered"] = 1.5;
+            Assert.Null(GameStateJson.FromJson(data));
+            telemetry["threatsCountered"] = 0;
+            ((Dictionary<string, object>)telemetry["actions"])["recruit"] = 2147483648d;
+            Assert.Null(GameStateJson.FromJson(data));
+        }
+
+        [Fact]
+        public void TheChronicleMustBeTheContiguousTailOfTheRun()
+        {
+            var state = EngineTests.Start();
+            for (int i = 0; i < 105; i++) Derived.AddLog(state, "entry");
+            var loaded = SaveData.DecodeSave(Envelope(state)).State;
+            Assert.Equal(100, loaded.Log.Count);
+            Derived.AddLog(loaded, "continued");
+            Assert.NotNull(SaveData.DecodeSave(Envelope(loaded)));
+
+            loaded.NextLogId++;
+            Assert.Null(SaveData.DecodeSave(Envelope(loaded)));
+            loaded.NextLogId = 1_000_001;
+            for (int i = 0; i < loaded.Log.Count; i++) loaded.Log[i].Id = loaded.NextLogId - loaded.Log.Count + i;
+            loaded = SaveData.DecodeSave(Envelope(loaded)).State;
+            Derived.AddLog(loaded, "latest");
+            Assert.Equal("latest", SaveData.DecodeSave(Envelope(loaded)).State.Log[99].Message);
+
+            loaded.NextLogId = int.MaxValue - 1;
+            for (int i = 0; i < loaded.Log.Count; i++) loaded.Log[i].Id = loaded.NextLogId - loaded.Log.Count + i;
+            Assert.Null(SaveData.DecodeSave(Envelope(loaded)));
+        }
+
+        [Fact]
+        public void ImpossibleCountersCannotOverflowOnTheNextActionOrMonth()
+        {
+            var state = EngineTests.Start();
+            state.ActionCounts["recruit"] = int.MaxValue;
+            Assert.Null(SaveData.DecodeSave(Envelope(state)));
+            state.ActionCounts.Clear();
+            state.Telemetry.ThreatsCountered = int.MaxValue;
+            Assert.Null(SaveData.DecodeSave(Envelope(state)));
+            state.Telemetry.ThreatsCountered = 0;
+            state.Telemetry.QuickenedMonths = int.MaxValue;
+            Assert.Null(SaveData.DecodeSave(Envelope(state)));
+        }
+
+        [Fact]
         public void DecodedIntegersSupportMonthArithmetic()
         {
             var s = GameEngine.AdvanceSimulation(GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("hard", "ints"), "europe").State, 30);
@@ -98,8 +204,15 @@ namespace Awakening.Core.Tests
             Assert.Equal(1.3, decoded.Settings.UiScale);
             Assert.True(decoded.Settings.ReducedMotion);
             Assert.Equal(new[] { "first-site" }, decoded.Settings.Hints);
-            Assert.Equal("Your unfinished run used older rules (alignment-3) and cannot continue under alignment-9. Settings and playtest records are kept; start a new run.",
+            Assert.Equal("Your unfinished run used older rules (alignment-3) and cannot continue under alignment-13. Settings and playtest records are kept; start a new run.",
                 SaveData.TakeRetiredNotice(decoded));
+        }
+        [Fact]
+        public void NewPlayersStartWithSoundOnAndSavedChoiceIsKept()
+        {
+            Assert.False(SaveData.DefaultSave().Settings.Muted);
+            const string muted = "{\"version\":2,\"state\":null,\"settings\":{\"muted\":true,\"volume\":40},\"tutorialComplete\":false,\"lastResult\":null}";
+            Assert.True(SaveData.DecodeSave(muted).Settings.Muted);
         }
         [Fact]
         public void OlderSettingsGainIndependentInterfaceDefaults()

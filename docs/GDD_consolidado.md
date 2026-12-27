@@ -1,14 +1,21 @@
-# The Awakening of Cthulhu: GDD consolidado
+# The Awakening of Cthulhu · GDD consolidado
 
-**Estudio:** Shaman Llama (Shaman Llama Games / Shaman Llama SAS, Ecuador)  
-**Versión del juego:** `v0.9.1` (`alignment-7`, Unity 6.3 LTS, demo público en `https://shamanllamagames.itch.io/the-awakening-of-cthulhu`)  
-**Fecha de compilación:** 2026-11-25
+**Lucid Labworks Studio · 27 de diciembre de 2026 · Revisión documental 0.7**
 
-**Actualización local del 11 de diciembre de 2026.** Los capítulos 3, 7 y 9 incluyen el
-ritmo de amenazas de 0.11.0 (`alignment-9`). La demo pública conserva sus reglas.
-[Medición de balance](gdd/07-balance.md) · [Historial de cambios](playtests/versiones.md)
+| Versión | Reglas | Alcance |
+| --- | --- | --- |
+| Prototipo local 0.15.0 | `alignment-13` | Diseño jugable descrito en este documento. Pendiente de validación con jugadores |
+| [Demo de itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) 0.11.0 | `alignment-9` | Versión pública anterior a la agenda del pacto y el censo |
 
-Este archivo reúne en un solo documento de lectura corrida los capítulos vigentes del GDD modular de [docs/gdd/README.md](gdd/README.md). Los valores ejecutables viven en `unity/Assets/Awakening/Core/Rules/Balance.cs` y `GameData.cs`; el historial detallado de iteraciones (`alignment-1` a `alignment-7`) se conserva aparte en [Experiencia y loops](gdd/02_Game_Design/Experiencia_y_loops.md), [07 — Balance](gdd/07-balance.md) y [versiones.md](playtests/versiones.md).
+**¿Qué congregación pagará el próximo paso hacia el despertar?** En la carta puedes comparar
+el efecto de perder 40 fieles. En Rites el sacrificio genera poder. En el censo la pérdida puede
+proteger a otra congregación. Un mismo altar puede seguir activo con 80 de 75 fieles o detenerse
+con 70 de 75. El tiempo que tardes en recuperar el apoyo cuenta para la alineación.
+
+El informe [Seis propuestas de diseño](gdd/02_Game_Design/Propuestas_de_diseno.md) reúne las alternativas
+que dieron origen a D28. Allí se distinguen las ideas pendientes de las tres que llegaron al
+prototipo. Consulta también el [índice modular](gdd/README.md), los [controles](gdd/07_UI_UX/Interfaz_y_accesibilidad.md)
+y el [historial de versiones](playtests/versiones.md).
 
 ## Índice
 
@@ -34,7 +41,7 @@ Este archivo reúne en un solo documento de lectura corrida los capítulos vigen
 
 ## 1. Resumen y visión
 
-**Versión:** 0.6 · **Fecha:** 2026-11-25 · **Estado:** base implementada en Unity (`0.9.1` abierta como demo público en itch.io) y dos caminos de producción definidos.
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
 ### Concepto en una frase
 
@@ -45,18 +52,16 @@ alineación astral o la humanidad descubra la red.
 ### Identidad actual
 
 - **Título de trabajo:** The Awakening of Cthulhu.
-- **Estudio:** Shaman Llama (Shaman Llama Games / Shaman Llama SAS, Ecuador).
+- **Estudio:** Lucid Labworks Studio.
 - **Género:** estrategia para un jugador sobre mapa mundial, con simulación en tiempo real,
   pausa activa y gestión de crecimiento y secreto.
 - **Cámara y escala:** vista global de ocho regiones y gestión abstracta de población y
   células, sin unidades individuales.
-- **Base jugable:** Unity 6.3 LTS desde 0.5.0. La versión vigente (`0.9.1`, publicada en
-  itch.io el 2026-11-25) usa las reglas `alignment-7`, con árbol de talentos intra-partida,
-  remates diferenciados y `Madness` como recurso regional. Godot (`0.2.0`–`0.4.0`) queda en
-  la rama `godot` como referencia, y React/TypeScript (`src/`) es antecedente histórico.
-- **Distribución actual:** demo público gratuito en web en
-  `https://shamanllamagames.itch.io/the-awakening-of-cthulhu` (abierto desde 2026-11-24)
-  para beta testing durante los próximos meses con GTC Playtest Lab (participación opcional).
+- **Base jugable.** Unity 6.3 LTS. El prototipo incluye la agenda de Cthulhu, los poderes
+  ligados a los altares y la comparación territorial del sacrificio.
+- **Distribución.** La [demo pública](https://shamanllamagames.itch.io/the-awakening-of-cthulhu)
+  sigue en 0.11.0. El registro de pruebas en GTC Playtest Lab es opcional.
+
 - **Duración actual y objetivo:** unos 7,5 minutos de simulación a 1× sin pausas; el objetivo
   confirmado es de 15 a 30 minutos por partida contando pausas y planificación (D02). En
   partidas internas duró entre 14 y 22 minutos; falta medir sesiones externas en la beta.
@@ -69,12 +74,17 @@ seguidor produce Influence y sostiene rituales, pero también sube el conocimien
 amenazas te obligan a elegir entre monedas distintas (Influence, meses de inactividad o
 Dread + awareness), y el cierre cambia según el remate que elijas.
 
+En Oceanía, perder 40 de 110 fieles detiene el altar. Perder 40 de 120 permite sostenerlo.
+[Las seis propuestas](gdd/02_Game_Design/Propuestas_de_diseno.md) exploran qué necesita saber
+el jugador para elegir entre esa pérdida, el costo de otra orden y la visita de Vale.
+
 ### Objetivos confirmados y filosofía de diseño
 
 - **Experiencia buscada (D03, D04, D09):** mezcla de estrategia, narrativa y horror en un
-  archivo nocturno de culto entre 1908 y 1926, con voz lovecraftiana y sucesos ficticios. Los
-  eventos escritos que pausan el juego (D13) quedan como futura feature ya diseñada a alto
-  nivel.
+  archivo nocturno de culto entre 1908 y 1926. La agenda interrumpe el reloj para que el
+  jugador decida cómo responder. El rechazo del mecenas vuelve en el censo y el destino de
+  Inez cambia lo que cobra el visitante. Queda por validar el ritmo de las páginas.
+
 - **Filosofía de balance (D25):** el ajuste fino de balance va al final del proyecto. Al ser
   un juego single-player, la prioridad es que se sienta bien, ofrezca opciones reales y haga
   sentir inteligente al jugador cuando resuelve la partida.
@@ -90,8 +100,8 @@ Dread + awareness), y el cierre cambia según el remate que elijas.
    2028):** contratar 1 diseñador gráfico/ilustrador ($3.000 por 2 meses) y 1 ingeniero de
    audio ($3.000 por 2 meses); sumar a Nyarlathotep y Shub-Niggurath como futuros Old Gods;
    añadir eventos escritos y epílogos; hacer campaña orgánica en redes y asistir a gamescom
-   latam (abr. 2027) y gamescom Alemania (ago. 2027); registrar el juego en Ecuador y EE. UU.,
-   abrir LLC en EE. UU. y publicar en Steam en el Q1 2028.
+   latam (abr. 2027) y gamescom Alemania (ago. 2027); registrar la marca del juego en Ecuador y EE. UU.
+   y publicar en Steam en el Q1 2028.
 
 El trabajo específico de cierre para Steam (Windows, Steamworks, mando, lector de pantalla e
 idiomas) se deja para el tramo final del desarrollo (D07). Véanse
@@ -111,7 +121,11 @@ Fuentes: [README](../README.md), [01. Overview](gdd/01-overview.md),
 
 ## 2. Los tres Old Gods
 
-**Versión:** 0.2 · **Fecha:** 2026-11-25 · **Estado:** Cthulhu está implementado (`0.9.1`, `alignment-7`); Nyarlathotep y Shub-Niggurath están definidos a alto nivel como futuras features para el desarrollo financiado (Camino 2 / Unity Fellowship).
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+
+Cthulhu es el único dios jugable. La [base técnica](gdd/08_Programacion_y_Technical_Design/Base_tecnica.md)
+describe cómo registrar otro dios y qué sistemas comparten. Nyarlathotep y Shub-Niggurath
+siguen en diseño de alto nivel.
 
 ### Premisa compartida (D04)
 
@@ -121,17 +135,20 @@ determinista en Unity (`Core/Rules`), el mapa mundial de 8 regiones, el marco de
 nocturno y la duración objetivo de 15 a 30 minutos, pero cambian cómo expandes la red, qué
 tensiones manejas y cómo alcanzas el despertar.
 
+Cada dios define su condición de victoria. Solo Cthulhu exige tres sitios, la alineación
+y el rito final. Las condiciones concretas de los otros dos dioses siguen abiertas.
+
 ### Comparativa de alto nivel
 
 | # | Old God | Estado | Fantasía y estilo de juego (alto nivel) | Qué aporta a la rejugabilidad |
 | --- | --- | --- | --- | --- |
-| 1 | **Cthulhu** (*The Dreamer Beneath R'lyeh*) | Implementado (`0.9.1`) | Culto mundial clandestino o público que gestiona `Influence`, `Dread`, `Madness` regional y 3 sitios rituales hasta la alineación de 1924–1926. | Experiencia completa con 3 ramas de talentos (*Congregation*, *Hidden hand*, *Harbinger*) y 3 remates distintos (*The Great Procession*, *The world forgets*, *Dreams of R'lyeh*). |
+| 1 | **Cthulhu** (*The Dreamer Beneath R'lyeh*) | Implementado | Culto mundial clandestino o público que gestiona `Influence`, `Dread`, `Madness` regional y 3 sitios rituales hasta la alineación de 1924–1926. | Experiencia completa con 3 ramas de talentos (*Congregation*, *Hidden hand*, *Harbinger*) y 3 remates distintos (*The Great Procession*, *The world forgets*, *Dreams of R'lyeh*). |
 | 2 | **Nyarlathotep** (*The Crawling Chaos*) | Futura feature (alto nivel) | Infiltración, engaño y control institucional: corrompe figuras públicas, prensa y gobiernos, y aprovecha la resistencia institucional a su favor para convertir la atención en caos controlado. | Cambia la lectura del mapa: las regiones escépticas e institucionales (como Europa o Norteamérica), hoy hostiles para Cthulhu, pasan a ser su terreno fuerte. |
 | 3 | **Shub-Niggurath** (*The Black Goat of the Woods*) | Futura feature (alto nivel) | Crecimiento orgánico y fertilidad oscura: expansión acelerada hacia regiones vecinas, oleadas de seguidores y sacrificios masivos frente a una contención física constante. | Invierte la tensión del juego: prioriza volumen territorial y empuje orgánico sobre el sigilo tradicional. |
 
 ### Alcance y principio de producción
 
-- **Hoy (`0.9.1`, beta pública):** Cthulhu es el juego completo que valida el loop, el árbol
+- **Hoy** · Cthulhu es el juego completo que valida el loop, el árbol
   de talentos, la economía y el ritmo con jugadores reales.
 - **Con financiamiento (Unity Fellowship, 12 meses desde marzo 2027):** Nyarlathotep y
   Shub-Niggurath se construyen sobre la misma arquitectura `Core/Rules` (cada uno con su
@@ -142,7 +159,7 @@ tensiones manejas y cómo alcanzas el despertar.
 
 ## 3. Reglas generales y flujo de partida
 
-**Estado:** `alignment-9` (Unity `0.11.0`, rama local de gameplay). Código en `unity/Assets/Awakening/Core/Rules/`.
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
 ### Premisa mecánica
 
@@ -168,6 +185,13 @@ de la ventana de alineación antes de que el mundo te descubra o venza el plazo.
    preparación de cada sitio y las amenazas se muestran en pantalla. Perder se siente como el
    resultado de tus decisiones previas, no de una tirada oculta.
 
+### Elegir la congregación
+
+Al preparar una orden, el jugador puede comparar regiones antes de gastar. En el sacrificio
+elige dónde convertir seguidores en poder. En el censo decide si pierde fieles para proteger
+a otra congregación. La [decisión D28](gdd/02_Game_Design/Experiencia_y_loops.md#quién-paga-el-costo)
+comparte el cálculo del apoyo entre ambas situaciones.
+
 ### Fases de una partida
 
 | Fase | `GameState.Status` | Qué ocurre |
@@ -180,8 +204,8 @@ de la ventana de alineación antes de que el mundo te descubra o venza el plazo.
 
 El calendario dura `Balance.PreparationMonths` (200) + `Balance.AlignmentMonths` (24) = 224
 meses (`Balance.Deadline`). A velocidad 1× cada mes dura `Balance.SecondsPerMonth` (2 segundos),
-unos 7,5 minutos sin pausas. El rito solo puede empezar durante la alineación
-(`GameEngine.AwakeningReason`): no puedes ganar antes, pero sí quedarte sin margen.
+unos 7,5 minutos sin pausas. Cthulhu solo puede iniciar el rito durante la alineación
+(`CthulhuRite.AwakeningReason`). Cada Old God define cuándo se comprueba su victoria.
 
 ### Ciclo mensual
 
@@ -191,10 +215,9 @@ Cada mes simulado corre en `GameEngine.AdvanceSimulation` en este orden:
    procesa el decaimiento o contagio de `Madness`.
 2. Se resuelve el mundo (`Director.ResolveWorld`): vencen las oportunidades caducadas y golpean
    las amenazas cuyo plazo llegó a cero.
-3. Entra el ingreso neto de Influence (`Derived.InfluencePerMonth` menos el mantenimiento de
-   sitios; los sitios sin pago pasan a `Dormant`). Se suma el Dread pasivo por `Madness`
-   (`GameEngine.MadnessDreadTotal`).
-4. Por región: reclutamiento automático, deriva de exposición, avance de preparación de sitios
+3. Entra el ingreso de Influence (`Derived.InfluencePerMonth`) y se paga el mantenimiento.
+   Los sitios sin pago pasan a `Dormant`.
+4. Por región: reclutamiento automático, deriva de exposición, Dread de `Madness`, avance de preparación de sitios
    (más aceleración por `Madness`) y awareness mensual por sitios, células públicas o `Madness`
    alta. Hasta el mes 200 inclusive, tener al menos un sitio listo suma un mes de protección
    (máximo 48). La profetisa aporta 1 Dread al mes mientras su célula esté activa.
@@ -234,7 +257,7 @@ lo que permite correr las trazas grabadas y el bot de medición en `core-tests/`
 
 ## 4. Economía
 
-**Estado:** consolidado sobre `alignment-7` (Unity `0.9.0` / `0.9.1`). Fuente de verdad en código: `Balance.cs`, `GameData.cs`, `Derived.cs` y `GameEngine.cs`.
+**Previsión actualizada a 0.15.0 · `alignment-13`.** La base económica procede de `alignment-7`. Los valores ejecutables están en `Balance.cs`, `GameData.cs`, `Derived.cs` y `GameEngine.cs`.
 
 Tres magnitudes sostienen la economía: **Influence**, **Dread** y **Followers**. Solo las dos
 primeras se gastan como moneda; los seguidores son a la vez motor económico, apoyo ritual y
@@ -249,7 +272,7 @@ Es la moneda operativa global (sobornos, redes, reclutamiento, talentos y defens
 ```
 ingresoBruto = Σ ingresoRegional(r) × AwarenessDrag(state)
 ingresoRegional(r) = 0 si la célula está dispersa o sin seguidores;
-                     si no, Followers × InfluencePerFollower + 0,6 (si hay celebridad secreta)
+                     si no, Followers × InfluencePerFollower + 1,2 (si hay celebridad secreta)
 ingresoNeto = ingresoBruto − (sitiosFinanciados × SiteUpkeep)
 ```
 
@@ -290,6 +313,14 @@ creciente (`Balance.SiteDreadCosts`: **60, 100, 160**) e iniciar el rito final
 
 #### El sacrificio como intercambio central
 
+**Previsión local 0.15.0.** El expediente compara dos tasas netas del mismo instante, antes
+y después de la orden. Descuenta mantenimiento y aplica la penalización de Awareness al ingreso
+bruto mundial. Perder 40 fieles que tributan resta 0,56 brutos al mes. Con 30 de Awareness
+y todo lo demás igual, la caída neta es 0,56 × (1 − 30/150) = **0,448**. La interfaz muestra
+ambas tasas con dos decimales. Si desaparece la célula, también cesan los ingresos de su
+mecenas y el mantenimiento de su altar. Si el sueño adelanta el rito, el cálculo incorpora
+la nueva Awareness. Reclutamiento y acontecimientos futuros pueden cambiar la tasa.
+
 Sacrificar hace cuatro cosas a la vez:
 
 1. Entrega Dread inmediato y **Madness** regional (que seguirá rindiendo Dread y acelerando
@@ -306,9 +337,22 @@ Viven por región, nunca en una reserva global. 500 seguidores repartidos en cin
 equivalen a 500 en una sola, porque el apoyo ritual, las amenazas y los sacrificios son
 regionales.
 
+### Dos maneras de perder cuarenta fieles
+
+| Orden | Quién paga | Efecto inmediato antes de aplicar topes |
+| --- | --- | --- |
+| Sacrificio básico | La célula elegida con 40 fieles o más | +25 Dread, +10 Madness y +12 Exposure local. Si no queda nadie, se pierde la célula y su altar |
+| Entrega en el censo | La mayor célula activa, con al menos 60 fieles | Pierde 40 sin obtener poder ni sumar exposición |
+| Entrega por otra congregación | Otra célula activa con al menos 60 fieles | Pierde 40 y recibe +8 Exposure local. La mayor conserva sus fieles |
+
+El censo exige que queden 20 fieles. El sacrificio puede consumir la célula entera.
+Si el jugador prefiere conservar a todos, puede falsificar el registro por 25 Influence
+(40 si rechazó al mecenas) y 8 Exposure en la región investigada, o callar y atraer a Vale
+a esa región en 12 meses. [Consecuencias narrativas](gdd/04_Narrativa/Mundo_y_narrativa.md).
+
 ### Costes variables principales
 
-Los precios base están en `GameData.Actions`. Los costes calculados dinámicamente son:
+Los precios comunes están en `GameData.Actions`. El catálogo completo de la partida está en `GameState.God.Actions`. Los costes calculados dinámicamente son:
 
 | Acción / sistema | Fórmula en código | Notas |
 | --- | --- | --- |
@@ -334,7 +378,7 @@ revalida la vista previa antes de cobrar nada.
 
 ## 5. Población, Mysticism y Madness
 
-**Estado:** `alignment-7` (Unity `0.9.0` / `0.9.1`). Código en `Balance.cs`, `GameData.cs`, `Derived.cs` y `GameEngine.cs`.
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
 ### Los cinco grupos poblacionales
 
@@ -346,7 +390,7 @@ Cada región divide su población en cinco cubetas (`Population` en `GameState.c
 | `Deniers` | Personas que rechazan lo sobrenatural. Solo se reclutan tras convertirlas con una manifestación. |
 | `Believers` | Personas que aceptan lo imposible pero aún no entran al culto. Se reclutan antes que `Unaware` y suben la presión de amenazas. |
 | `Followers` | Tu culto en la región. Genera Influence, sostiene sitios y sufre bajas. |
-| `Losses` | Bajas permanentes por sacrificios u oposición. Nunca vuelven. |
+| `Losses` | Bajas permanentes por sacrificios, decisiones narrativas u oposición. |
 
 ### Invariante de conservación
 
@@ -388,7 +432,7 @@ dispersa o vacía. Cuando está activa parte de `0,6 + Followers × 0,0075` y se
 - Lastre por awareness (`AwarenessDrag`): aplica a todas las células salvo las públicas cuando
   tienes *Open worship*.
 
-La acción `recruit` suma un bloque inmediato de hasta 35 seguidores (18 Influence, 12 meses de
+La acción `recruit` suma un bloque inmediato de hasta 60 seguidores (32 Influence, +10 de exposición, 18 meses de
 cooldown regional). Sirve sobre todo para arrancar células o reponer bajas tras un golpe.
 
 ### Manifestaciones y Mysticism
@@ -414,7 +458,7 @@ región con 30 o más contagia +2 al mes a cada vecina con célula (+1 neto tras
 
 Mientras la región tiene célula activa, la Madness produce beneficios y riesgos al mismo tiempo:
 
-| Efecto | Regla vigente (`alignment-7`) | Referencia en código |
+| Efecto | Regla en 0.15.0 | Referencia en código |
 | --- | --- | --- |
 | Dread pasivo | `+Madness / 20` de Dread por mes (hasta `DreadCap`) | `GameEngine.MadnessDread` |
 | Aceleración de sitio | Un sitio financiado, activo y con apoyo gana `+Madness / 100` meses extra de preparación al mes (fracción en `Site.Quickening`) | `GameEngine.MadnessQuickens` / `MadnessHaste` |
@@ -426,6 +470,10 @@ Mientras la región tiene célula activa, la Madness produce beneficios y riesgo
 
 ### Pérdida de seguidores y colapso de célula
 
+Entregar nombres en el censo mueve 40 personas de `Followers` a `Losses` en una sola región.
+La capacidad regional y el umbral del altar se conservan. Si Oceanía entrega por África,
+ninguna persona se muda a África. El expediente registra el favor entre congregaciones.
+
 `Derived.LoseFollowers` traslada seguidores a `Losses`. Si una región cae a 0 seguidores, la
 célula colapsa: termina el culto público, se cancela la dispersión y cualquier sitio ritual en
 esa región se destruye por completo, incluida su inversión.
@@ -434,9 +482,9 @@ esa región se destruye por completo, incluida su inversión.
 
 ## 6. Visibilidad, exposición y awareness
 
-**Estado:** consolidado sobre `alignment-7` (Unity `0.9.0` / `0.9.1`). Fuente de verdad en código: `Balance.cs`, `Derived.cs`, `GameEngine.cs`.
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
-El juego separa dos medidores distintos. Confundirlos es el error de lectura más frecuente:
+Cada orden puede dejar evidencia en una región, aumentar el conocimiento mundial o hacer ambas cosas.
 
 | | **Exposure (Exposición)** | **Awareness (Conocimiento global)** |
 | --- | --- | --- |
@@ -449,9 +497,13 @@ El juego separa dos medidores distintos. Confundirlos es el error de lectura má
 
 ### Exposición regional (`Exposure`)
 
-Sube con tus acciones en la región (reclutar poco, enterrar +8, silenciar +6, restaurar +10,
-sacrificar +12, manifestar/hacerse público/sitios y revelar figuras mucho) y deriva cada mes:
-las células públicas acumulan exposición; las ocultas la pierden lentamente hasta su **piso**.
+Reclutar deja 10 de exposición, sacrificar 12, silenciar 6, enterrar 8 y restaurar 10.
+Cada mes una célula pública gana 0,6 y una oculta pierde 0,36 hasta su piso de evidencia.
+
+En el censo, falsificar deja 8 de exposición en la región investigada. Entregar los nombres
+allí no añade exposición. Si otra célula paga, solo esa célula recibe 8, hasta el tope de 100.
+Ninguna de las dos entregas eleva directamente la Awareness mundial. Callar programa la visita
+de Vale a la región investigada.
 
 **Pisos de evidencia:** una célula clandestina sin sitio puede bajar hasta 0; el culto público
 impone un piso intermedio y un **sitio ritual financiado impone un piso alto permanente** (un
@@ -516,10 +568,17 @@ pública puede volver a la clandestinidad.
 
 ## 7. Oposición, amenazas y oportunidades
 
-**Estado:** rama local `alignment-9` (Unity `0.11.0`). Fuente de verdad en código: `Director.cs`, `Threats.cs`, `GameEngine.cs` y `Balance.cs`.
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
 El mundo no es una IA rival independiente, sino un sistema de presión determinista
 (`Director.Tick`) que reacciona a lo visible y arriesgado que se vuelve tu culto.
+
+### El censo y la visita de Vale
+
+Al callar, el jugador cita a Vale en la congregación activa más numerosa en 12 meses.
+Entregar los nombres en otra región deja allí evidencia que influye en la presión local.
+El traslado por sí mismo no ordena una visita. Una visita con fecha y el riesgo de una
+investigación futura son señales distintas.
 
 ### Cadencias del Director
 
@@ -577,8 +636,10 @@ Determinados al programarse (`Director.ScheduleThreat`):
 
 Financiar un sitio dispara inmediatamente una amenaza `occult` en esa región.
 
-- **Ventana de aviso:** base **5 meses** (`+2` Easy, `−1` Hard, `+2` con *Quiet friends*, `+2`
-  con político secreto).
+- **Ventana de aviso:** Normal **10 meses** hasta el mes 60 y **7** después; Easy
+  siempre 12 y Hard siempre 4. *Quiet friends* y un político secreto suman 2 cada uno.
+- **Una a la vez al inicio:** hasta el mes 48 las tiradas aleatorias no abren otra amenaza si hay
+  una pendiente. Si varias regiones la atraen, cae en la de mayor presión.
 - **Severidad (`1–3`):** `clamp(1 + floor((Exposure + Awareness) / 60), 1, 3)`. Escala tanto el
   daño del golpe como el coste de obstruir o silenciar.
 
@@ -608,13 +669,14 @@ distintas:
 
 ### Oportunidades
 
-Cada región puede tener una oportunidad activa durante 8 meses:
+Desde el mes 60 llega un presagio al año y dura 8 meses (`Director.Omen`). Los tipos se turnan y se
+salta el que el culto no puede usar o pagar; el azar elige la región:
 
 | Oportunidad | Acción | Efecto |
 | --- | --- | --- |
 | `nightmare` (Pesadilla compartida) | `exploit` (10 Inf) | Entrega un bloque inmediato de Dread |
 | `eclipse` (Eclipse sin luz) | `exploit` (10 Inf) | Adelanta varios meses la preparación de un sitio incompleto |
-| `celebrity` (Artista célebre) | `convert` (45 Inf) → `reveal_figure` | Secreta: `+0,6` Influence/mes. Al revelarse: hasta 60 reclutas y `+8` meses de sitio (+8 awareness, exposición y backlash) |
+| `celebrity` (Artista célebre) | `convert` (45 Inf) → `reveal_figure` | Secreta: `+1,2` Influence/mes. Al revelarse: hasta 60 reclutas y `+8` meses de sitio (+8 awareness, exposición y backlash) |
 | `politician` (Ministro estudioso) | `convert` (45 Inf) → `reveal_figure` | Secreto: `+2` meses de aviso ante amenazas. Al revelarse: mismo efecto que artista y termina el bono secreto |
 
 Su nivel real de uso frente a las amenazas queda como observación activa para la beta pública
@@ -624,13 +686,17 @@ Su nivel real de uso frente a las amenazas queda como observación activa para l
 
 ## 8. Sitios rituales, árbol de talentos y rito final
 
-**Estado:** consolidado sobre `alignment-7` (Unity `0.9.0` / `0.9.1`). Fuente de verdad en código: `Balance.cs`, `GameData.cs`, `GameEngine.cs` y `Forecast.cs`.
+**Estado:** calendario de `alignment-12` conservado en `alignment-13` (Unity `0.15.0`). Fuente de verdad en código: `Balance.cs`, `GameData.cs`, `GameEngine.cs` y `Forecast.cs`.
 
 Tres sitios rituales preparados y sostenidos son la base para ganar. Todo el resto de la
 economía y la defensa existe para financiar esos sitios, mantenerlos vivos y completar el rito
 antes del cierre de la alineación.
 
 ### Apoyo regional (`Derived.SiteRequirement` / `Derived.Supported`)
+
+El [sacrificio y el censo](gdd/02_Game_Design/Experiencia_y_loops.md#quién-paga-el-costo) anticipan
+el apoyo restante con este mismo umbral. Perder apoyo interrumpe la preparación. Perder la
+última persona en un sacrificio destruye la célula y su sitio.
 
 Un sitio cuenta como apoyado cuando la célula **no está dispersa** y mantiene suficientes
 seguidores locales respecto a la población total de la región:
@@ -655,9 +721,10 @@ Financiar un sitio cuesta **40 Influence** más un coste creciente en Dread
 - Exige **1 Influence/mes** de mantenimiento (`Balance.SiteUpkeep`). Si no alcanza la Influence
   para cubrirlo, el sitio queda `Dormant` ese mes (no avanza ni sostiene el rito).
 
-`GameEngine.PreviewAction` bloquea financiar un sitio si matemáticamente ya no queda tiempo
-para prepararlo y completar el rito antes del mes 224 (descontando eclipses, figuras secretas
-presentes y aceleración disponible).
+Al financiar, `GameEngine.PreviewAction` usa `Forecast.NewSiteMonths` para contar los meses
+de preparación con la Madness actual y los bonos disponibles. El último inicio del rito es el
+mes 212 o el 216 con *The Great Procession* activa. En Normal, sin aceleración, se puede
+financiar hasta el mes 188 o el 192 respectivamente.
 
 ### Preparación, aceleración y restauración (`restore`)
 
@@ -693,14 +760,20 @@ que ninguna partida completa el árbol. Cada talento tomado registra y muestra l
 
 ### El rito final y su previsión (`Forecast`)
 
-1. Al llegar el mes 200 (`alignment`), el reloj pausa. Para iniciar (`GameEngine.StartAwakening`)
+1. Al llegar el mes 200 (`alignment`), el reloj pausa. Para iniciar (`CthulhuRite.StartAwakening`)
    se requieren **3 sitios listos** (`Derived.ReadySites`), **100 Dread** y estar dentro de la
    ventana. La duración requerida (`RiteMonthsRequired`: 12 u 8) se fija al comenzar.
 2. El progreso es **acumulativo**: cada mes con 3 sitios listos avanza 1 mes. Desde el mes 200
    opera la caza de sitios (`+0,6` presión).
 3. **Previsión y margen (`Forecast.Margin`):** calcula el inicio más temprano, el último inicio
-   posible (`Deadline − RiteMonthsFor`) y el margen en meses. Si `!Fits` y el rito no comenzó,
-   habilita el cierre voluntario (`GameEngine.CanConcede`).
+   posible (`Deadline − RiteMonthsFor`) y el margen en meses sin aceleración. Para decidir si
+   ofrece el cierre voluntario, `Fits` también considera los meses recuperables con una
+   restauración asequible, la fracción acumulada de Madness y las células que se pueden
+   hacer públicas este mes. Si falta el talento de la procesión, cuenta los sellos y la
+   Influence para cada compra de la rama, incluidos los prerrequisitos. El jugador debe
+   completar las compras y tener cinco regiones públicas antes de iniciar el rito corto.
+   Los altares preparados pero dispersos o inactivos esperan el reagrupamiento o el próximo pago.
+   Es una estimación optimista con los recursos actuales, sin predecir eventos futuros.
 4. **Rito detenido (`Forecast.Rite`):** mientras el rito corre, indica si avanza este mes o qué
    sitios lo bloquean (`destroyed`, `dormant`, `scattered`, `unsupported`, `unprepared`). La
    vista previa de `scatter` y `sacrifice` avisa explícitamente si ejecutarlos detendrá el rito.
@@ -709,7 +782,32 @@ que ninguna partida completa el árbol. Cada talento tomado registra y muestra l
 
 ## 9. Mapa estratégico y ritmo de partida
 
-**Versión:** 0.5 · **Fecha:** 2026-12-11 · **Estado:** calendario local de `alignment-9`; duración objetivo de 15–30 min con pausas en validación durante la beta abierta.
+**Versión 0.6 · 2026-12-27 · Prototipo local 0.15.0 · `alignment-13`.** Duración objetivo de 15–30 min con pausas, pendiente de validación.
+
+### Decisiones territoriales en 0.15.0
+
+La [comparación de sacrificios](gdd/07_UI_UX/Interfaz_y_accesibilidad.md#comparar-antes-de-confirmar)
+sustituye temporalmente los recuentos. El pacto también usa la red de ocho regiones. Cuenta
+el mínimo de órdenes de expansión desde cualquier célula hasta el puerto disponible, pasando
+por regiones con población reclutable. Si el puerto ya es vecino, lo indica. El vapor lleva
+45 fieles en una travesía. En Oceanía aún faltarían 30 para los 75 del altar. La distancia se
+expresa en órdenes, sin prometer una fecha de llegada.
+
+### Comparar antes de confirmar
+
+- En **Rites**, activa la comparación al pasar el puntero sobre **Sacrifice followers**,
+  enfocar la orden con las flechas o tocar la fila. Cada cifra de la carta indica fieles restantes / requisito del
+  altar. **STOP** indica que un altar financiado quedaría sin apoyo. **CELL LOST** indica pérdida
+  de la célula. **LOCKED** indica una orden bloqueada. El expediente explica el motivo.
+- **G** o **Compare on chart** abre la lista en pausa con las alertas regionales. Elegir una región
+  solo cambia el expediente. Al cambiar de orden, salir de Rites o cerrar el expediente se recuperan
+  los recuentos normales. La carta conserva el orden geográfico y no jerarquiza las opciones.
+- Clic en la orden, Intro o **Review sacrifice** abre la confirmación con la misma previsión.
+  Solo **Sacrifice · 40 faithful** cobra el precio. **Withdraw** o Esc cancela.
+- En el censo, **Compare lists** muestra cada célula elegible, el apoyo resultante y la exposición
+  adicional. Elegir una abre la revisión. Esc vuelve a la lista y luego a la página sin reanudar
+  el reloj. **Submit list** abre Rites en la región que pagó. Si falta apoyo, el encabezado marca
+  el altar detenido. Sin otra célula elegible se conserva la respuesta directa de la página.
 
 ### Función del mapa
 
@@ -734,8 +832,7 @@ describen demografía ni instituciones reales):
 | Oceania | `oceania` | 3 | 55 | 45 | 75 |
 
 La capacidad regional es `PopulationWeight × 100` (10.000 personas en todo el mundo) y el
-requisito de apoyo de un sitio es `max(60, round(capacidad × 0,25))`. Las adyacencias y
-etiquetas viven en [GameData.cs](../unity/Assets/Awakening/Core/Rules/GameData.cs).
+requisito de apoyo de un sitio es `max(60, round(capacidad × 0,25))`. Las adyacencias viven en [GameData.cs](../unity/Assets/Awakening/Core/Rules/GameData.cs).
 La geometría usa [Natural Earth](../unity/Assets/Awakening/Licenses/NATURAL_EARTH.md).
 
 Las regiones pobladas sirven mejor para reclutar, generar Influence y sacrificar; las
@@ -786,11 +883,11 @@ compresión del calendario.
 
 ## 10. Mundo, narrativa y eventos escritos
 
-**Versión:** 0.7 · **Fecha:** 2026-11-25 · **Estado:** narrativa sistémica implementada; identidad del jugador (Old God) y estructura de eventos escritos (D13) cerradas a nivel de diseño; implementación de eventos escritos, epílogos y feedback audiovisual planeada como futura feature.
+**Versión 1.0 · 2026-12-27 · Agenda de Cthulhu (`alignment-13`, local).**
 
 ### Premisa e identidad del jugador (D04)
 
-Juegas como un Old God (Dios Antiguo). Hoy encarnas a Cthulhu (`0.9.1`) y, con el
+Juegas como un Old God (Dios Antiguo). Hoy encarnas a Cthulhu y, con el
 financiamiento del grant, podrás elegir también a Nyarlathotep o Shub-Niggurath
 ([Old_Gods.md](gdd/02_Game_Design/Old_Gods.md)). Entre enero de 1908 y septiembre de 1926
 decides qué hacer con tus cultistas, cuándo manifestarte ante los mortales y a quién controlar
@@ -801,7 +898,7 @@ La humanidad responde a las señales, al tamaño del culto, a la locura regional
 rituales; si te descubre por completo, la red cae. Las figuras convertibles son arquetipos
 genéricos (*celebrated artist* y *minister*).
 
-### Qué está implementado hoy (`0.9.1`)
+### Crónica y desenlace
 
 - **Crónica sistémica:** la historia de cada partida sale de tus acciones, manifestaciones,
   amenazas, respuestas, oportunidades, sitios interrumpidos, talentos y desenlace.
@@ -811,9 +908,71 @@ genéricos (*celebrated artist* y *minister*).
 - **Hecho fechado al cierre:** la pantalla final resume la causa de victoria o derrota con un
   dato fechado sacado de la propia partida (`Notes.DatedFact`).
 
-### Diseño confirmado de eventos escritos y epílogos (D13, futura feature)
+### Decisiones en la partida local
 
-Definido por dirección el 2026-11-25 para implementarse en el ciclo financiado:
+Desde `alignment-10` los primeros años siguen una agenda anunciada. Abre un pacto: un mecenas
+(una contralto, un actor o una violinista) o un vapor hacia otro continente. Solo uno llevará tu
+sueño, y el rechazado lo recuerda. Siguen el pabellón de los que no duermen, la pintora, el censo
+de los desaparecidos y el visitante de la puerta. Los plazos y precios están en
+[Experiencia y loops](gdd/02_Game_Design/Experiencia_y_loops.md).
+
+#### Calendario de las primeras decisiones
+
+| Evento | Cuándo | Elección | Consecuencia posterior |
+| --- | --- | --- | --- |
+| The Salon and the Steamer | Con 45 Influence, o en el mes 14 | Mecenas (45 Influence, +1,2/mes), célula lejana (30 Influence, 45 fieles, +2 awareness) o ninguno | El puerto rechazado cuesta 50 hasta el mes 36. El mecenas rechazado encarece el censo |
+| The Sleepless Ward | Mes 18 | +30 Dread y +5 awareness por 10 Influence, o +20 Madness | La Madness acelera un altar y atrae ocultistas |
+| The Painter | Mes 28 | +80 fieles y Madness, un profeta (+1 Dread/mes, +6 awareness) o quemar los cuadros | El visitante cobra esta elección. Quemar retrasa a Vale al mes 90 |
+| The Census of the Missing | Mes 38 | 25 o 40 Influence, 40 fieles o callar | Callar trae a Vale en 12 meses. Desde [D28](gdd/02_Game_Design/Experiencia_y_loops.md#quién-paga-el-costo) se puede trasladar la entrega |
+| The Thirteenth Visitor | 24 meses después del pintor | +45 Dread y +4 awareness, o −4 awareness y 12 meses de tregua | Se pierde hasta 30 fieles, el profeta o la ventaja sobre Vale |
+
+Reglas de la agenda:
+
+- El azar solo elige el puerto y el mecenas. Pasan al menos 8 meses entre eventos (12 en Easy).
+- Siempre hay una opción que un culto pobre puede tomar. En el pacto, cada Influence que falta
+  cuesta 2 fieles y la célula conserva al menos 20.
+- Las opciones del pacto se excluyen. No hay forma de volver por la rechazada.
+
+#### El censo de los desaparecidos
+
+A partir del mes 38, cuando lo permite el intervalo de la agenda, el funcionario llega a la
+célula activa más numerosa. Por ejemplo, si es África y se rechazó al mecenas, este se ofrece
+a declarar. El jugador tiene tres respuestas.
+
+| Respuesta | Consecuencia si África recibe el censo |
+| --- | --- |
+| Falsificar | África gana 8 de exposición. Cuesta 40 de influencia por el testimonio, o 25 si el mecenas es aliado. |
+| Entregar cuarenta nombres | Si paga África, pierde 40 fieles. Si paga Oceanía, pierde allí los 40 y suma hasta 8 de exposición local. En ambos casos deben quedar al menos 20 en la célula que paga. |
+| Callar | Vale visitará África en 12 meses. |
+
+Si el altar de Oceanía tenía 110 fieles, la lista lo deja en 70 de los 75 necesarios.
+La preparación se detiene y se conserva lo avanzado. Recuperar cinco fieles restablece
+el apoyo. Con 120 quedarían 80 y se mantendría el apoyo. El censo nunca otorga Dread ni Madness.
+
+En el censo, la crónica distingue a la congregación a la que buscaba el funcionario de la que
+entregó los nombres. Si Oceanía pagó por África, al volver a Oceanía el expediente recuerda
+el favor incluso si el altar ya recuperó el apoyo o la crónica descartó esa entrada. La deuda
+es un recuerdo persistente. No modifica la lealtad ni añade otra moneda.
+
+#### Otras decisiones y sus consecuencias
+
+Desde el mes 28, Inez presenta sus cuadros en Buenos Aires si hay una célula activa en
+Latinoamérica. En otro caso se dirige a la congregación activa más numerosa. Inspirarla
+aumenta seguidores y locura, ungirla produce Dread mensual y quemar sus cuadros elimina
+evidencia. Dos años después reaparece la puerta de sus pinturas. La primera elección cambia
+el relato y lo que cobra el visitante si le abres.
+
+El primer expediente de Vale y la emisión de radio al llegar a 40 de awareness abren otras dos
+decisiones. El rito añade tres páginas, una por fase. La interfaz detiene el reloj y conserva
+las elecciones al guardar. La victoria incluye un cierre distinto para la Procesión, Sueños,
+Olvido y el rito común.
+
+Esta versión puede presentar hasta diez páginas. Varias tienen dos alternativas. Queda por
+validar el ritmo con jugadores y ampliar la variedad hasta el objetivo de D13.
+
+### Diseño confirmado de eventos escritos y epílogos (D13)
+
+La visión original de D13, del 25 de noviembre, sirve para comparar el ritmo deseado con las diez páginas posibles de la agenda actual. Las cifras siguientes son objetivos históricos.
 
 - **Frecuencia:** 5 a 8 eventos por partida (uno cada 25 a 35 meses) para sumar narrativa y
   horror sin estirar la partida fuera de los 15–30 minutos.
@@ -919,14 +1078,34 @@ Fuentes: [WorldMap.cs](../unity/Assets/Awakening/UI/Map/WorldMap.cs),
 
 ## 12. Dirección de audio
 
-**Versión:** 0.3 · **Fecha:** 2026-11-25 · **Estado:** SFX procedurales temporales implementados; banda sonora y diseño sonoro contratados en Camino 2 (D06, D26).
+**Versión:** 0.4 · **Fecha:** 2026-12-17 · **Estado:** SFX y música adaptativa procedurales implementados (0.11.2); banda sonora y diseño sonoro contratados en Camino 2 (D06, D26).
 
 ### Base temporal actual
 
 El juego sintetiza efectos de sonido al iniciar en
 [Sfx.cs](../unity/Assets/Awakening/UI/Audio/Sfx.cs): clic, acción, rechazo, amenaza,
 presagio, sitio y final, sobre cuatro reproductores simultáneos. El menú permite silenciar y
-ajustar volumen. No hay música, ambientes ni voces en el prototipo actual.
+ajustar volumen, y controla también la música. No hay voces.
+
+Desde 0.11.2, [Music.cs](../unity/Assets/Awakening/UI/Audio/Music.cs) sintetiza también
+una música adaptativa de nueve capas, sin archivos de audio. Sus entradas son el mes,
+Awareness, la Madness regional más alta y la amenaza pendiente más próxima:
+
+| Capa | Responde a |
+| --- | --- |
+| Mar | Siempre presente; se retira al subir la tensión |
+| Bordón | Awareness lo aclara; Madness sobre 50 suma un tritono |
+| Armonio (re frigio) | El acorde cambia cada 9 s en el inicio, 7 s en calma, 5 s en tensión y 4 s en la alineación; Madness lo desafina |
+| Caja de música | Solo en calma; calla en la alineación |
+| Péndulo | Medio mes por golpe mientras corre el reloj; más fuerte al acercarse 1924 |
+| Campana | Cada enero; cada seis meses en la alineación y el rito |
+| Susurros | Madness desde 35 |
+| Ascenso (tono de Shepard) | Alineación y rito |
+| Alertas | Latido durante la gracia de una amenaza y golpe si vence sin respuesta |
+
+Amenaza, presagio, sitio listo y final bajan la música unos 10 dB (punto 1 de abajo). Es
+la base del Camino 1 y un brief audible para el ingeniero de audio del Camino 2. No
+reemplaza la banda sonora contratada.
 
 ### Plan de audio final (D06 y D26 — futuro)
 
@@ -955,27 +1134,91 @@ ajustar volumen. No hay música, ambientes ni voces en el prototipo actual.
 
 ## 13. Base técnica y límites
 
-**Versión:** 0.4 · **Fecha:** 2026-11-25 · **Estado:** arquitectura vigente en Unity 6.3 LTS (`alignment-7`, juegos 0.9.0 / 0.9.1).
+**Versión 0.9 · 2026-12-27 · Juego local 0.15.0 · Unity 6.3 LTS · `alignment-13`**
 
 ### Motor y módulos
 
-Desde `0.5.0` el juego vive en `unity/`, con **Unity 6.3 LTS (`6000.3.25f1`)**, C# y UI
-Toolkit (solo versiones LTS, nada experimental — D12). Las reglas vigentes son `alignment-7`
-(`0.9.0` publicada como demo público WebGL en itch.io; `0.9.1` en progreso). La versión
-Godot 4.7 (`0.2.0`–`0.4.0`) permanece en `godot/` y en la rama `godot` como referencia
-histórica. El prototipo React/TypeScript de `src/` dejó de ser referencia en `alignment-2`.
+El juego vive en `unity/` desde 0.5.0. Usa C#, UI Toolkit y Unity 6000.3.25f1.
+La demo pública sigue en 0.11.0. Las pruebas de regresión usan las trazas de
+`core-tests/golden/` y los guiones originales de `godot/tests/golden/`.
+El prototipo en `src/` es histórico.
 
 | Módulo | Responsabilidad |
 | --- | --- |
-| `unity/Assets/Awakening/Core/Rules/` | Estado (`GameState`), constantes (`Balance`), catálogos (`GameData`), simulación y acciones (`GameEngine`), cálculos derivados (`Derived`), director (`Director`), amenazas (`Threats`), previsiones (`Forecast`) y RNG determinista (`Rng`). **Sin dependencias de Unity.** |
-| `unity/Assets/Awakening/Core/` | Sesión de juego (`GameSession`), guardado (`SaveData`) y captura/telemetría de playtest (`PlaytestCapture`, `PlaytestOutbox`, `PlaytestStore`) |
+| `unity/Assets/Awakening/Core/Rules/` | Estado (`GameState`), constantes (`Balance`), mapa y acciones comunes (`GameData`, `CommonActions`), dioses (`OldGods`), simulación y acciones (`GameEngine`), cálculos derivados (`Derived`), director (`Director`), amenazas (`Threats`), previsiones (`Forecast`) y RNG determinista (`Rng`). **Sin dependencias de Unity.** |
+| `unity/Assets/Awakening/Core/` | Sesión de juego (`GameSession`), guardado (`SaveData`) y captura/telemetría de playtest (`PlaytestCapture`, `PlaytestOutbox`) |
 | `unity/Assets/Awakening/Platform/` | Persistencia en IndexedDB (WebGL) o archivo con candado (escritorio) y envío de lotes a GTC Playtest Lab |
-| `unity/Assets/Awakening/UI/` | Pantallas (`StartScreen`, `GameScreen`, `RegionPanel`, `Dialogs`), mapa procedural (`WorldMap`), textos/notas (`Notes`), estilos (`Palette`, `PaperGrain`) y audio (`Sfx`) |
-| `core-tests/` | Pruebas unitarias y trazas grabadas (`dotnet test core-tests/Tests`: 310 pruebas en 0.9.1) y herramienta de medición/bot (`core-tests/Tools`: `measure`, `trace`, `regenerate-goldens`) |
+| `unity/Assets/Awakening/UI/` | Pantallas (`StartScreen`, `GameScreen`, `RegionPanel`, `Dialogs`), mapa procedural (`WorldMap`), textos/notas (`Notes`), estilos (`Palette`, `PaperGrain`) y audio sintetizado (`Sfx`, `Music`) |
+| `core-tests/` | Pruebas unitarias y trazas grabadas (`dotnet test core-tests/Tests`) y herramienta de medición/bot (`core-tests/Tools`: `measure`, `trace`, `regenerate-goldens`) |
 
 Toda acción se previsualiza y valida mediante `GameEngine.PreviewAction` antes de ejecutarse
 en `GameEngine.PerformAction`. Las reglas son deterministas y puras respecto al estado y la
 semilla, independientes de cualquier panel de UI.
+
+`GameStateValidation` valida el estado junto a `GameStateJson` en el módulo de reglas.
+`SaveData` gestiona el formato exterior y la migración de `alignment-10`, `alignment-11` y `alignment-12` a `alignment-13`.
+En `CthulhuProgress`, `censusFrom` identifica a la célula que pagó y `censusFor` a la protegida.
+Solo se escriben juntas en un traslado. Deben ser regiones válidas y distintas, desde el mes 38
+y con una única acción `yield_names`. Las partidas anteriores no adquieren un favor retroactivo.
+La interfaz separa los escenarios de desarrollo (`DevelopmentScenarios`) del controlador,
+y delega la previsión, las ramas de talentos y la barra de población a componentes propios.
+
+### Cómo montar otro Old God
+
+En [OldGod.cs](../unity/Assets/Awakening/Core/Rules/OldGod.cs), `OldGods.All`
+enumera los dioses jugables. Hoy solo contiene a Cthulhu. Cada partida conserva su
+propia referencia `GameState.God`. El catálogo se comparte entre partidas, así que
+la definición de un dios nunca debe guardar contadores, decisiones ni referencias a una partida.
+
+1. Crea una clase de reglas junto a [CthulhuRules.cs](../unity/Assets/Awakening/Core/Rules/CthulhuRules.cs).
+   Elige un ID estable e independiente del nombre visible. Para cambiar la presión de las
+   instituciones, usa `PressureFactor`. Para el reclutamiento manual, usa `Gathering`.
+   `OnFounded`, `OnMonth` y `OnSacrifice` reciben el estado de la partida que se está resolviendo.
+   Usa el RNG de la simulación y las transferencias de población de `Derived`.
+2. Define las ramas y talentos en un `TalentTree`. El orden de las definiciones es el orden
+   de presentación. Adjunta cada `Invocation` a su remate. El árbol valida requisitos y
+   exclusiones tanto al comprar como al cargar una partida.
+3. Añade poderes y decisiones con [ActionRules.cs](../unity/Assets/Awakening/Core/Rules/ActionRules.cs).
+   `Power` alimenta el expediente regional y `Choice` identifica respuestas narrativas.
+   Cada grupo enlaza una previsión de solo lectura con su efecto. El motor descuenta
+   Influence y Dread, registra el uso, aplica el tiempo de espera y suma la atención
+   indicada en la previsión. El efecto transfiere los seguidores y actualiza la región.
+   Los IDs duplicados fallan al construir el catálogo.
+4. Define `NextPage`, `CurrentPage` y `Ending` según la agenda. Las decisiones se consultan
+   en `GameState.ActionCounts`, incluso si el jugador rechazó el playtest. Si el dios
+   necesita datos adicionales, implementa `GodProgress` y `CreateProgress`. Clona las
+   colecciones mutables y valida los datos antes de leerlos. [CthulhuProgress.cs](../unity/Assets/Awakening/Core/Rules/CthulhuProgress.cs)
+   conserva el pacto, el pintor, la agenda, la protección y el progreso del rito.
+5. Pasa una [VictoryCondition](../unity/Assets/Awakening/Core/Rules/VictoryCondition.cs)
+   al constructor de `OldGod`. Define `Title` para la portada, `Goal(s)` para el objetivo
+   y su progreso, `VictoryReason` para el desenlace e `IsSatisfied(s)` para decidir si ganó.
+   El predicado debe ser de solo lectura y funcionar también con `status == "won"`.
+   El guardado vuelve a comprobarlo al cargar una victoria.
+6. Registra la instancia en `OldGods.All` cuando pueda jugarse. Con dos o más entradas,
+   la pantalla inicial muestra la selección. Continuar y repetir conservan el dios.
+   Revisa los textos, el mapa, el panel regional, la guía y el desenlace con su contenido.
+   Alinea el contrato de playtest antes de abrir una ronda con otro dios.
+7. Usa [OldGodTests.cs](../core-tests/Tests/OldGodTests.cs) para probar aislamiento,
+   comandos rechazados y recarga. Añade una partida reproducible del nuevo dios y verifica
+   su interfaz con `--check-ui` y `layout-check.sh`.
+
+#### Resolución de la partida y límites actuales
+
+El motor comprueba el objetivo después de un comando aceptado y al cierre de cada
+mes. `AdvanceMonth` actualiza el progreso antes de comprobar la victoria, que tiene
+prioridad sobre la atención mundial al 100 % y el fin del mes 224. `CanConcede`
+permite al dios ofrecer una rendición si su objetivo se ha vuelto imposible.
+
+[CthulhuRite.cs](../unity/Assets/Awakening/Core/Rules/CthulhuRite.cs) desactiva
+`CheckAfterCommands`. Incluso si un sacrificio completa el canto, los sitios tienen
+que sobrevivir al siguiente cierre mensual. Solo Cthulhu pausa al llegar al mes 200,
+habilita las acciones de sitio y guarda `riteMonthsRequired`, `riteSites`, `finalProgress`
+y el campo regional `site`. Los otros dioses pueden ganar desde `playing`.
+
+El calendario, los recursos, la población y Vale siguen compartidos. Los talentos
+pasivos activan reglas por ID en `CommonActions`, `Derived`, `Director` y `GameEngine`.
+Usa IDs distintos para efectos diferentes. Las estrategias de medición del bot y la
+captura de `awakening-8` corresponden a Cthulhu.
 
 ### Datos, guardado y telemetría
 
@@ -983,17 +1226,41 @@ semilla, independientes de cualquier panel de UI.
   `Believers`, `Followers`, `Losses`) suman siempre la capacidad fija de la región
   (`PopulationWeight × 100`). Modificar seguidores sin transferir desde otro grupo rompe
   el cálculo de apoyo de sitios.
-- **Fuente única de parámetros:** [Balance.cs](../unity/Assets/Awakening/Core/Rules/Balance.cs)
-  y [GameData.cs](../unity/Assets/Awakening/Core/Rules/GameData.cs). Con `alignment-7`,
-  `dotnet run --project core-tests/Tools -- measure --seeds=48` reproduce 83/144 victorias
-  del bot en Normal (142/144 en Easy, 47/144 en Hard).
-- **Guardado (`save-v2`):** en WebGL usa IndexedDB (heredando ajustes, tutorial y
-  consentimiento desde versiones previas); en escritorio escribe `save-v2.json` bajo
-  `Application.persistentDataPath`. Al cambiar de ruleset se retiran las partidas en curso
-  anteriores con aviso, conservando ajustes. Sin backend de cuentas ni nube por ahora.
-- **Playtest Lab:** adaptador vigente `awakening-6`, con consentimiento explícito del jugador
-  recibido por gtc-web en el dominio de GTC (contrato en `GTC-page/gtc-web/contracts/playtests/awakening-6/`)
-  y verificado también contra el paquete de referencia de `GTC-page/playtest-lab/`.
+- **Balance.** `Balance.cs` y `GameData.cs` contienen las constantes y reglas comunes.
+  `CthulhuTalents.cs`, `Deep.cs` y `Stories.cs` definen los talentos, poderes y decisiones de Cthulhu.
+- **Sesión.** `SessionClock` conserva la fracción de mes y descarta los intervalos inválidos.
+  `PlaytestObservations` registra las transiciones durante la captura. El tiempo en la portada
+  queda fuera del primer intervalo de control de la partida.
+- **Guardado.** `save-v2` se escribe en IndexedDB en WebGL y en `save-v2.json` en escritorio.
+  El estado y el último resultado identifican al dios con `oldGod`. Si falta la clave,
+  la partida corresponde a Cthulhu. Un valor explícito desconocido o mal formado se rechaza.
+  El historial de acciones conserva su ubicación anterior en el JSON (`telemetry.actions`).
+  Al retirar reglas incompatibles, el archivo activo conserva los ajustes y la cola de playtest.
+  Las nuevas copias de partidas retiradas excluyen la captura. Las copias históricas y de
+  recuperación se conservan intactas.
+  Cthulhu exige el talento de procesión para un rito abreviado y el de sueños para los
+  meses obtenidos con sacrificios. Los demás dioses validan su propio progreso.
+- **WebGL.** El cierre inesperado de IndexedDB o un cambio de esquema detiene la captura
+  y libera el bloqueo de escritura tras resolver la transacción en curso.
+- **Escritorio.** `NativeSave` guarda en un temporal por propietario antes de sustituir el archivo.
+  `NativeSaveLease` adquiere un archivo exclusivo y en Linux usa además `flock`.
+  Comprueba la marca de propietario antes de escribir y de sustituir el archivo. Hay que cerrar
+  las versiones previas a 0.13.0 antes de abrir el juego. Solo los procesos que usan el mismo bloqueo
+  ofrecen exclusión mutua completa.
+- **Playtest Lab.** El contrato `awakening-8` cubre a Cthulhu y requiere consentimiento.
+  Los lotes de `alignment-10`, `alignment-11` y `alignment-12` conservan su contenido. La nueva captura identifica `alignment-13`.
+  En el censo, `page_opened.region` identifica a la célula requerida y `action_performed.region`
+  a quien entrega los nombres con `yield_names`. El contrato de eventos conserva sus campos.
+  `PlaytestStoreContract` valida el guardado y `PlaytestQueue` administra los lotes y recibos.
+  Las consultas públicas devuelven copias para proteger la cola y el consentimiento.
+  `PlaytestTransportAdapter` limita las respuestas a 16 KiB durante la descarga. `Browser` agrupa las
+  llamadas a WebGL. `PlaytestComment` consulta a la captura si la partida admite comentarios.
+  Los pares Unicode incompletos se conservan en el guardado local mediante escapes JSON y se
+  rechazan antes de crear lotes nuevos.
+  Retirar el consentimiento cancela los envíos de inmediato. La interfaz espera que el almacenamiento
+  confirme la generación escrita antes de anunciar el borrado, un comentario guardado o un recibo.
+  Para distinguir otro dios en una ronda, hay que versionar el contrato junto con GTC y
+  Playtest Lab. Comprueba los dos con `core-tests/check-playtest-contract.sh`.
 
 ### Validación y pendientes técnicos aplazados
 
@@ -1006,27 +1273,29 @@ automatizadas (`unity/shots.sh --check-ui 1`), chequeo de layout (`unity/layout-
 - Integración de **Steamworks** (si entra en Camino 2).
 - Soporte completo de **mando/teclado** y equivalencia de **lector de pantalla** (regresión
   conocida del port desde Godot).
-- Arquitectura de localización/idiomas y soporte de datos para múltiples Dioses Antiguos
-  (Camino 2) y eventos escritos con pausa (D13).
+- Localización, contenido de los próximos dioses y ampliación del repertorio de eventos (D13).
 
 ---
 
 ## 14. Alcance, roadmap de 12 meses y validación
 
-**Versión:** 0.7 · **Fecha:** 2026-11-25 · **Estado:** beta pública abierta en itch.io (`0.9.1`, `alignment-7`); roadmap de 12 meses (marzo 2027 a marzo 2028) alineado al Unity Fellowship.
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
-### Dónde estamos hoy (completado en `0.9.1`)
+### Alcance jugable y validación
 
-Existe un ciclo completo y jugable de Cthulhu en Unity 6.3 LTS (`alignment-7`):
-- Mapa mundial de ocho regiones, economía, conservación de población, 16 acciones, amenazas
-  con tres respuestas y respiro de 5 meses, y oportunidades.
-- Árbol de talentos intra-partida (3 ramas × 4 nodos = 12 nodos, 3 remates diferenciados y
-  rendimiento visible por talento), `Mysticism` y `Madness` como recurso regional activo.
-- Previsión y margen del rito, aviso de rito detenido, cierre voluntario (`conceded`), 4
-  finales, guardado `save-v2`, modo táctil/compacto, 310 pruebas automatizadas de reglas y
-  60/60 comprobaciones de layout.
-- Desde el 2026-11-24 la build web está abierta al público en itch.io (`v0.9.1` desde el
-  2026-11-25) como demo gratuito con telemetría opcional en GTC Playtest Lab (`awakening-6`).
+Cthulhu es el único dios jugable. La partida incluye ocho regiones, tres ramas de talentos,
+poderes que se abren al preparar altares, amenazas, oportunidades, el recorrido de Vale,
+la agenda de decisiones y las tres fases del rito final. El prototipo 0.15.0 añade la
+previsión del sacrificio, la comparación en el mapa y la elección de quién paga el censo.
+
+La [demo pública](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) sigue en 0.11.0
+(`alignment-9`, `awakening-7`). El prototipo local usa `awakening-8` y sigue sin ronda pública.
+El [registro de versión](playtests/versiones.md) documenta 463 pruebas de .NET, la integración
+de interfaz de Linux y 60 combinaciones de pantalla, escala y controles. Queda por comprobar
+con jugadores si la comparación mejora la decisión y si recuerdan a la célula que pagó.
+
+Los dos escenarios de financiación y el cronograma siguientes conservan la planificación D26.
+Las cifras de pruebas de cada hito se refieren a la versión que se entregó en ese momento.
 
 ### Dos caminos de producción (D26)
 
@@ -1036,7 +1305,7 @@ Existe un ciclo completo y jugable de Cthulhu en Unity 6.3 LTS (`alignment-7`):
 | Arte y UI | Base procedural actual pulida | Contratar 1 diseñador gráfico/ilustrador ($3.000 por 2 meses en Ecuador) para UI, mapa, ilustraciones y feedback visual de horror |
 | Audio | SFX procedurales actuales | Contratar 1 ingeniero de audio ($3.000 por 2 meses en Ecuador) para OST adaptativa, SFX y ambiente de horror |
 | Plataforma | itch.io (web/descargable), posiblemente gratis | Steam (escritorio Windows/Linux, Q1 2028) + itch.io como demo |
-| Legal y tienda | Sin estructura societaria adicional | Recibido en Shaman Llama SAS (Régimen General, Ecuador); registro IP en Ecuador y EE. UU., LLC en EE. UU. y Steam Direct |
+| Legal y tienda | Sin estructura societaria adicional | Recibido en Shaman Llama SAS (Régimen General, Ecuador); registro de marca en Ecuador y EE. UU. y Steam Direct; Steam paga directamente a la SAS |
 | Difusión | Orgánica en comunidad y beta abierta | Campaña orgánica en redes, gamescom latam 2027 (abr. 2027), gamescom Alemania 2027 (ago. 2027) y Steam Next Fest |
 
 ### Roadmap y cronograma (Pre-Grant + 12 meses de Fellowship)
@@ -1047,7 +1316,7 @@ Existe un ciclo completo y jugable de Cthulhu en Unity 6.3 LTS (`alignment-7`):
 | Pre-Grant (beta abierta) | Dic 2026 – feb 2027 | En curso | Seguir iterando el juego con feedback real de la beta pública (decisiones, dificultades elegidas, ramas de talentos y victorias/derrotas) y dejar cerrados los briefs de contratación. |
 | Meses 1–3 (producción creativa) | Mar – may 2027 | Con grant | Arranque del Fellowship (GDC mar. 2027). Contratos de 2 meses: diseñador gráfico/ilustrador ($3k) e ingeniero de audio ($3k). Presencia en gamescom latam 2027 (22–25 abr. 2027). Arquitectura multi-dios y motor de eventos escritos (D13). |
 | Meses 4–6 (integración y Dios #2) | Jun – ago 2027 | Con grant | Integración de UI final, mapa ilustrado, OST y SFX con feedback progresivo de horror. Implementación de Nyarlathotep (2.º Old God) y primera tanda de eventos escritos. Presencia en gamescom Alemania 2027 (23–29 ago. 2027). |
-| Meses 7–9 (Dios #3, narrativa y tienda) | Sep – nov 2027 | Con grant | Implementación de Shub-Niggurath (3.er Old God), pool completo de eventos y epílogos diferenciados. Registro legal EC/US, LLC en EE. UU., página *Coming Soon* en Steam y campaña orgánica. |
+| Meses 7–9 (Dios #3, narrativa y tienda) | Sep – nov 2027 | Con grant | Implementación de Shub-Niggurath (3.er Old God), pool completo de eventos y epílogos diferenciados. Registro legal EC/US, página *Coming Soon* en Steam y campaña orgánica. |
 | Meses 10–12 (polish, Steam y 1.0) | Dic 2027 – mar 2028 | Con grant | Pase tardío de sensación y balance (D25), build de Windows, Steamworks, accesibilidad (mando, teclado y lector de pantalla), localización, Steam Next Fest y lanzamiento 1.0 en Q1 2028. |
 
 Hoja editable con fórmulas: [The_Awakening_Scope_Budget_Timeline.ods](../Grant-Unity/The_Awakening_Scope_Budget_Timeline.ods).
@@ -1059,7 +1328,7 @@ Hoja editable con fórmulas: [The_Awakening_Scope_Budget_Timeline.ods](../Grant-
 - **Filosofía de balance (D25):** el ajuste fino va al final. Como juego single-player, la
   meta es que se sienta bien, dé opciones reales y haga sentir inteligente al jugador cuando
   resuelve la partida.
-- **Qué medimos en la beta abierta (`awakening-6`):** decisiones de los jugadores,
+- **Qué medimos en las pruebas con jugadores:** decisiones de los jugadores,
   modalidades/dificultades elegidas, nodos del árbol de talentos y tasa de victorias/derrotas
   (junto con duración real frente al objetivo de 15–30 minutos con pausas).
 
@@ -1078,14 +1347,15 @@ Los ítems diferidos y el backlog de futuras features están en [09. Open proble
 
 ## 15. Público, distribución y negocio
 
-**Versión:** 0.4 · **Fecha:** 2026-11-25 · **Estado:** beta pública abierta en itch.io (`v0.9.1`); dos caminos de publicación y negocio definidos (D26).
+**27 de diciembre de 2026 · Demo pública 0.11.0 · Prototipo local 0.15.0**
 
 ### Estado actual de distribución
 
-Desde el 2026-11-24 la página en itch.io (`https://shamanllamagames.itch.io/the-awakening-of-cthulhu`)
-está abierta como demo público gratuito en inglés (`v0.9.1` desde el 2026-11-25), con aviso de
-participación opcional en GTC Playtest Lab ([itch-page.md](playtests/itch-page.md)).
-Sirve como canal de beta testing abierto durante los próximos meses.
+La [demo gratuita en inglés](https://shamanllamagames.itch.io/the-awakening-of-cthulhu)
+está abierta desde el 24 de noviembre de 2026. La participación en GTC Playtest Lab
+es opcional. La [versión publicada](playtests/versiones.md) conserva las reglas
+`alignment-9`. La comparación de sacrificios y el traslado del censo pertenecen a la
+versión local. Los escenarios de D26 que siguen corresponden a la planificación de noviembre.
 
 ### Dos caminos de publicación y negocio (D26)
 
@@ -1105,8 +1375,9 @@ Sirve como canal de beta testing abierto durante los próximos meses.
        facturados del proyecto (usando NIC 20 si cruza de año fiscal), con ~$1.500 reservados
        para SWIFT ($25–$60), IVA local no recuperable y margen de ISD;
      - registro del juego e IP en Ecuador (≤$1.000 USD);
-     - registro en EE. UU. y apertura de LLC en EE. UU. (~$2.500 USD) para cobrar en Steam, más
-       Steam Direct ($100).
+     - registro de la marca en EE. UU. ante la USPTO, con abogado estadounidense (~$3.780 USD),
+       revisión legal de contratos (~$500 USD) y Steam Direct ($100); Steam paga directamente a
+       Shaman Llama SAS.
    - **Promoción y eventos:** campaña orgánica en redes, Steam Next Fest, gamescom latam 2027
      (22–25 abr. 2027, ~$2.150 USD) y gamescom Alemania 2027 (23–29 ago. 2027, ~$3.950 USD como
      asistente Business; +$3.670 opcional si Indie Arena Booth).
@@ -1132,24 +1403,42 @@ Véanse [Decisiones pendientes](gdd/00_Indice_y_Control/Decisiones_pendientes.md
 
 ## 16. Problemas abiertos y futuras features
 
-**Versión:** 0.5 · **Fecha:** 2026-11-25 · **Estado:** reorganizado sobre `alignment-7` (juego 0.9.0 beta pública / 0.9.1) y filosofía de balance D25.
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
-Este documento separa tres cosas: (1) qué observar ahora en la beta abierta, (2) qué ideas
-diferidas siguen sobre la mesa para decidir si entran al Camino 1, al Camino 2 o se descartan,
-y (3) qué problemas históricos ya quedaron cerrados.
+### Prueba pendiente de D28
 
----
+En Normal, presentar dos situaciones con África como mayor célula y Oceanía con altar financiado.
+Alternar 110 y 120 fieles en Oceanía. Antes de confirmar, pedir que el jugador señale qué altar
+seguirá activo, dónde quedará la evidencia y qué tasa de ingreso espera tras un sacrificio.
+Después, comprobar si recuerda quién presentó la lista sin consultar la crónica.
 
-### 1. Abiertos actuales para observar en beta abierta (`alignment-7`)
+La [prueba propuesta para seis a ocho personas](gdd/02_Game_Design/Propuestas_de_diseno.md#prueba-con-jugadores)
+compara 0.14.1 y 0.15.0. Revisar el traslado si una región paga siempre, incluso cuando hacerlo
+interrumpe un altar imprescindible. Las propuestas de facciones, rasgos y sueños inciertos
+quedan abiertas y se pueden evaluar por separado.
+
+### Ritmo e investigaciones desde 0.11.0
+
+En Normal, observar si el jugador puede completar un plan de expansión entre avisos.
+Distinguir las interrupciones por tiradas aleatorias de las que provocan Vale o las acciones
+del propio jugador. Revisar si la vuelta a 4 meses desde la alineación se entiende a tiempo.
+
+Comprobar si el jugador entiende a tiempo cómo formar la protección de 48 meses y si puede
+anticipar la próxima visita de Vale. Observar si sacrifica una cuarta célula durante el rito,
+si detecta cuándo perdería el tercer altar y si cambia su expansión según la región de inicio.
+La estrategia de la Mano Oculta sigue ganando con frecuencia en la ruta fija del bot. Falta
+medir otras rutas y decisiones humanas. La demo pública conserva las reglas de 0.11.0.
+
+### 1. Preguntas para las sesiones con jugadores
 
 Según D25, el ajuste fino de balance se deja para una fase tardía: hoy la prioridad es observar
 con personas reales si las opciones se entienden, se sienten divertidas y hacen sentir
 inteligente al jugador.
 
-1. **Sin datos de jugadores externos todavía.** Todas las partidas humanas de `0.6.0`–`0.8.0`
-   son de un solo jugador interno. La beta pública abierta en itch.io (`0.9.0`, `awakening-6`)
-   es la primera oportunidad de validar comprensión, duración real (objetivo 15–30 min con
-   pausas) y atractivo fuera del equipo.
+1. **Duración y comprensión.** Separar las sesiones de cada versión. La demo pública permite
+   estudiar la cadencia de investigaciones. La nueva prueba debe medir cuánto se tarda en
+   comparar riesgos y si la partida completa se mantiene entre 15 y 30 minutos con pausas.
+
 2. **Adopción y lectura de `Madness`.** Recién pasó de decorativa a recurso en `0.9.0`. Falta
    ver si los jugadores la buscan a propósito para acelerar sitios o generar Dread, y si las
    amenazas ocultistas desde 50 se perciben justas.
@@ -1182,14 +1471,14 @@ el diseño, los datos de la beta abierta y el camino de producción activo:
 
 | # | Futura feature / mejora | Qué aportaría | Nota de diseño |
 | --- | --- | --- | --- |
-| A | **Eventos escritos que pausan (D13)** | Capa principal de narrativa y horror lovecraftiano (1908–1926); quiebra la monotonía del medio juego | Confirmada como futura feature; ~5–8 por partida con consecuencias mecánicas visibles |
-| B | **Eventos de umbral de awareness (p. ej. 25 / 50 / 75)** | Hace sentir que el mundo escala su reacción a medida que descubre al culto | Encaja naturalmente dentro del sistema de eventos escritos (A) |
+| A | **Eventos escritos que pausan (D13)** | Capa principal de narrativa y horror lovecraftiano (1908–1926); quiebra la monotonía del medio juego | Hasta diez páginas en 0.15.0. Falta validar el ritmo y ampliar opciones |
+| B | **Eventos de umbral de awareness (p. ej. 25 / 50 / 75)** | Hace sentir que el mundo escala su reacción a medida que descubre al culto | La emisión de radio se activa a 40 en 0.10.0 |
 | C | **Mejorar visibilidad y peso de oportunidades (`exploit` / `convert`)** | Aprovecha 3 de los 16 verbos ya programados que hoy pasan desapercibidos | Bajo coste en reglas y UI; evaluar tras datos de la beta pública |
-| D | **Investigador persistente que persigue tu región más fuerte** | Antagonista reconocible para la narrativa y tensión táctica continua | Cuidar que no rompa la claridad del sistema actual de amenazas |
+| D | **Investigador persistente que persigue tu región más fuerte** | Antagonista reconocible para la narrativa y tensión táctica continua | Vale sigue evidencia entre regiones en 0.10.0. Validar si se entiende su recorrido |
 | E | **Cultos rivales** | Otro actor en el mapa compitiendo por regiones o seguidores | Alto impacto en reglas, UI y balance; evaluar más adelante |
 | F | **Eventos exclusivos por región** | Refuerza identidad geográfica (p. ej. R'lyeh en Oceanía, expediciones en África/Europa) | Se acopla bien de forma acotada dentro de (A) |
 | G | **Escenarios o variantes entre partidas** | Rejugabilidad adicional más allá de semilla, dificultad y talentos | En Camino 2 se combina o potencia con los **1–2 nuevos Old Gods** |
-| H | **Epílogos diferenciados y representación visual del despertar** | Cierre memorable acorde al remate usado (Procesión, Olvido, Sueños) o a la derrota | En texto primero; con ilustración, música y feedback audiovisual al contratar equipo |
+| H | **Epílogos diferenciados y representación visual del despertar** | Cierre memorable acorde al remate usado (Procesión, Olvido, Sueños) o a la derrota | Cuatro cierres de victoria en texto en 0.10.0. Quedan los cierres por derrota y la presentación audiovisual |
 
 ---
 
@@ -1211,7 +1500,7 @@ el diseño, los datos de la beta abierta y el camino de producción activo:
 
 ## 17. Glosario
 
-**Versión:** 0.4 · **Fecha:** 2026-11-25 · **Estado:** referencia del juego vigente (`alignment-7`, 0.9.0 / 0.9.1).
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
 Los términos en español ayudan a conversar sobre el diseño; los términos en inglés reflejan
 la interfaz y el código actuales sin comprometer todavía una localización.
@@ -1224,8 +1513,12 @@ la interfaz y el código actuales sin comprometer todavía una localización.
 | Believers | Creyentes que aceptan lo imposible pero aún no pertenecen al culto; se reclutan antes que `Unaware` y elevan la presión regional |
 | Deniers | Negadores: rechazan lo sobrenatural; solo las manifestaciones los convierten en creyentes |
 | Unaware | Población ajena a lo sobrenatural y disponible para reclutamiento |
-| Losses | Población perdida permanentemente por sacrificios u oposición; nunca regresa |
-| Cell | Célula regional del culto, activa mientras mantenga al menos un seguidor |
+| Losses | Bajas permanentes por sacrificios, entregas de fieles en decisiones narrativas u oposición |
+| Cell | Congregación regional. Para el censo está activa si conserva seguidores y no está dispersa |
+| Sacrifice followers | Sacrificar 40 fieles para obtener Dread y Madness. La confirmación anticipa el apoyo y la tasa neta mensual |
+| The Census of the Missing | Decisión de la agenda que permite falsificar, entregar 40 nombres o callar |
+| Compare lists | Elección de una célula activa con al menos 60 fieles. Si otra congregación paga, recibe hasta 8 de exposición adicional |
+| STOP | En la comparación de sacrificios, el altar financiado quedaría sin apoyo |
 | Exposure | Exposición: evidencia local (0–100) que eleva frecuencia y severidad de amenazas; no causa derrota por sí sola |
 | Awareness | Conocimiento global del mundo sobre el culto (0–100); frena ingresos/reclutamiento y causa derrota inmediata al llegar a 100 |
 | Mysticism | Rasgo regional fijo que mide la apertura a lo imposible; reduce la awareness y aumenta las conversiones al manifestar (`alignment-5`) |
@@ -1248,4 +1541,4 @@ la interfaz y el código actuales sin comprometer todavía una localización.
 | Director | Sistema determinista con semilla (`Director.cs`) que programa amenazas y oportunidades |
 | Seed | Semilla aleatoria que hace reproducible una partida junto con la secuencia de acciones |
 | Old God | Dios Antiguo jugable. Hoy solo existe Cthulhu; en el Camino 2 (Unity Grant) se planea sumar 1 o 2 adicionales para variar reglas y rejugabilidad (futuro) |
-| `alignment-7` | Identificador del conjunto de reglas vigente (juegos 0.9.0 y 0.9.1). El historial completo vive en [versiones.md](playtests/versiones.md) |
+| `alignment-13` | Reglas locales de 0.15.0. La demo 0.11.0 usa `alignment-9`. El historial completo vive en [versiones.md](playtests/versiones.md) |

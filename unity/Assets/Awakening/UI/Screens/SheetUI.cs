@@ -45,6 +45,20 @@ namespace Awakening.UI
             return label;
         }
 
+        // An asynchronous save can fail while a confirmation is open.
+        public static Label RunWarning(GameController game, string action, string consequence, int size)
+        {
+            var label = Body("", size);
+            label.name = "run-warning";
+            void Refresh() => SetBodyText(label, action + " " + (game.Blocked
+                ? "Saving is unavailable. An earlier save may return when you reopen the game."
+                : consequence));
+            Refresh();
+            game.Changed += Refresh;
+            label.RegisterCallback<DetachFromPanelEvent>(_ => game.Changed -= Refresh);
+            return label;
+        }
+
         static string BodyPrefix(int size) => $"<size={size}><line-height={LineHeight(size) + 3}>";
 
         public static void SetBodyText(Label label, string text)
@@ -60,6 +74,24 @@ namespace Awakening.UI
             button.userData = action;
             button.focusable = true;
             button.style.minHeight = height;
+            return button;
+        }
+
+        public static Button Export(string title, Func<bool> write)
+        {
+            Button button = null;
+            IVisualElementScheduledItem restore = null;
+            void Save()
+            {
+                bool ok = write();
+                button.text = ok ? (Application.platform == RuntimePlatform.WebGLPlayer ? "Download requested" : "Exported")
+                    : "Export failed · Check disk space and permissions";
+                button.tooltip = ok ? "" : "Check available disk space and write access to the reports folder, then retry.";
+                restore?.Pause();
+                restore = button.schedule.Execute(() => button.text = title).StartingIn(5000);
+            }
+            button = Button(title, Save);
+            button.style.whiteSpace = WhiteSpace.Normal;
             return button;
         }
 
@@ -119,6 +151,7 @@ namespace Awakening.UI
         {
             foreach (var child in root.Children())
             {
+                if (child.style.display == DisplayStyle.None || child.resolvedStyle.visibility == Visibility.Hidden) continue;
                 if ((child is Button || child is TextField || child is Slider || child is Toggle) && child.focusable && child.enabledInHierarchy)
                     yield return child;
                 else

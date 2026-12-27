@@ -51,7 +51,7 @@ namespace Awakening.Core.Tests
         static GameState Quiet(GameState s) { s.RngState = Rng.SeedToState("quiet"); return s; }
         static GameState Begin(GameState s)
         {
-            var result = GameEngine.StartAwakening(s);
+            var result = CthulhuRite.StartAwakening(s);
             Assert.True(result.Ok, result.Message);
             return result.State;
         }
@@ -77,19 +77,61 @@ namespace Awakening.Core.Tests
         // ---- The tree ----
 
         [Fact]
+        public void RepairInMonth211StillWinsBeforeTheDeadline()
+        {
+            var state = Playthrough.Play("late", "measure-0", 200);
+            void Act(string action, string region)
+            {
+                var result = GameEngine.PerformAction(state, action, region);
+                Assert.True(result.Ok, result.Message);
+                state = result.State;
+            }
+            void Advance()
+            {
+                Playthrough.ReadPages(() => state, Act);
+                state = GameEngine.AdvanceSimulation(state, 1);
+            }
+
+            Advance();
+            Act("counter", "oceania");
+            while (state.ElapsedMonths < 211 && GameEngine.IsActive(state)) Advance();
+            Assert.Equal(211, state.ElapsedMonths);
+            Assert.False(GameEngine.CanConcede(state));
+            Act("restore", "oceania");
+            var start = CthulhuRite.StartAwakening(state);
+            Assert.True(start.Ok, start.Message);
+            state = start.State;
+            while (GameEngine.IsActive(state) && state.ElapsedMonths < Balance.Deadline)
+            {
+                Playthrough.ReadPages(() => state, Act);
+                foreach (string region in GameData.RegionIds)
+                {
+                    if (!state.Regions[region].Site.Invested) continue;
+                    if (GameEngine.PreviewAction(state, "counter", region).Ok) Act("counter", region);
+                    else if (GameEngine.PreviewAction(state, "silence", region).Ok) Act("silence", region);
+                    if (GameEngine.PreviewAction(state, "corrupt", region).Ok) Act("corrupt", region);
+                }
+                Advance();
+            }
+            Assert.Equal("won", state.Status);
+            Assert.Equal(223, state.ElapsedMonths);
+        }
+
+        [Fact]
         public void EachBranchEndsInACapstoneThatOpensAnotherWayToWin()
         {
+            var tree = OldGods.Cthulhu.Tree;
             Assert.Equal(new[] { "great_procession", "world_forgets", "dreams_of_rlyeh" },
-                GameData.TalentIds.Where(id => GameData.Talents[id].Tier == 3));
-            foreach (string gone in new[] { "faith_among_faiths", "bought_press", "offerings" }) Assert.False(GameData.Talents.ContainsKey(gone));
-            Assert.Equal(new[] { "world_forgets" }, GameData.TalentIds.Where(GameEngine.IsInvokable));
-            Assert.False(GameEngine.IsInvokable(null));
-            Assert.Contains("If 5 or more regions worship in public when the final rite begins, it needs 8 months, not 12", GameData.Talents["great_procession"].Description);
-            Assert.Contains("+0.3 world awareness a month", GameData.Talents["great_procession"].Description);
-            Assert.Contains("−25 world awareness and every threat dissolves", GameData.Talents["world_forgets"].Description);
-            Assert.Contains("for 6 months", GameData.Talents["world_forgets"].Description);
-            Assert.Contains("one month forward, 2 where Madness is 30+, at +2 world awareness", GameData.Talents["dreams_of_rlyeh"].Description);
-            Assert.Contains("the world stops counting their followers", GameData.Talents["open_worship"].Description);
+                tree.TalentIds.Where(id => tree.Talents[id].Tier == 3));
+            foreach (string gone in new[] { "faith_among_faiths", "bought_press", "offerings" }) Assert.False(tree.Talents.ContainsKey(gone));
+            Assert.Equal(new[] { "world_forgets" }, tree.TalentIds.Where(tree.IsInvokable));
+            Assert.False(tree.IsInvokable(null));
+            Assert.Contains("If 5 or more regions worship in public when the final rite begins, it needs 8 months, not 12", tree.Talents["great_procession"].Description);
+            Assert.Contains("+0.3 world awareness a month", tree.Talents["great_procession"].Description);
+            Assert.Contains("−25 world awareness and every threat dissolves", tree.Talents["world_forgets"].Description);
+            Assert.Contains("for 6 months", tree.Talents["world_forgets"].Description);
+            Assert.Contains("one month forward, 2 where Madness is 30+, at +2 world awareness", tree.Talents["dreams_of_rlyeh"].Description);
+            Assert.Contains("the world stops counting their followers", tree.Talents["open_worship"].Description);
             Assert.Equal("Requires Red altars and Mute witnesses or Scapegoats.", GameEngine.TalentReason(At(200), "dreams_of_rlyeh"));
         }
 
@@ -100,33 +142,33 @@ namespace Awakening.Core.Tests
         {
             var s = Ready("swelling_flock", "open_worship", "great_procession");
             GoPublic(s, "africa", "latin_america", "middle_east", "oceania");
-            Assert.Equal(4, GameEngine.ProcessionRegions(s));
-            Assert.Equal(12, GameEngine.RiteMonthsFor(s));
+            Assert.Equal(4, CthulhuRite.ProcessionRegions(s));
+            Assert.Equal(12, CthulhuRite.RiteMonthsFor(s));
             Assert.Equal("4 of 5 regions worship in public; the rite would need 12 months", GameEngine.TalentYieldText(s, "great_procession"));
             GoPublic(s, "south_asia");
-            Assert.Equal(8, GameEngine.RiteMonthsFor(s));
+            Assert.Equal(8, CthulhuRite.RiteMonthsFor(s));
             Assert.Equal(8, Forecast.Rite(s).Required);
             Assert.False(Forecast.Rite(s).Started);
 
             var rite = Begin(s);
-            Assert.Equal(8, rite.RiteMonthsRequired);
-            Assert.Equal(new[] { "latin_america", "middle_east", "oceania" }, rite.RiteSites);
+            Assert.Equal(8, rite.Cthulhu().RiteMonthsRequired);
+            Assert.Equal(new[] { "latin_america", "middle_east", "oceania" }, rite.Cthulhu().RiteSites);
             Assert.Equal(4.0, GameEngine.TalentYieldOf(rite, "great_procession"));
             Assert.Equal("The rite needs 8 months, not 12", GameEngine.TalentYieldText(rite, "great_procession"));
             Assert.StartsWith("The Great Procession begins: 5 regions walk in the open. Maintain three supported sites for 8 months.", rite.Log.Last().Message);
-            Assert.True(GameEngine.InProcession(rite));
+            Assert.True(CthulhuRite.InProcession(rite));
             Assert.Equal("The Great Procession does not turn back underground.", GameEngine.PreviewAction(rite, "hide", "africa").Reason);
 
             // Each public region adds the procession's awareness every month of the rite.
             var one = GameEngine.AdvanceSimulation(Quiet(rite.Clone()), 1);
-            var plain = rite.Clone(); plain.RiteMonthsRequired = 12;
+            var plain = rite.Clone(); plain.Cthulhu().RiteMonthsRequired = 12;
             var without = GameEngine.AdvanceSimulation(Quiet(plain), 1);
             Assert.Equal(5 * Balance.ProcessionAwareness, one.Awareness - without.Awareness, 9);
 
             var won = GameEngine.AdvanceSimulation(Quiet(rite), 8);
             Assert.Equal("won", won.Status);
             Assert.Equal(Balance.PreparationMonths + 8, won.ElapsedMonths);
-            Assert.Equal(8, won.FinalProgress);
+            Assert.Equal(8, won.Cthulhu().FinalProgress);
         }
 
         [Fact]
@@ -135,15 +177,15 @@ namespace Awakening.Core.Tests
             var small = Ready("swelling_flock", "open_worship", "great_procession");
             GoPublic(small, "africa", "latin_america", "middle_east");
             var rite = Begin(small);
-            Assert.Equal(12, rite.RiteMonthsRequired);
+            Assert.Equal(12, rite.Cthulhu().RiteMonthsRequired);
             Assert.Equal(0.0, GameEngine.TalentYieldOf(rite, "great_procession"));
             Assert.Equal("Too few walked: the rite needs 12 months", GameEngine.TalentYieldText(rite, "great_procession"));
-            Assert.False(GameEngine.InProcession(rite));
+            Assert.False(CthulhuRite.InProcession(rite));
             Assert.Equal("", GameEngine.PreviewAction(rite, "hide", "africa").Reason);
 
             var plain = Ready("swelling_flock", "open_worship");
             GoPublic(plain, "africa", "latin_america", "middle_east", "oceania", "south_asia");
-            Assert.Equal(12, Begin(plain).RiteMonthsRequired);
+            Assert.Equal(12, Begin(plain).Cthulhu().RiteMonthsRequired);
             Assert.StartsWith("The final rite begins. Maintain three supported sites for 12 months.", Begin(plain).Log.Last().Message);
         }
 
@@ -152,12 +194,279 @@ namespace Awakening.Core.Tests
         {
             var s = Ready("swelling_flock", "open_worship", "great_procession");
             s.ElapsedMonths = Balance.Deadline - 10;
-            Assert.Equal("Fewer than 12 months remain. The final rite can no longer finish in time.", GameEngine.AwakeningReason(s));
+            Assert.Equal("Fewer than 12 months remain. The final rite can no longer finish in time.", CthulhuRite.AwakeningReason(s));
             GoPublic(s, "africa", "latin_america", "middle_east", "oceania", "south_asia");
-            Assert.Equal("", GameEngine.AwakeningReason(s));
+            Assert.Equal("", CthulhuRite.AwakeningReason(s));
             Assert.Equal(Balance.Deadline - 8, Forecast.Margin(s).LatestStart);
             s.ElapsedMonths = Balance.Deadline - 7;
-            Assert.Equal("Fewer than 8 months remain. The final rite can no longer finish in time.", GameEngine.AwakeningReason(s));
+            Assert.Equal("Fewer than 8 months remain. The final rite can no longer finish in time.", CthulhuRite.AwakeningReason(s));
+        }
+
+        [Fact]
+        public void TheProcessionExtendsTheLastFundingMonthOnlyWhileFiveRegionsArePublic()
+        {
+            var s = With(At(192), "swelling_flock", "open_worship", "great_procession");
+            Site(s, "latin_america"); Site(s, "oceania");
+            GoPublic(s, "africa", "latin_america", "middle_east", "oceania");
+            Assert.Equal(188, GameEngine.LatestSiteStart(s));
+            Assert.False(GameEngine.PreviewAction(s, "prepare", "africa").Ok);
+
+            GoPublic(s, "south_asia");
+            Assert.Equal(192, GameEngine.LatestSiteStart(s));
+            Assert.Contains("8 for the final rite", Forecast.Ritual(s).Message);
+            var funded = GameEngine.PerformAction(s, "prepare", "africa");
+            Assert.True(funded.Ok);
+            Assert.Equal(0, Forecast.Margin(funded.State).Margin);
+
+            s.ElapsedMonths++;
+            var late = GameEngine.PreviewAction(s, "prepare", "africa");
+            Assert.False(late.Ok);
+            Assert.Contains("the final rite needs 8", late.Reason);
+        }
+
+        [Fact]
+        public void AnAffordableRepairPreventsPrematureConcessionEvenWithoutVision()
+        {
+            var s = Ready();
+            s.ElapsedMonths = Balance.LatestRiteStart;
+            var r = s.Regions["oceania"];
+            r.Site.Progress -= 2;
+            r.Site.Recoverable = 3;
+            r.ThreatGraceUntil = s.ElapsedMonths + 1;
+            s.Influence = 60;
+            Assert.False(GameEngine.PreviewAction(s, "vision", "oceania").Ok);
+            Assert.False(GameEngine.CanConcede(s));
+            var repaired = GameEngine.PerformAction(s, "restore", "oceania");
+            Assert.True(repaired.Ok);
+            Assert.True(CthulhuRite.StartAwakening(repaired.State).Ok);
+            s.Influence--;
+            Assert.True(GameEngine.CanConcede(s));
+        }
+
+        [Fact]
+        public void TheForecastOnlyInvitesAStartWhenTheRiteCanBegin()
+        {
+            var s = Ready();
+            s.ElapsedMonths = Balance.LatestRiteStart;
+            s.Dread = Balance.FinalDread - 1;
+            var refused = CthulhuRite.StartAwakening(s);
+            Assert.False(refused.Ok);
+            var forecast = Forecast.Ritual(s);
+            Assert.Contains(refused.Message, forecast.Message);
+            Assert.DoesNotContain("begin the final rite", forecast.Message);
+            s.Dread++;
+            Assert.True(CthulhuRite.StartAwakening(s).Ok);
+            Assert.Contains("begin the final rite", Forecast.Ritual(s).Message);
+        }
+
+        [Theory]
+        [InlineData("easy", 50 + 70 + 90)]
+        [InlineData("normal", 65 + 90 + 115)]
+        [InlineData("hard", 65 + 90 + 115)]
+        public void ALastMonthProcessionCostsTheSameAsBuyingAndRevealing(string difficulty, int branchCost)
+        {
+            var s = With(At(Balance.Deadline - Balance.ProcessionRiteMonths, difficulty), "quiet_friends");
+            foreach (string id in new[] { "latin_america", "middle_east", "oceania" }) Site(s, id, GameEngine.SiteMonths(s));
+            GoPublic(s, "africa", "latin_america", "middle_east");
+            Cell(s, "south_asia", 80);
+            s.Influence = branchCost + 2 * GameData.Actions["reveal"].Influence;
+            Assert.True(Forecast.Margin(s).NeedsProcession);
+            Assert.False(CthulhuRite.StartAwakening(s).Ok);
+            var shortfall = s.Clone();
+            shortfall.Influence--;
+            Assert.False(Forecast.Margin(shortfall).Fits);
+            foreach (string talent in new[] { "swelling_flock", "open_worship", "great_procession" })
+            {
+                var bought = GameEngine.TakeTalent(s, talent);
+                Assert.True(bought.Ok, bought.Message);
+                s = bought.State;
+                Assert.True(Forecast.Margin(s).NeedsProcession);
+            }
+            foreach (string region in new[] { "oceania", "south_asia" })
+            {
+                var revealed = GameEngine.PerformAction(s, "reveal", region);
+                Assert.True(revealed.Ok, revealed.Message);
+                s = revealed.State;
+            }
+            Assert.Equal(0, s.Influence);
+            Assert.False(Forecast.Margin(s).NeedsProcession);
+            Assert.Equal(Balance.ProcessionRiteMonths, Begin(s).Cthulhu().RiteMonthsRequired);
+            s.ElapsedMonths++;
+            Assert.False(Forecast.Margin(s).Fits);
+            Assert.False(CthulhuRite.StartAwakening(s).Ok);
+        }
+
+        [Fact]
+        public void AProcessionShortfallDescribesThisMonthAndClearsWithIncome()
+        {
+            var s = Ready("swelling_flock", "open_worship");
+            s.ElapsedMonths = Balance.LatestRiteStart + 1;
+            GoPublic(s, "africa", "latin_america", "middle_east", "oceania", "south_asia");
+            s.Influence = GameEngine.TalentCost(s) - 10.77;
+            Assert.True(GameEngine.CanConcede(s));
+            Assert.False(Forecast.Margin(s).NeedsProcession);
+            var reason = CthulhuRite.AwakeningReason(s);
+            Assert.Contains("11 more Influence", reason);
+            Assert.Contains("this month", reason);
+            Assert.Contains(reason, Forecast.Ritual(s).Message);
+
+            var next = GameEngine.AdvanceSimulation(Quiet(s), 1);
+            Assert.False(GameEngine.CanConcede(next));
+            Assert.True(Forecast.Margin(next).NeedsProcession);
+            var bought = GameEngine.TakeTalent(next, "great_procession");
+            Assert.True(bought.Ok);
+            Assert.True(CthulhuRite.StartAwakening(bought.State).Ok);
+        }
+
+        [Fact]
+        public void AnAvailableProcessionTalentCanRescueTheLastEightMonths()
+        {
+            var s = Ready("swelling_flock", "open_worship");
+            s.ElapsedMonths = Balance.Deadline - Balance.ProcessionRiteMonths;
+            GoPublic(s, "africa", "latin_america", "middle_east", "oceania", "south_asia");
+            s.Influence = GameEngine.TalentCost(s);
+            Assert.False(CthulhuRite.StartAwakening(s).Ok);
+            Assert.True(Forecast.Margin(s).NeedsProcession);
+            Assert.Contains("Take The Great Procession", Forecast.Ritual(s).Message);
+            Assert.Contains("Take The Great Procession", CthulhuRite.AwakeningReason(s));
+            Assert.Same(s, GameEngine.Concede(s));
+            var bought = GameEngine.TakeTalent(s, "great_procession");
+            Assert.True(bought.Ok);
+            Assert.Equal("won", GameEngine.AdvanceSimulation(Quiet(Begin(bought.State)), Balance.ProcessionRiteMonths).Status);
+
+            s.Influence--;
+            Assert.True(GameEngine.CanConcede(s));
+            s.Influence = GameEngine.TalentCost(s) + GameData.Actions["reveal"].Influence;
+            s.Regions["south_asia"].Public = false;
+            Assert.False(GameEngine.CanConcede(s));
+            Assert.Contains("public worship", Forecast.Ritual(s).Message);
+            s.Influence--;
+            Assert.True(GameEngine.CanConcede(s));
+        }
+
+        [Theory]
+        [InlineData("open_worship")]
+        [InlineData("martyrs")]
+        public void RemainingSealsCanOpenTheWholeProcessionBranchInOneMonth(string choice)
+        {
+            var s = Ready();
+            s.ElapsedMonths = Balance.Deadline - Balance.ProcessionRiteMonths;
+            GoPublic(s, "africa", "latin_america", "middle_east", "oceania", "south_asia");
+            s.Influence = 40 + 65 + 90;
+            Assert.False(GameEngine.CanConcede(s));
+            foreach (string talent in new[] { "swelling_flock", choice, "great_procession" })
+            {
+                var bought = GameEngine.TakeTalent(s, talent);
+                Assert.True(bought.Ok);
+                Assert.False(GameEngine.CanConcede(bought.State));
+                s.Influence--;
+                Assert.True(GameEngine.CanConcede(s));
+                s = bought.State;
+            }
+            Assert.True(CthulhuRite.StartAwakening(s).Ok);
+
+            var limited = Ready("quiet_friends", "sleeper_cells", "world_forgets");
+            limited.ElapsedMonths = s.ElapsedMonths;
+            GoPublic(limited, "africa", "latin_america", "middle_east", "oceania", "south_asia");
+            Assert.True(GameEngine.CanConcede(limited));
+        }
+
+        [Theory]
+        [InlineData(24, 1, 1)]
+        [InlineData(24, 3, 3)]
+        [InlineData(23, 3, 3)]
+        [InlineData(22, 3, 4)]
+        public void LateSitesCanOnlyBeUsedOnceTheFlockReturns(int progress, int hidden, int wait)
+        {
+            var s = Ready();
+            s.ElapsedMonths = Balance.LatestRiteStart - wait + 1;
+            var r = s.Regions["oceania"];
+            r.Site.Progress = progress;
+            r.Scattered = true;
+            r.ScatteredUntil = s.ElapsedMonths + hidden;
+            var margin = Forecast.Margin(s);
+            Assert.Equal(wait, margin.Sites.Last().MonthsLeft);
+            Assert.Equal(-1, margin.Margin);
+            Assert.True(GameEngine.CanConcede(s));
+            Assert.Contains("Preparation is too late", Forecast.Ritual(s).Message);
+        }
+
+        [Fact]
+        public void APreparedDormantSiteMustWaitForUpkeepBeforeStarting()
+        {
+            var s = Ready();
+            s.ElapsedMonths = Balance.LatestRiteStart;
+            s.Regions["oceania"].Site.Dormant = true;
+            Assert.False(CthulhuRite.StartAwakening(s).Ok);
+            Assert.Equal(s.ElapsedMonths + 1, Forecast.Margin(s).EarliestStart);
+            Assert.True(GameEngine.CanConcede(s));
+        }
+
+        [Fact]
+        public void ARemainingRevealCanSaveTheRunButDoesNotStartTheProcession()
+        {
+            var s = Ready("swelling_flock", "open_worship", "great_procession");
+            s.ElapsedMonths = Balance.Deadline - 10;
+            GoPublic(s, "africa", "latin_america", "middle_east", "oceania");
+            var fifth = Cell(s, "south_asia", 80);
+            s.Influence = GameData.Actions["reveal"].Influence;
+            var margin = Forecast.Margin(s);
+            Assert.True(margin.Fits && margin.NeedsProcession);
+            Assert.False(GameEngine.CanConcede(s));
+            Assert.Equal(Balance.LatestRiteStart, margin.LatestStart);
+            Assert.Contains("public worship", Forecast.Ritual(s).Message);
+            Assert.False(CthulhuRite.StartAwakening(s).Ok);
+            var revealed = GameEngine.PerformAction(s, "reveal", "south_asia");
+            Assert.True(revealed.Ok);
+            Assert.False(Forecast.Margin(revealed.State).NeedsProcession);
+            Assert.True(CthulhuRite.StartAwakening(revealed.State).Ok);
+
+            s.Influence--;
+            Assert.True(GameEngine.CanConcede(s));
+            Assert.Equal(1, Forecast.Margin(s).ProcessionInfluenceShortfall);
+            Assert.Contains("1 more Influence", CthulhuRite.AwakeningReason(s));
+            Assert.Equal(GameData.Actions["reveal"].Influence - 1, s.Influence);
+            fifth.Cooldowns["reveal"] = s.ElapsedMonths + 4;
+            Assert.Null(Forecast.Margin(s).ProcessionInfluenceShortfall);
+            s.Influence++;
+            Assert.True(GameEngine.CanConcede(s));
+            s.ElapsedMonths = Balance.Deadline - Balance.ProcessionRiteMonths + 1;
+            fifth.Cooldowns.Clear();
+            Assert.True(GameEngine.CanConcede(s));
+        }
+
+        [Theory]
+        [InlineData(0.75, 30)]
+        [InlineData(0.84, 16)]
+        public void SavedQuickeningCanCompleteTheThirdSiteOnTheLastMonth(double credit, double madness)
+        {
+            var s = Ready();
+            s.ElapsedMonths = Balance.LatestRiteStart - 1;
+            var r = s.Regions["oceania"];
+            r.Site.Progress -= 2;
+            r.Madness = madness;
+            r.Cooldowns["vision"] = Balance.Deadline;
+            Assert.True(GameEngine.CanConcede(s));
+            r.Site.Quickening = credit;
+            Assert.False(GameEngine.CanConcede(s));
+            var ready = GameEngine.AdvanceSimulation(s, 1);
+            Assert.Equal(GameEngine.SiteMonths(s), ready.Regions["oceania"].Site.Progress);
+            Assert.True(CthulhuRite.StartAwakening(ready).Ok);
+        }
+
+        [Fact]
+        public void LateFundingAndTheForecastBothCountLocalMadness()
+        {
+            var s = At(189);
+            Site(s, "latin_america"); Site(s, "oceania");
+            Assert.False(Forecast.Margin(s).Fits);
+            Assert.False(GameEngine.PreviewAction(s, "prepare", "africa").Ok);
+            s.Regions["africa"].Madness = 50;
+            Assert.True(Forecast.Margin(s).Fits);
+            Assert.True(GameEngine.PerformAction(s, "prepare", "africa").Ok);
+            s.ElapsedMonths = Balance.LatestRiteStart - 15;
+            Assert.False(Forecast.Margin(s).Fits);
+            Assert.False(GameEngine.PreviewAction(s, "prepare", "africa").Ok);
         }
 
         // ---- The world forgets ----
@@ -222,9 +531,9 @@ namespace Awakening.Core.Tests
             Assert.False(status.Advancing);
             Assert.Equal(new[] { "scattered", "scattered", "scattered" }, status.Blockers.Select(b => b.Reason));
             var later = GameEngine.AdvanceSimulation(Quiet(f), 5);
-            Assert.Equal(0, later.FinalProgress);
+            Assert.Equal(0, later.Cthulhu().FinalProgress);
             Assert.True(Forecast.Rite(later).Advancing);
-            Assert.Equal(1, GameEngine.AdvanceSimulation(Quiet(later), 1).FinalProgress);
+            Assert.Equal(1, GameEngine.AdvanceSimulation(Quiet(later), 1).Cthulhu().FinalProgress);
             var over = f.Clone(); over.Status = "won";
             Assert.StartsWith("Start a run", GameEngine.InvokeReason(over, "world_forgets"));
         }
@@ -235,54 +544,54 @@ namespace Awakening.Core.Tests
         public void DreamsOfRlyehCarryTheRiteWithEverySacrifice()
         {
             var s = Begin(Ready("red_altars", "scapegoats", "dreams_of_rlyeh"));
-            Assert.True(GameEngine.DreamAdvances(s, "africa"));
+            Assert.True(CthulhuRite.DreamAdvances(s, "africa"));
             var preview = GameEngine.PreviewAction(s, "sacrifice", "africa");
             Assert.True(preview.Ok, preview.Reason);
             Assert.Equal(Balance.DreamsAwareness, preview.Awareness);
             Assert.EndsWith("The dream carries the final rite one month forward (1/12).", preview.Effect);
             Assert.StartsWith("+2 world awareness, +12 Exposure.", preview.Risk);
             var fed = GameEngine.PerformAction(s, "sacrifice", "africa").State;
-            Assert.Equal(1, fed.FinalProgress);
+            Assert.Equal(1, fed.Cthulhu().FinalProgress);
             Assert.Equal(s.Awareness + 2, fed.Awareness);
             Assert.Equal(s.Dread + Balance.RedAltarsSacrificeDread, fed.Dread);
-            Assert.Equal(1, fed.DreamRiteMonths);
+            Assert.Equal(1, fed.Cthulhu().DreamRiteMonths);
             // alignment-7: with the dream a sacrifice leaves +20 Madness, 10 of them the dream's.
             Assert.Equal(20, fed.Regions["africa"].Madness);
             Assert.Equal("+10 Madness spread · 1 rite months dreamed forward so far", GameEngine.TalentYieldText(fed, "dreams_of_rlyeh"));
 
             // The dream never carries the rite past its end, and only while three sites stand after the knife.
-            var near = s.Clone(); near.FinalProgress = 12;
-            Assert.False(GameEngine.DreamAdvances(near, "africa"));
+            var near = s.Clone(); near.Cthulhu().FinalProgress = 12;
+            Assert.False(CthulhuRite.DreamAdvances(near, "africa"));
             var thin = s.Clone();
             Hold(thin, "oceania", Derived.SiteRequirement(thin.Regions["oceania"]) + 10);
-            Assert.False(GameEngine.DreamAdvances(thin, "oceania"));
+            Assert.False(CthulhuRite.DreamAdvances(thin, "oceania"));
             var breaking = GameEngine.PreviewAction(thin, "sacrifice", "oceania");
             Assert.Equal(0, breaking.Awareness);
             Assert.Contains("The final rite halts until this site again holds 75 followers.", breaking.Risk);
-            Assert.Equal(0, GameEngine.PerformAction(thin, "sacrifice", "oceania").State.FinalProgress);
+            Assert.Equal(0, GameEngine.PerformAction(thin, "sacrifice", "oceania").State.Cthulhu().FinalProgress);
 
             var halted = s.Clone(); halted.Regions["middle_east"].Scattered = true; halted.Regions["middle_east"].ScatteredUntil = 220;
             Assert.Contains("The dream does not carry: three supported sites must stand after the knife.", GameEngine.PreviewAction(halted, "sacrifice", "africa").Risk);
 
             // Outside the rite a sacrifice is only a sacrifice.
             var before = Ready("red_altars", "scapegoats", "dreams_of_rlyeh");
-            Assert.False(GameEngine.DreamAdvances(before, "africa"));
+            Assert.False(CthulhuRite.DreamAdvances(before, "africa"));
             Assert.Equal(0, GameEngine.PreviewAction(before, "sacrifice", "africa").Awareness);
-            Assert.Equal(0, GameEngine.PerformAction(before, "sacrifice", "africa").State.FinalProgress);
+            Assert.Equal(0, GameEngine.PerformAction(before, "sacrifice", "africa").State.Cthulhu().FinalProgress);
             var plain = Begin(Ready("red_altars", "scapegoats"));
-            Assert.Equal(0, GameEngine.PerformAction(plain, "sacrifice", "africa").State.FinalProgress);
+            Assert.Equal(0, GameEngine.PerformAction(plain, "sacrifice", "africa").State.Cthulhu().FinalProgress);
         }
 
         [Fact]
         public void ADreamtRiteEndsWhenItsLastMonthPasses()
         {
             var s = Begin(Ready("red_altars", "scapegoats", "dreams_of_rlyeh"));
-            s.FinalProgress = 11;
+            s.Cthulhu().FinalProgress = 11;
             var fed = GameEngine.PerformAction(s, "sacrifice", "africa").State;
-            Assert.Equal(12, fed.FinalProgress);
+            Assert.Equal(12, fed.Cthulhu().FinalProgress);
             var won = GameEngine.AdvanceSimulation(Quiet(fed), 1);
             Assert.Equal("won", won.Status);
-            Assert.Equal(12, won.FinalProgress);
+            Assert.Equal(12, won.Cthulhu().FinalProgress);
             Assert.True(SaveData.IsGameState(won));
         }
 
@@ -292,7 +601,7 @@ namespace Awakening.Core.Tests
         public void YieldTextIsEmptyForTalentsNotTaken()
         {
             var s = At(40);
-            foreach (string id in GameData.TalentIds) Assert.Equal("", GameEngine.TalentYieldText(s, id));
+            foreach (string id in s.God.Tree.TalentIds) Assert.Equal("", GameEngine.TalentYieldText(s, id));
             Assert.Equal("", GameEngine.TalentYieldText(s, null));
             var taken = GameEngine.TakeTalent(With(At(24), new string[0]), "martyrs");
             Assert.False(taken.Ok);
@@ -411,8 +720,8 @@ namespace Awakening.Core.Tests
         public void EveryTalentHasAYieldLine()
         {
             var s = At(60);
-            s.Talents.AddRange(GameData.TalentIds);
-            foreach (string id in GameData.TalentIds) Assert.NotEqual("", GameEngine.TalentYieldText(s, id));
+            s.Talents.AddRange(s.God.Tree.TalentIds);
+            foreach (string id in s.God.Tree.TalentIds) Assert.NotEqual("", GameEngine.TalentYieldText(s, id));
             Assert.Equal("Not yet invoked", GameEngine.TalentYieldText(s, "world_forgets"));
             Assert.Equal("+0 Madness spread so far", GameEngine.TalentYieldText(s, "dreams_of_rlyeh"));
         }
@@ -532,14 +841,14 @@ namespace Awakening.Core.Tests
             Assert.NotNull(decoded?.State);
             Assert.Equal(42.5, decoded.State.TalentYield["quiet_friends"]);
             Assert.Equal(new[] { "world_forgets" }, decoded.State.CapstonesUsed);
-            Assert.Equal(new[] { "latin_america", "middle_east", "oceania" }, decoded.State.RiteSites);
-            Assert.Equal(12, decoded.State.RiteMonthsRequired);
+            Assert.Equal(new[] { "latin_america", "middle_east", "oceania" }, decoded.State.Cthulhu().RiteSites);
+            Assert.Equal(12, decoded.State.Cthulhu().RiteMonthsRequired);
             GoldenTraces.RequireEqual(GameStateJson.ToJson(s), GameStateJson.ToJson(decoded.State));
 
             var procession = Ready("swelling_flock", "open_worship", "great_procession");
             GoPublic(procession, "africa", "latin_america", "middle_east", "oceania", "south_asia");
             var walking = GameEngine.AdvanceSimulation(Quiet(Begin(procession)), 2);
-            Assert.Equal(8, SaveData.DecodeSave(SaveOf(walking)).State.RiteMonthsRequired);
+            Assert.Equal(8, SaveData.DecodeSave(SaveOf(walking)).State.Cthulhu().RiteMonthsRequired);
         }
 
         [Theory]
@@ -557,7 +866,7 @@ namespace Awakening.Core.Tests
         public void SavesRejectImpossibleCapstonesAndRites(string forgery)
         {
             var s = Begin(Ready("quiet_friends", "sleeper_cells", "world_forgets"));
-            s.FinalProgress = 3;
+            s.Cthulhu().FinalProgress = 3;
             var json = GameStateJson.ToJson(s);
             Assert.True(SaveData.IsGameState(json));
             var alignment = GameStateJson.ToJson(Ready("quiet_friends"));
@@ -595,7 +904,7 @@ namespace Awakening.Core.Tests
             var decoded = SaveData.DecodeSave(raw);
             Assert.NotNull(decoded); Assert.Null(decoded.State);
             Assert.Equal(70.0, decoded.Settings.Volume); Assert.Equal(1.25, decoded.Settings.UiScale); Assert.True(decoded.TutorialComplete);
-            Assert.Equal("Your unfinished run used older rules (alignment-5) and cannot continue under alignment-9. Settings and playtest records are kept; start a new run.",
+            Assert.Equal("Your unfinished run used older rules (alignment-5) and cannot continue under alignment-13. Settings and playtest records are kept; start a new run.",
                 SaveData.TakeRetiredNotice(decoded));
             Assert.Contains("alignment-5", SaveData.RetiredRulesets);
         }
@@ -637,12 +946,12 @@ namespace Awakening.Core.Tests
             {
                 Assert.Equal(capstones[strategy], Playthrough.TalentPlans[strategy][2]);
                 int used = 0, won = 0;
-                // Fewer emergencies trigger World forgets before alignment under alignment-9.
-                int samples = strategy == "late" ? 32 : 8;
+                // Emergencies that call for World forgets grew rarer with alignment-9 and again with alignment-10's longer warnings.
+                int samples = strategy == "late" ? 64 : 8;
                 for (int i = 0; i < samples; i++)
                 {
                     var end = Playthrough.Play(strategy, "measure-" + i);
-                    bool usedHere = strategy == "early" ? end.RiteMonthsRequired == Balance.ProcessionRiteMonths
+                    bool usedHere = strategy == "early" ? end.Cthulhu().RiteMonthsRequired == Balance.ProcessionRiteMonths
                         : strategy == "late" ? end.CapstonesUsed.Contains("world_forgets")
                         : GameEngine.TalentYieldOf(end, "dreams_of_rlyeh") > 0;
                     if (usedHere) { used++; if (end.Status == "won") won++; }

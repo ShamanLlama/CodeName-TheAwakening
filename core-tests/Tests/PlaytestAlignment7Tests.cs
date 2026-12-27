@@ -35,16 +35,14 @@ namespace Awakening.Core.Tests
         public void FreshAndPartialCapturesUseTheNewAdapterAndRuleset()
         {
             var game = Session();
-            Assert.Equal("alignment-9", O(Events(game).First(), "data")["ruleset"]);
-            Assert.Equal("awakening-7", O(game.Lab.Active(), "context")["adapter"]);
+            Assert.Equal(Balance.Ruleset, O(Events(game).First(), "data")["ruleset"]);
+            Assert.Equal("awakening-8", O(game.Lab.Active(), "context")["adapter"]);
             game.SetParticipation(false); game.SetParticipation(true);
             var partial = Events(game).First();
             Assert.Equal("capture_started", partial["type"]);
-            Assert.Equal("alignment-9", O(partial, "data")["ruleset"]);
+            Assert.Equal(Balance.Ruleset, O(partial, "data")["ruleset"]);
             Assert.True(PlaytestCapture.ValidEvent(partial));
-            O(partial, "data")["ruleset"] = "alignment-8";
-            Assert.True(PlaytestCapture.ValidEvent(partial)); // Previous build's queued events use the same adapter.
-            O(partial, "data")["ruleset"] = "alignment-6";
+            O(partial, "data")["ruleset"] = "alignment-9";
             Assert.False(PlaytestCapture.ValidEvent(partial));
         }
 
@@ -52,18 +50,14 @@ namespace Awakening.Core.Tests
         public void PendingV5BatchesStayImmutableWhenV6BeginsPartialCapture()
         {
             var rig = new Rig(); rig.Start();
-            O(rig.Capture.Active(), "context")["adapter"] = "awakening-5";
-            var job = rig.Capture.SealBatch();
-            var oldBody = Body(job);
-            O(Item(oldBody, "events", 0), "data")["ruleset"] = "alignment-6";
-            job["body"] = JsonWriter.Write(oldBody);
-            string original = (string)job["body"];
+            var saved = LegacyBatch(rig, "awakening-5", "alignment-6");
+            string original = (string)Item(saved, "jobs", 0)["body"];
             var restored = new PlaytestCapture(() => rig.Unix);
-            restored.Configure(Configuration(), Saved(rig.Capture, rig.State));
+            restored.Configure(Configuration(), saved);
             Assert.False(restored.Corrupt);
             Assert.True(restored.Restore()); restored.Resume(rig.State);
             Assert.Equal(original, Item(restored.Data, "jobs", 0)["body"]);
-            Assert.Equal("awakening-7", O(restored.Active(), "context")["adapter"]);
+            Assert.Equal("awakening-8", O(restored.Active(), "context")["adapter"]);
             var start = O(Item(restored.Data, "staging", 0), "event");
             Assert.Equal("capture_started", start["type"]);
             Assert.True(PlaytestCapture.ValidEvent(start));
@@ -231,7 +225,7 @@ namespace Awakening.Core.Tests
             int index = 0;
             foreach (Dictionary<string, object> job in A(game.Lab.Data, "jobs"))
             {
-                Assert.Equal("awakening-7", Body(job)["adapter"]);
+                Assert.Equal("awakening-8", Body(job)["adapter"]);
                 Assert.All(A(Body(job), "events"), e => Assert.True(PlaytestCapture.ValidEvent(e), JsonWriter.Write(e)));
                 string output = Environment.GetEnvironmentVariable("AWAKENING_PLAYTEST_BATCH_OUTPUT");
                 if (string.IsNullOrEmpty(output)) continue;

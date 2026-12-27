@@ -10,7 +10,7 @@ namespace Awakening.UI
     /// </summary>
     public sealed class IconButton : Button
     {
-        public readonly string Glyph;
+        readonly string _glyph;
         public readonly bool OnPaper;
         bool _active;
         bool _hovered;
@@ -27,8 +27,9 @@ namespace Awakening.UI
 
         public IconButton(string glyph, string hint, Action onPress, bool paper = false) : base(onPress)
         {
-            Glyph = glyph;
+            _glyph = glyph;
             OnPaper = paper;
+            name = glyph;
             tooltip = hint;
             focusable = false;
             text = "";
@@ -43,6 +44,8 @@ namespace Awakening.UI
             AddToClassList("aw-icon");
             RegisterCallback<PointerEnterEvent>(_ => { _hovered = true; MarkDirtyRepaint(); });
             RegisterCallback<PointerLeaveEvent>(_ => { _hovered = false; MarkDirtyRepaint(); });
+            RegisterCallback<FocusEvent>(_ => MarkDirtyRepaint());
+            RegisterCallback<BlurEvent>(_ => MarkDirtyRepaint());
             generateVisualContent += Draw;
         }
 
@@ -53,6 +56,8 @@ namespace Awakening.UI
             Color color;
             if (OnPaper) color = !enabledSelf ? Palette.Faint : _hovered ? Palette.Text : Palette.Muted;
             else color = _active ? Palette.Brass : !enabledSelf ? Palette.Alpha(Palette.LampDim, 0.74f) : _hovered ? Palette.Lamp : Palette.LampDim;
+            if (focusable && panel?.focusController.focusedElement == this)
+                Draw2D.StrokeRect(p, Draw2D.Grow(r, -2), OnPaper ? Palette.Cult : Palette.Lamp, 2);
             if (_active)
             {
                 Draw2D.Rect(p, new Rect(0, 0, r.width, r.height), Palette.Alpha(Palette.Brass, 0.1f));
@@ -60,7 +65,7 @@ namespace Awakening.UI
                 Draw2D.Rect(p, new Rect(4, r.height - 0.75f, r.width - 8, 0.75f), Palette.Brass);
             }
             Vector2 c = r.size * 0.5f;
-            switch (Glyph)
+            switch (_glyph)
             {
                 case "pause":
                     Draw2D.Rect(p, new Rect(c + new Vector2(-6, -7), new Vector2(4, 14)), color);

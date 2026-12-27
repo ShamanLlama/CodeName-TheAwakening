@@ -7,8 +7,8 @@ Cada build que pueda llegar a un playtest, con o sin GTC Playtest Lab, tiene una
 Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 1. **Versión del juego** (`bundleVersion` en `unity/ProjectSettings/ProjectSettings.asset`; hasta 0.4.0, `config/version` en `godot/project.godot`): sube en cada build distribuida. Un cambio de motor sin cambio de reglas también sube la versión menor (0.5.0). Cambio de reglas o balance → versión menor (0.3.0); solo UI, texto o correcciones → parche (0.2.1).
-2. **Ruleset** (hoy `alignment-9`): cambia con cualquier modificación de reglas o valores de balance. Se envía en `run_started`/`capture_started` y se guarda en los saves.
-3. **Adaptador** (hoy `awakening-7`): cambia si cambian acciones, regiones, doctrinas, eventos o sus campos. Requiere actualizar el contrato en `GTC-page/gtc-web/contracts/playtests/`, que recibe los playtests en el dominio de GTC, y la misma versión en el paquete de referencia de `GTC-page/playtest-lab/` (`contracts/playtests/`, `adapters_builtin/`). `core-tests/check-playtest-contract.sh` comprueba ambos (con playtest-lab, además, el receptor).
+2. **Ruleset** (hoy `alignment-13`): cambia con cualquier modificación de reglas o valores de balance. Se envía en `run_started`/`capture_started` y se guarda en los saves.
+3. **Adaptador** (hoy `awakening-8`): cambia si cambian acciones, regiones, doctrinas, eventos o sus campos. Requiere actualizar el contrato en `GTC-page/gtc-web/contracts/playtests/`, que recibe los playtests en el dominio de GTC, y la misma versión en el paquete de referencia de `GTC-page/playtest-lab/` (`contracts/playtests/`, `adapters_builtin/`). `core-tests/check-playtest-contract.sh` comprueba ambos (con playtest-lab, además, el receptor).
 4. **GTC:** una build nueva exige build y ronda nuevas en el Lab. La build lleva en **cambios de esta build** un resumen de su entrada aquí (versión, fecha, commit, reglas, qué cambió y por qué) y el enlace a este registro; quienes revisan la ronda lo ven en GTC. No se comparan rondas con reglas o política de reloj distintas sin decirlo.
 5. **Entrada en este registro**, en la misma rama que el cambio: fecha, versión, commit, ruleset, adaptador, cambios, motivo y medición que lo respalda.
 
@@ -16,6 +16,16 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
+| 0.15.0 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-13` | `awakening-8` | Sin ronda nueva | Prototipo local, sin publicar |
+| 0.14.1 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-12` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
+| 0.14.0 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-12` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
+| 0.13.0 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-11` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
+| 0.12.3 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-10` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
+| 0.12.2 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-10` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
+| 0.12.1 | 2026-12-24 | Cambios locales sobre `b82aeba` | `alignment-10` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
+| 0.12.0 | 2026-12-22 | Cambios locales sobre `b82aeba` | `alignment-10` | `awakening-8` | [0.12.0 demo público · La agenda del Dios](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/8ad54a8b-d6b1-403c-843c-815480edbd35/) · borrador en pausa | [ZIP verificado](itch-0.12.0.md), sin publicar |
+| 0.11.2 | 2026-12-17 | Cambios locales sobre `b82aeba` | `alignment-9` | `awakening-7` | Sin ronda nueva | Local, sin publicar |
+| 0.11.1 | 2026-12-12 | Cambios locales sobre `b82aeba` | `alignment-9` | `awakening-7` | Sin ronda nueva | Local, sin publicar |
 | 0.11.0 | 2026-12-11 | `6083f04`, exportada desde `0e4882d` | `alignment-9` | `awakening-7` | [0.11.0 demo público · ritmo de investigaciones y despertar](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/971f9708-3024-4e26-a416-9dbfe0522146/), abierta hasta 2026-12-26 04:25 UTC | En itch.io (demo público) |
 | 0.10.0 | 2026-12-11 | `75eab21` | `alignment-8` | `awakening-7` | Sin ronda | Prueba local de Linux, sin publicar |
 | 0.9.6 | 2026-12-09 | `ecc23a7` | `alignment-7` | `awakening-6` | «0.9.6 demo público · voz de archivo lovecraftiana», cerrada el 2026-12-12 (UTC) con 5 partidas | Reemplazada por 0.11.0 |
@@ -40,6 +50,188 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 | 0.3.1 | 2026-11-02 | `2256c6c` | `alignment-2` | `awakening-1` | «0.3.1 playtest por invitación · decisiones económicas», cerrada el 2026-11-03 con 2 partidas | Reemplazada por 0.3.2 |
 | 0.3.0 | 2026-11-02 | `85f5905`; exportada desde `dbfb07f` | `alignment-2` | `awakening-1` | «0.3.0 playtest por invitación · decisiones económicas», cerrada el mismo día sin partidas | Reemplazada por 0.3.1 |
 | 0.2.0 | 2026-10-30 / 2026-10-31 | `ae38ec0`; adaptador E4–E6 en `6aa2419` | `alignment-1` | `awakening-1` | QA técnica E7 y «E7 piloto interno de gameplay» (abierta hasta 2026-11-09) | Reemplazada en itch.io por 0.3.0 el 2026-11-02 |
+
+### 0.15.0 — Elegir qué congregación paga
+
+La [revisión de seis direcciones](../revisiones/2026-12-27-seis-direcciones/README.md) propuso
+comprobar si el jugador identifica qué altar puede sostener antes de perder 40 fieles.
+
+- Rites y la confirmación muestran el apoyo y las tasas netas inmediatas. La carta y Regions (G)
+  comparan destinos. El pacto explica la distancia del vapor y el apoyo que falta al llegar.
+- [D28](../gdd/02_Game_Design/Experiencia_y_loops.md#quién-paga-el-costo) permite que otra célula
+  activa entregue los nombres. Debe conservar 20 fieles y recibe hasta 8 de exposición adicional.
+  La crónica y el expediente conservan la identidad de ambas congregaciones.
+- Se migran guardados de `alignment-10` a `alignment-12` inclusive. La captura conserva
+  `awakening-8`. El evento de página identifica el origen y la orden identifica a quien pagó.
+  Ambos contratos locales aceptaron 100 lotes. El receptor temporal del Lab aceptó los 100 en
+  22 partidas. Pasaron 8 pruebas de recepción de GTC y 9 del Lab.
+- Pasaron 463 pruebas de .NET, la integración de interfaz y las 60 combinaciones de pantalla,
+  escala y controles del ejecutable Linux de desarrollo.
+  Las diez trazas de referencia solo cambiaron en identificador de reglas y textos de previsión
+  o crónica. Queda por probar con personas si 70/75 frente a 80/75 cambia el destino elegido.
+- Antes de distribuir hay que desplegar el receptor con las migraciones hasta `0019_alignment_13`
+  y crear una build y una ronda propias. La demo pública sigue en 0.11.0.
+
+### 0.14.1 — Avisos del rito, guardados y captura
+
+- El pronóstico indica el Dread necesario y la Influence que falta este mes para la procesión.
+  La opción de rendirse conserva sus condiciones. Los ingresos futuros pueden cambiar el pronóstico.
+- El reloj ignora intervalos inválidos. El primer control periódico empieza al iniciar la captura
+  en la partida. El guardado valida los talentos que justifican la duración y el progreso del rito.
+- En escritorio cada propietario usa su propio temporal. La recuperación verifica la identidad
+  del bloqueo. En WebGL otra pestaña puede recuperar el permiso de escritura si IndexedDB se cierra.
+- La captura separa la validación del archivo y la gestión de lotes. Comprueba que cada comentario
+  corresponda a su final de partida y conserva en el dispositivo los campos locales de contexto.
+  La descarga nativa de recibos se interrumpe al superar 16 KiB.
+- En 576 partidas los estados finales coincidieron con 0.14.0. Los 26.101 puntos de decisión
+  desde el mes 170 mantuvieron sus plazos y condiciones de rendición. Los avisos que invitaban
+  a iniciar el rito sin Dread pasaron de siete a cero. La prueba de guardado y carga cubrió
+  3.420 puntos en 288 partidas. El receptor local aceptó 100 lotes de 22 partidas.
+- Sin cambio de balance, formato de partida, adaptador ni ronda publicada.
+
+### 0.14.0 — Rendición, reloj y recuperación
+
+- **Motivo.** La previsión ofrecía rendirse cuando aún se podía comprar la procesión.
+  La pestaña oculta podía adelantar meses y el guardado confundía algunos errores de lectura con una partida nueva.
+- **Reglas.** El calendario cuenta los sellos, prerrequisitos y aperturas públicas que se pueden
+  pagar este mes, además del tiempo hasta que un altar se reagrupe o vuelva a pagar mantenimiento.
+  El pacto sigue siendo resoluble si ya no queda un puerto vacío. Se mantienen costes y duración.
+- **Sesión y guardado.** Se pausa en segundo plano. El primer altar listo requiere mantenimiento
+  pagado. El guardado distingue errores de acceso, datos corruptos y archivos ausentes. Las partidas
+  de `alignment-10` y `alignment-11` continúan bajo `alignment-12`.
+- **Playtest.** La cola protege los recibos confirmados, los destinos y los comentarios de cada partida.
+  Una escritura fallida impide reactivar la captura. Un carácter Unicode incompleto no entra en lotes
+  nuevos. El adaptador sigue en `awakening-8` con los mismos eventos. GTC y Lab aceptan las tres versiones
+  de reglas localmente. Antes de distribuir, desplegar las migraciones pendientes hasta `0018_alignment_12`
+  y crear una build y una ronda propias.
+- **Medición.** Al aplazar la compra en 144 simulaciones, las 78 victorias se conservaron y los
+  avisos de rendición en esas victorias bajaron de 78 a 0. En otras 288 partidas con tres estrategias
+  y tres dificultades, coincidieron todos los estados finales salvo el identificador de reglas.
+  Pasaron 415 pruebas de .NET, 11 de Unity EditMode y el recorrido integrado en Linux. Chromium
+  confirmó la exclusión de escritores, la retirada pendiente en IndexedDB y la recarga de una
+  partida WebGL. Solo se usaron datos sintéticos.
+
+### 0.13.0 — Calendario del rito, guardado y consentimiento
+
+- **Motivo.** Una partida ganable ofrecía rendirse. La preparación ignoraba el plazo corto
+  de la procesión. Dos ventanas podían sobrescribir la misma partida y la interfaz podía anunciar
+  un borrado o un recibo antes de que terminara la escritura.
+- **Reglas.** Financiación y previsión comparten la duración del rito y el cálculo de aceleración.
+  La previsión considera restauración, Madness acumulada y la posibilidad de activar la procesión.
+  El pacto precede a las páginas secundarias y las respuestas conservan las treguas más largas.
+  La profecía muestra por separado los vencimientos de Vale y la amenaza regional.
+- **Guardado.** Las partidas de `alignment-10` continúan en `alignment-11`. Se validan los
+  contadores y la secuencia de la crónica antes de cargar. En escritorio, el bloqueo de archivo
+  impide dos escritores nuevos. Cierra cualquier versión anterior antes de abrir esta build.
+- **Playtest.** La retirada cancela los envíos y espera la escritura antes de confirmar el borrado
+  del registro activo. Las copias nuevas de partidas retiradas excluyen los datos de playtest.
+  Las copias antiguas, los archivos de recuperación y las exportaciones se conservan. Un rechazo
+  permanente bloquea esa partida y la caducidad de un lote anterior deja activa la captura nueva.
+  Los comentarios y recibos indican si falta guardar. Los borradores sobreviven al cambio de escala.
+- **Contrato.** Se conserva `awakening-8` porque los campos y eventos siguen iguales.
+  Los contratos locales de GTC y Playtest Lab aceptan las dos versiones de reglas. Antes de
+  distribuir, desplegar el receptor con la migración `0017_alignment_11` y crear build y ronda propias.
+- **Comprobación local.** En Normal con `late` y semilla `measure-0`, restaurar Oceanía en el
+  mes 211 por 60 Influence permite ganar en el 223. Pasaron 378 pruebas de .NET, 8 de Unity
+  EditMode, el recorrido de interfaz y seis perfiles de pantalla con alta densidad en Linux.
+  Compilaron Linux en desarrollo y distribución, y WebGL. Ambos contratos validaron 100
+  lotes sintéticos y rechazaron el caso inválido. El receptor local del Lab aceptó 22 partidas.
+  El puente de IndexedDB se probó con transacciones simuladas en Node. Sin publicación ni datos reales.
+
+### 0.12.3 — Regiones y avisos simultáneos
+
+**2026-12-27 · Cambios locales sobre `b82aeba` y 0.12.2, sin commit · `alignment-10` · `awakening-8`**
+
+- **Mapa.** En una pantalla de 844 × 390 con avisos simultáneos costaba comparar regiones. *Regions* está en pausa y se abre con G. Detiene el tiempo y reúne las ocho regiones. Muestra los requisitos de fundación de sitios, los seguidores y los plazos según la fase. Una amenaza y la visita de Vale pueden aparecer a la vez en la misma fila. Los avisos del mapa compacto se agrupan con la región correspondiente. Al ampliar con dos dedos, el punto bajo el dedo fijo ya no se desplaza por el movimiento del otro.
+- **Objetivos.** Se ampliaron los recuentos de seguidores, los avisos de Madness, el porcentaje de Awareness y los sitios listos en la vista compacta. El pie separa los sitios de los recursos del rito y avisa cuando se puede invocar un talento.
+- **Amenazas.** *Dispatches* muestra fechas y plazos. El cierre queda encima de la lista desplazable. El expediente separa la posible destrucción de la célula o interrupción del sitio de las pérdidas cuantificables. El aviso de Vale explica el riesgo de exposición, pérdida de preparación o una nueva amenaza local.
+- **Inicio.** *Continue* indica qué queda por resolver en la partida. Cambiar el tamaño de la ventana conserva las confirmaciones abiertas. Al reemplazar una partida, la pregunta de participación aclara qué opciones la sustituyen.
+- **Participación.** Antes de desactivar el envío se explica qué registros se borran. Consultar las exportaciones desde los resultados conserva el comentario en curso. Si el comentario se encola en memoria y falla la escritura, se recomienda exportar antes de cerrar.
+
+**Evaluación de UI y UX.** La revisión de los agentes Codex pasó de 9,5/10 en 0.12.2 a 9,98/10 antes del ajuste táctil. Inicio, mapa, expedientes y pausa recibieron 10. El HUD recibió 9,9 por los botones de velocidad y menú. En 844 × 390 al 160 % pasaron de unos 31 × 35 píxeles contiguos a 45–46 × 45 con separaciones de 4–8 píxeles. El HUD obtuvo 10 en la repetición de ese caso. La media de las últimas evaluaciones por área es 10/10. Al 100 % los controles aún miden 37–38 × 38. La valoración es heurística y se limita a los recorridos evaluados en Linux. Queda por probar con jugadores, en teléfono físico y en WebGL.
+
+**Comprobación local.** Pasaron 352 pruebas del núcleo, 5 del editor, el recorrido de interacción de Unity y 60 combinaciones de fase, avisos, resolución y escala. Se comprobó que abrir una región conserva los recursos, que los plazos simultáneos se distinguen y que consultar las exportaciones conserva el borrador. Se verificaron el archivo comprimido para Linux y la copia de recuperación frente a una partida ilegible. Las pruebas de interacción usan eventos táctiles simulados y no envían datos. Sin cambios de reglas ni nueva ronda de GTC.
+
+### 0.12.2 — Orientación, mapa y protección de la partida
+
+**2026-12-27 · Cambios locales sobre `b82aeba` y 0.12.1, sin commit · `alignment-10` · `awakening-8`**
+
+- **Inicio.** Continuar y empezar de nuevo competían entre sí. Ahora *Continue* tiene prioridad, reemplazar exige confirmación y la opción inicial conserva la partida. El objetivo, la fecha límite y el tamaño de texto están disponibles desde el título. La participación en GTC sigue siendo opcional.
+- **Mapa.** La indicación de fundación tapaba regiones y pulsar un nombre desplazado podía abrir otro expediente. Se movió la indicación fuera del mapa. Cada nombre visible responde por su región. Las amenazas, los sellos y los presagios llevan a sus respectivas secciones. La guía explica las rutas, los símbolos y los atajos. Con avisos simultáneos, las líneas unen cada amenaza con su marcador rojo. El zoom se puede restablecer con *Full chart* o R.
+- **Recursos y plazos.** Se distinguen los sitios financiados de los listos, el apoyo que falta, el coste del rito y las amenazas urgentes. Se corrigieron explicaciones de Madness y los meses recuperados al restaurar un sitio.
+- **Expedientes.** Se muestran el coste, la fecha y el efecto de ignorar una amenaza. En pantallas pequeñas, *View responses* salta a las respuestas sin ejecutar una orden. El teclado recorre la sección abierta y en modo táctil se confirma el gasto tras revisarlo.
+- **Pausa.** Sonido, movimiento, escala y objetivos pasan a *Settings*. La exportación y los controles de desarrollo quedan en *GTC Playtest Lab* o *Export data*. Se eliminó el cierre duplicado en talentos. *Return to title* conserva la partida. Abandonar requiere otra confirmación. En escritorio, el título permite cerrar el juego. Si falla una exportación, se puede reintentar desde la misma pantalla.
+- **Guardado.** Cambiar la escala desde el título podía reemplazar un archivo ilegible. La versión nativa conserva sus bytes antes de aceptar cambios. Si la copia falla, la sesión sigue en memoria. Los avisos de fallo se conservan al volver al título y al continuar.
+
+**Evaluación de UI y UX.** Los agentes Codex revisaron cinco áreas. En cada una puntuaron orientación, claridad, control, respuesta y legibilidad con hasta dos puntos por criterio. La media pasó de 6,46/10 a 9,5/10. Las notas iniciales fueron 6,6 en inicio, 7,2 en recursos y objetivos, 6,8 en expedientes, 6,2 en mapa y 5,5 en pausa y guardado. Las cinco áreas alcanzaron 9,5 en su última revisión. En 844 × 390 aún cuesta leer textos secundarios con varias amenazas simultáneas. La entrada táctil fue simulada. Quedan pendientes las [pruebas con jugadores y teléfono físico](../gdd/07_UI_UX/Interfaz_y_accesibilidad.md).
+
+**Comprobación local.** Pasaron 352 pruebas del núcleo, 5 de almacenamiento en el editor, el recorrido de interacción de Unity y 60 combinaciones de fase, tamaño, escala y avisos. Tras ajustar el trazado de la línea que pasaba detrás de otro aviso, se repitieron el recorrido y los 6 perfiles de alineación con zoom y avisos. Se abrió el ejecutable de Linux en una carpeta temporal y se verificó que la copia del archivo ilegible coincidía byte por byte. Sin cambios de balance ni nueva ronda de GTC.
+
+### 0.12.1 — Reglas por Old God
+
+**2026-12-24 · Cambios locales sobre `b82aeba` y 0.12.0, sin commit · `alignment-10` · `awakening-8`**
+
+- Cada partida conserva la identidad, el progreso y el catálogo de su dios. Cthulhu sigue siendo el único jugable. Las partidas de 0.12.0 conservan su agenda al continuar.
+- El [núcleo compartido](../gdd/08_Programacion_y_Technical_Design/Base_tecnica.md) permite añadir poderes, decisiones y talentos sin duplicar la simulación mensual. La interfaz consulta las mismas afinidades y advertencias que la acción. El detalle de *Bury* en Norteamérica muestra hasta 7 puntos de reducción de atención en lugar de 5.
+- Se conservan las reglas, el balance y el contrato de Cthulhu. En Normal, `measure --seeds=48` dio 138 victorias en 144 partidas con semillas `measure-0` a `measure-47`. La medición de 0.12.0 usó otra serie de semillas.
+- Cada dios define cuándo gana y qué avance se muestra. Solo Cthulhu necesita la alineación y los tres sitios. Un dios exclusivo de pruebas gana con una acción en el mes cero. Los guardados de victoria se comprueban con el objetivo del dios correspondiente.
+- Se cargaron 913 guardados de la implementación anterior, 456 sin la clave `oldGod`. Coincidieron el estado al cargar y el avance de un mes en los 913 casos. La muestra incluyó 271 guardados con el rito en curso.
+- Pasaron 352 pruebas de Core con las trazas existentes, la prueba de EditMode, las interacciones del jugador de desarrollo de Linux y 60 combinaciones de interfaz. Los contratos locales de GTC y Playtest Lab validaron los lotes. El receptor de prueba aceptó 100 lotes de 22 partidas. Sin publicación ni apertura de ronda.
+
+### 0.12.0 — La agenda del Dios
+
+**2026-12-22 · Cambios locales sobre `b82aeba` y 0.11.2, sin commit · `alignment-10` · `awakening-8`**
+
+- **Agenda de eventos.** Los eventos llegan por mes y por recursos. El azar solo elige el puerto y el mecenas. Cada evento se anuncia (el primero desde el mes 0, los demás hasta 6 meses antes) en los despachos sobre la carta, con lo que va a pedir. Entre dos eventos de la agenda pasan al menos 8 meses (12 en Easy).
+  1. *The Salon and the Steamer*: se abre al tener 45 de Influence o en el mes 14. Un mecenas (45 Influence, +1,2 Influence/mes) o una célula en otro continente (30 Influence, 45 fieles, +2 awareness). Elegir uno cierra el otro: el capitán rechazado encarece su puerto a 50 hasta el mes 36 y el mecenas rechazado declara en el censo. Si falta Influence, cada punto se paga con 2 fieles. También se puede rechazar a los dos.
+  2. *The Sleepless Ward*, desde el mes 18: +30 Dread y +5 awareness por 10 Influence, o +20 Madness gratis.
+  3. *The Painter*, desde el mes 28 (antes en el 24): quemar los cuadros limpia la evidencia local y retrasa a Vale al mes 90.
+  4. *The Census of the Missing*, desde el mes 38: 25 Influence (40 si rechazaste al mecenas), 40 fieles o Vale en 12 meses.
+  5. *The Thirteenth Visitor*, 24 meses después del pintor: abrir la puerta cobra lo que elegiste con él. Sellarla da 12 meses sin investigaciones en esa región.
+- **Menos clics de rutina.** Reclutar pasa de 35 fieles por 18 Influence cada 12 meses a 60 por 32 cada 18, y deja +10 de Exposure (antes +3).
+- **Amenazas.** Más meses para responder: 10 hasta el mes 60 y 7 después en Normal (antes 5), 12 en Easy (antes 7). Hard conserva sus 4 meses, por decisión del 2026-12-22. Hasta el mes 48 las tiradas aleatorias no abren una segunda amenaza si hay otra pendiente.
+- **Presagios.** Sale la tirada aleatoria de oportunidades. Desde el mes 60 llega uno al año, elegido entre los que el culto puede usar y pagar. El azar elige la región.
+- **Interfaz.** El precio de cada opción nombra todo lo que cuesta (Influence, Dread y fieles). La meta «First blood on the altar» se cumple solo con un sacrificio.
+- **Telemetría.** `awakening-8` agrega `page_opened`: página, región, Influence, opciones ofrecidas y opciones que se podían pagar. Con `action_performed` permite ver qué se elige y cuánto se tarda.
+- **Motivo.** Comentarios verbales de jugadores: se siente que solo se hace clic para ver qué se resuelve más rápido, sobre todo al inicio. En la revisión del 2026-12-22 (Opus 5.6, Codex 6.3 Astra y Gemini Neon 4), con las reglas anteriores ninguna figura se podía pagar en el mes 12 (0 de 400 partidas simuladas) y 239 de 400 llegaban al mes 48 sin una sola amenaza.
+- **Medición con bots** (`Playthrough.Play`, semillas `m-0` a `m-95`, tres estrategias, inicio en África; mismas semillas en ambas columnas):
+
+  | Dificultad | `alignment-9` | `alignment-10` |
+  | --- | ---: | ---: |
+  | Easy | 282/288 | 288/288 |
+  | Normal | 265/288 | 282/288 |
+  | Hard | 129/288 | 123/288 |
+
+  - En Normal, cambiar una sola respuesta deja entre 256 y 283 victorias. Tomar siempre la primera opción deja 159; tomar siempre la última, 285. La última suele ser la prudente, así que falta ver si a las personas les parece la mejor siempre.
+  - Gastar la bolsa antes del pacto no da ventaja clara: 560 y 562 de 576 en Normal, frente a 563 y 555 ahorrando.
+  - Los avisos más largos explican casi toda la facilidad nueva: con la ventana anterior, Normal da 258. Con avisos de 9 y 6 meses, Hard subía a 228, y por eso volvió a 4.
+  - En Hard, Congregation sigue siendo la estrategia débil: 11 de 96, frente a 79 de Hidden hand y 33 de Harbinger (antes 10, 78 y 41).
+  - *The world forgets* se usa menos (de 27 a 5 de 96 partidas de Hidden hand en Normal), porque hay menos emergencias.
+  - Los bots no miden si una decisión interesa. Eso queda para la prueba con 6 a 8 personas, antes de la etapa 2.
+- **Comprobaciones.** 344 pruebas de Core. Contrato y receptor de Playtest Lab: 100 lotes de 22 partidas aceptados. La interfaz compila contra las DLL de Unity 6000.3.25f1. Con Unity, el 2026-12-22: `--check-ui` completo, `layout-check.sh` 60 de 60 y EditMode (1 prueba). Capturas de los cinco eventos y del anuncio en 1600×900, y del anuncio y el primer evento en 844×390.
+- **Corregido al ver las capturas.** El título del anuncio se montaba sobre la crónica en 844×390; las tarjetas de anuncio y de amenaza ahora crecen con su texto, y `layout-check.sh` falla si un texto se sale de su tarjeta. Los estados de prueba que dependían de semillas de `alignment-9` se rehicieron.
+- **Límite conocido.** En 844×390 la tercera opción del primer evento queda bajo el pliegue y hay que desplazarse para leerla.
+- **Preparación del 2026-12-24.** El aviso del juego explica que se registran las opciones ofrecidas y cuáles se pueden pagar. GTC `47ab6b8` admite v8 en producción con la migración `0016_awakening_8_alignment_10`. En una ronda técnica separada, un lote sintético con 16 eventos y cuatro aperturas de página produjo un único recibo al reintentar. Esa ronda quedó cerrada y pausada. Excluirla del análisis.
+- **WebGL.** [Exportación, consentimiento y pasos de publicación](itch-0.12.0.md). La ronda pública de 0.12.0 está en borrador, sin fecha ni partidas. Quedan pendientes el commit del juego, la apertura y la publicación en itch.io. La demo de 0.11.0 sigue en su propia ronda.
+
+### 0.11.2 — Partitura del despertar
+
+**2026-12-17 · Cambios locales sobre `b82aeba` y 0.11.1, sin commit · `alignment-9` · `awakening-7`**
+
+- El juego tiene música adaptativa, sintetizada al arrancar como los efectos: sigue sin archivos de audio. [Music.cs](../../unity/Assets/Awakening/UI/Audio/Music.cs) arma nueve capas: mar, bordón, armonio en re frigio, caja de música, péndulo, campana, susurros, un tono de Shepard y alertas. Las mueven el mes, Awareness, la Madness regional más alta y la amenaza pendiente más próxima. Awareness aclara el bordón; Madness sobre 50 suma un tritono, desafina el armonio y, desde 35, trae susurros. El péndulo marca medio mes mientras corre el reloj, la campana suena cada enero y la alineación y el rito suben con el tono de Shepard. Cada amenaza agrega un latido que se acelera mientras pasan sus 5 meses de gracia. Una amenaza que vence sin respuesta suena como golpe. Amenaza, presagio, sitio listo y final bajan la música unos 10 dB durante 2 s (jerarquía de §06 del GDD). El silencio y el volumen del menú controlan la música junto con los efectos.
+- **Motivo.** En la ronda pública de 0.11.0, la única partida jugada ignoró 27 de 43 amenazas aun teniendo Influence. A 1× la gracia dura 10 segundos reales. Hipótesis: un plazo que se oye se ignora menos. Complementa las ventanas más largas decididas el 2026-12-16; no las reemplaza. Para medirlo hace falta comparar amenazas ignoradas por partida con y sin música, y la telemetría todavía no registra si el sonido estaba activo. Boceto previo en `prototypes/awakening-score/` (fuera del repo).
+- **Sin cambio de reglas ni de contrato.** WebGL no tiene filtros de audio ni `OnAudioFilterRead`. Por eso cada timbre se renderiza en clips y en tiempo real solo cambian el volumen y el pitch. Los bucles usan frecuencias redondeadas a ciclos enteros o un cruce al final para no hacer clic.
+- **Medición.** Pasaron 332 pruebas de Core (una nueva fija el sonido activado al empezar) y `--check-ui 1`, que ahora crea la música y comprueba cada fase, el latido y las uniones de los bucles. En el reproductor Linux de desarrollo, sintetizar las 30 capas tomó 0,31 s, repartidos en un cuadro por capa; el cuadro más largo duró 44 ms. Un recorrido temporal, grabado desde un sink nulo de PipeWire al volumen por defecto (40), midió de −36 dBFS RMS en el inicio a −27 en el rito, antes de subir la música 4,6 dB. En un build WebGL abierto en Chromium, con una partida guardada que tenía el sonido activado, la pantalla de inicio sonó a −29 dBFS RMS y no hubo excepciones. Ahí la interfaz se dibujó por software, a unos 240 ms por cuadro, así que esa prueba no midió cuánto cuesta la síntesis en WebGL. Todavía no la escuchó ningún jugador.
+- **Sonido activado al empezar.** Hasta 0.11.1 las partidas nuevas empezaban silenciadas (`SaveSettings.Muted = true`), así que quien no activaba el sonido no oía la música ni el latido. Desde 0.11.2 empiezan con sonido. Una partida guardada conserva lo que tenía, incluso a quien le quedó el silencio por defecto. En el navegador el audio sigue esperando el primer clic del jugador. Decisión del 2026-12-17.
+
+### 0.11.1 — Carta de las mareas
+
+**2026-12-12 · Cambios locales sobre `b82aeba`, sin commit · `alignment-9` · `awakening-7`**
+
+- Separamos los plazos de Vale y las amenazas. Cada aviso abre su sección en el expediente. La cabecera mantiene los recursos a la vista y el pie distingue sitios financiados, listos y detenidos. La carta marca las rutas a R’lyeh.
+- El inicio resume la dificultad y permite desplegar las reglas. Las decisiones muestran sus efectos junto a cada opción y el árbol enfrenta los talentos mutuamente excluyentes. El expediente compacto prioriza las acciones.
+- En marzo de 1925 con la semilla `measure-3`, tras usar Obstruct en África, el expediente de Asia del Sur anunciaba que solo quedaba dispersarse o esperar. Quedaban 38 Dread y dos respuestas legales. La interfaz consulta Devour memory y False prophecy antes de mostrar **Cornered**. La métrica `cornered` conserva su definición histórica para comparar rondas.
+- Pasaron 331 pruebas de Core, los 60 perfiles de interfaz y el recorrido integrado en Unity, incluida la cancelación y confirmación del traslado a Oceanía. El receptor de prueba aceptó 101 lotes de 22 partidas sin errores de contrato. Probamos el arranque local en Linux y en Chromium con WebGL. A 844 × 390 y densidad 3×, una sesión táctil nueva abrió al 160 % y el botón Begin llevó a la guía. Pendiente de prueba con jugadores y dispositivos táctiles físicos. La demo y la ronda públicas siguen en 0.11.0.
 
 ### 0.11.0 — Más tiempo entre investigaciones en Normal
 
@@ -77,6 +269,15 @@ y se pausó su captura. La ronda pública rechazó un lote con `alignment-8` (HT
 En Chromium, la demo permitió iniciar sin compartir datos. Al aceptar, se interceptó
 el primer envío antes de que llegara a GTC para verificar sus identificadores sin
 sumar una partida artificial a la ronda pública.
+
+**Ronda pública al 16 de diciembre.** Llegaron 2 partidas de 2 navegadores tras un post en
+r/ClaudeGameDev (1,2 mil vistas). itch.io contó 12 visitas y 3 partidas en navegador entre el
+15 y el 16. Una partida se cerró antes de elegir región. La otra, en Normal, saltó la guía,
+jugó 7 minutos con 35 segundos de pausa y abandonó en el mes 192 con Awareness 87. Ignoró 27
+de 43 amenazas aun teniendo Influence para responder. En los meses 133, 168 y 189 llegaron
+cuatro amenazas a la vez. A 1×, el plazo de 5 meses equivale a 10 segundos reales. Un comentario
+del hilo dijo que el juego tiene «less time to react to the events». Todavía no se puede medir
+si el nuevo ritmo de Normal mejora la experiencia. Detalle en `Grant-Unity/feedback-reddit.md`.
 
 ### 0.10.0 — El culto antes del despertar
 

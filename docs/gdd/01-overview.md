@@ -1,6 +1,6 @@
 # 01. Resumen de reglas y flujo de partida
 
-**Estado:** `alignment-9` (Unity `0.11.0`, rama local de gameplay). Código en `unity/Assets/Awakening/Core/Rules/`.
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
 ## Premisa mecánica
 
@@ -26,6 +26,13 @@ de la ventana de alineación antes de que el mundo te descubra o venza el plazo.
    preparación de cada sitio y las amenazas se muestran en pantalla. Perder se siente como el
    resultado de tus decisiones previas, no de una tirada oculta.
 
+## Elegir la congregación
+
+Al preparar una orden, el jugador puede comparar regiones antes de gastar. En el sacrificio
+elige dónde convertir seguidores en poder. En el censo decide si pierde fieles para proteger
+a otra congregación. La [decisión D28](02_Game_Design/Experiencia_y_loops.md#quién-paga-el-costo)
+comparte el cálculo del apoyo entre ambas situaciones.
+
 ## Fases de una partida
 
 | Fase | `GameState.Status` | Qué ocurre |
@@ -38,8 +45,8 @@ de la ventana de alineación antes de que el mundo te descubra o venza el plazo.
 
 El calendario dura `Balance.PreparationMonths` (200) + `Balance.AlignmentMonths` (24) = 224
 meses (`Balance.Deadline`). A velocidad 1× cada mes dura `Balance.SecondsPerMonth` (2 segundos),
-unos 7,5 minutos sin pausas. El rito solo puede empezar durante la alineación
-(`GameEngine.AwakeningReason`): no puedes ganar antes, pero sí quedarte sin margen.
+unos 7,5 minutos sin pausas. Cthulhu solo puede iniciar el rito durante la alineación
+(`CthulhuRite.AwakeningReason`). Cada Old God define cuándo se comprueba su victoria.
 
 ## Ciclo mensual
 
@@ -49,10 +56,9 @@ Cada mes simulado corre en `GameEngine.AdvanceSimulation` en este orden:
    procesa el decaimiento o contagio de `Madness`.
 2. Se resuelve el mundo (`Director.ResolveWorld`): vencen las oportunidades caducadas y golpean
    las amenazas cuyo plazo llegó a cero.
-3. Entra el ingreso neto de Influence (`Derived.InfluencePerMonth` menos el mantenimiento de
-   sitios; los sitios sin pago pasan a `Dormant`). Se suma el Dread pasivo por `Madness`
-   (`GameEngine.MadnessDreadTotal`).
-4. Por región: reclutamiento automático, deriva de exposición, avance de preparación de sitios
+3. Entra el ingreso de Influence (`Derived.InfluencePerMonth`) y se paga el mantenimiento.
+   Los sitios sin pago pasan a `Dormant`.
+4. Por región: reclutamiento automático, deriva de exposición, Dread de `Madness`, avance de preparación de sitios
    (más aceleración por `Madness`) y awareness mensual por sitios, células públicas o `Madness`
    alta. Hasta el mes 200 inclusive, tener al menos un sitio listo suma un mes de protección
    (máximo 48). La profetisa aporta 1 Dread al mes mientras su célula esté activa.

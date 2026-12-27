@@ -69,7 +69,7 @@ namespace Awakening.Core.Tests
         [Fact]
         public void FinalRiteWinsAfterTwelveSupportedMonths()
         {
-            var started = GameEngine.StartAwakening(Ready(Balance.PreparationMonths + Balance.FinalMonths));
+            var started = CthulhuRite.StartAwakening(Ready(Balance.PreparationMonths + Balance.FinalMonths));
             Assert.True(started.Ok); var run = started.State;
             for (int month = 0; month < Balance.FinalMonths; month++)
             {
@@ -133,9 +133,9 @@ namespace Awakening.Core.Tests
         public void DormantSitesCannotStartOrCarryTheFinalRite()
         {
             var s = Ready(); s.Regions["europe"].Site.Dormant = true;
-            Assert.Equal(2, Derived.ReadySites(s)); Assert.False(GameEngine.StartAwakening(s).Ok);
+            Assert.Equal(2, Derived.ReadySites(s)); Assert.False(CthulhuRite.StartAwakening(s).Ok);
             s.Regions["europe"].Site.Dormant = false;
-            Assert.True(GameEngine.StartAwakening(s).Ok);
+            Assert.True(CthulhuRite.StartAwakening(s).Ok);
         }
         [Fact]
         public void ConcealPriceRisesWithAwarenessAndLowersIt()
@@ -213,7 +213,7 @@ namespace Awakening.Core.Tests
             var s = Ready(); s.Regions["europe"].Threat = new Threat { Kind = "occult", DueMonth = s.ElapsedMonths + 3, Severity = 1 };
             Assert.Equal(3, Derived.ReadySites(s));
             var hidden = GameEngine.PerformAction(s, "scatter", "europe").State;
-            Assert.Equal(2, Derived.ReadySites(hidden)); Assert.NotEmpty(GameEngine.AwakeningReason(hidden));
+            Assert.Equal(2, Derived.ReadySites(hidden)); Assert.NotEmpty(CthulhuRite.AwakeningReason(hidden));
             Assert.Equal("Stalled · the flock is scattered", Derived.SiteLabel(hidden, hidden.Regions["europe"]));
             Assert.Equal(40, hidden.Regions["europe"].Exposure);
         }

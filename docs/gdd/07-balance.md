@@ -4,8 +4,9 @@
 
 **[`unity/Assets/Awakening/Core/Rules/Balance.cs`](../../unity/Assets/Awakening/Core/Rules/Balance.cs)
 is the single source of truth** (since game 0.5.0; before that `godot/core/balance.gd`, and
-before `alignment-2` `src/data/balance.ts`). Regions, actions, talents and difficulties
-live in [`GameData.cs`](../../unity/Assets/Awakening/Core/Rules/GameData.cs). Nothing in this
+before `alignment-2` `src/data/balance.ts`). Regions, common actions and difficulties
+live in [`GameData.cs`](../../unity/Assets/Awakening/Core/Rules/GameData.cs).
+Cthulhu's talents, powers and story choices live in `CthulhuTalents.cs`, `Deep.cs` and `Stories.cs`. Nothing in this
 folder overrides them. The snapshots below are dated and will drift; when they disagree
 with the code, the code is right and this file is stale.
 
@@ -35,6 +36,26 @@ alone silently changes difficulty:
 | `MidgamePressure` | Each difficulty's `Pressure` | It is added before the multiplier; more pressure favours the hidden strategies |
 | `ThreatGraceMonths` | Each difficulty's `Pressure`, `ThreatRollMonths`, `NormalPreparationThreatMonths` | A five-month respite can expire before the next seven-month check |
 | `MadnessDecay` | `ManifestMadness`, `SacrificeMadness`, `DreamsSpread` | Together they decide whether Madness can stay high and what it costs to keep it there |
+
+## Snapshot — 2026-12-22 (`alignment-10`, Unity 0.12.0)
+
+| Constante | Valor | Controla |
+| --- | --- | --- |
+| `RecruitAmount` / `RecruitExposure` | 60 / 10 | Fieles y evidencia de cada reunión (antes 35 / 3). Cuesta 32 Influence cada 18 meses (antes 18 cada 12) |
+| `ThreatWarningMonths` / `EarlyThreatWarning` | 7 / +3 hasta el mes 60 | Meses para responder (antes 5). El extra inicial es solo de Normal. Easy siempre 12 y Hard siempre 4, como antes |
+| `SingleThreatMonths` | 48 | Hasta ese mes, una sola amenaza aleatoria pendiente |
+| `PactInfluence` / `PactDeadline` | 45 / 14 | Cuándo se abre el primer evento |
+| `FleshPerInfluence` / `FleshKeep` | 2 / 20 | Fieles por cada Influence que falta en el pacto, y los que conserva la célula |
+| `PatronInfluence` | 1,2 | Ingreso mensual de un artista secreto (antes 0,6), también de los que llegan por presagio |
+| `ClosedShoreCost` / `ClosedShoreMonths` | 50 / 36 | Precio del puerto rechazado y hasta cuándo |
+| `AgendaGap` | 8 (Easy 12) | Meses mínimos entre dos eventos de la agenda |
+| `OmenMonth` / `OmenInterval` | 60 / 12 | Primer presagio y su frecuencia |
+| `ValeMonth` / `ValeBurntMonth` | 72 / 90 | Primera visita de Vale sin provocarlo, y tras quemar los cuadros |
+
+Bots, semillas `m-0` a `m-95` en las tres estrategias: Easy 282 → 288 de 288, Normal 265 → 282 y
+Hard 129 → 123. Con la ventana de respuesta de `alignment-9` y el resto de los cambios, Normal da
+258; con avisos de 9 y 6 meses, Hard daba 228. La facilidad nueva viene de los avisos. `ThreatWarningMonths` y la presión de
+cada dificultad se tienen que mover juntas.
 
 ## Snapshot — 2026-12-11 (`alignment-9`, Unity 0.11.0)
 
@@ -315,7 +336,7 @@ harbinger policies still face more threats per run than on Normal.
 
 ## Talents (replace the doctrines since `alignment-5`)
 
-`GameData.Branches` and `GameData.Talents`. Three branches of a root, two mutually exclusive
+`OldGods.Cthulhu.Tree` has three branches of a root, two mutually exclusive
 middles and a capstone that needs the root and either middle. A seal opens at each month of
 the difficulty's `TalentSlotMonths`; each talent costs 25 Influence more than the last, from
 40 (Easy: 20 more, from 30; `alignment-7`). Permanent; no respecialization. The table of the twelve nodes is in

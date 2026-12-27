@@ -24,7 +24,7 @@ namespace Awakening.Core.Tests
             var saved = Saved(r.Capture, r.State);
             var restored = new PlaytestCapture(); restored.Configure(Configuration(), saved);
             Assert.False(restored.Corrupt);
-            Assert.Equal("awakening-7", O(restored.Active(), "context")["adapter"]);
+            Assert.Equal("awakening-8", O(restored.Active(), "context")["adapter"]);
             for (int n = 0; n < PlaytestCapture.MaxEvents; n++) r.Capture.EmitEvent("speed_changed", M("previous", 0, "new", 1), r.State);
             Assert.False(r.Capture.Capturing());
             Assert.True(r.Capture.PendingEvents() <= PlaytestCapture.MaxEvents);
@@ -163,6 +163,49 @@ namespace Awakening.Core.Tests
             EqualJson(A(saved, "staging")[0], A(next.Data, "staging")[0]);
         }
         [Fact]
+        public void UnrecordableNewRunCannotReceiveCommentsOnThePreviousEnding()
+        {
+            var r = new Rig(); r.Start();
+            r.Capture.EmitEvent("run_abandoned", M("reason", "explicit_abandon"), r.State, "ended");
+            r.State.Seed = new string('x', 65);
+            r.Start();
+            Assert.False(r.Capture.Capturing());
+            Assert.False(r.Capture.QueueComment("New run"));
+            Assert.Equal(3, r.Capture.PendingEvents());
+            Assert.True(PlaytestCapture.ValidStore(Saved(r.Capture, r.State)));
+        }
+        [Fact]
+        public void ANewRoundCannotAttachCommentsToAnEarlierEnding()
+        {
+            var r = new Rig(); r.Start();
+            r.Capture.EmitEvent("run_abandoned", M("reason", "explicit_abandon"), r.State, "ended");
+            var old = r.Capture.SealBatch();
+            var options = Configuration(); options["round_id"] = PlaytestCapture.Identifier();
+            r.Capture.Configure(options, Saved(r.Capture, r.State));
+            Assert.True(r.Capture.Accept());
+            Assert.False(r.Capture.CanComment());
+            Assert.False(r.Capture.QueueComment("New round"));
+            Assert.Equal(old["body"], r.Capture.NextJob()["body"]);
+            Assert.Single(A(r.Capture.Data, "jobs"));
+        }
+        [Theory]
+        [InlineData("collection_id")]
+        [InlineData("endpoint")]
+        public void ChangedDestinationStartsPartialInsteadOfExtendingTheOldRun(string key)
+        {
+            var r = new Rig(); r.Start();
+            var old = r.Capture.SealBatch();
+            var options = Configuration();
+            options[key] = key == "endpoint" ? "https://other.invalid/api/playtests/v1/batches/" : PlaytestCapture.Identifier();
+            r.Capture.Configure(options, Saved(r.Capture, r.State));
+            Assert.True(r.Capture.Restore());
+            r.Capture.Resume(r.State);
+            var next = r.Capture.SealBatch();
+            Assert.NotEqual(old["run_id"], next["run_id"]);
+            Assert.Equal("partial", Body(next)["coverage"]);
+            Assert.Equal(options[key], key == "endpoint" ? next[key] : Body(next)[key]);
+        }
+        [Fact]
         public void CommentsAreBoundedAndWithdrawalCanBeRenewed()
         {
             var r = new Rig(); r.Start(); var c = r.Capture;
@@ -170,9 +213,30 @@ namespace Awakening.Core.Tests
             c.EmitEvent("run_abandoned", M("reason", "explicit_abandon"), r.State, "ended");
             Assert.False(c.QueueComment("  ")); Assert.False(c.QueueComment(new string('x', 1001)));
             for (int i = 0; i < 10; i++) Assert.True(c.QueueComment("Synthetic comment " + i));
+            Assert.False(c.CanComment());
             Assert.False(c.QueueComment("Eleventh comment"));
             c.Withdraw(); Assert.True(c.Accept()); Assert.Empty(c.Warning);
         }
+        [Fact]
+        public void TruncatedUnicodeNeverEntersANewPlaytestBatch()
+        {
+            var r = new Rig();
+            r.State.Seed = "seed\ud83d";
+            r.Start();
+            Assert.False(r.Capture.Capturing());
+            Assert.Equal(0, r.Capture.PendingEvents());
+
+            r.State.Seed = "seed🐙";
+            r.Start();
+            Assert.True(r.Capture.Capturing());
+            r.Capture.EmitEvent("run_abandoned", M("reason", "explicit_abandon"), r.State, "ended");
+            int pending = r.Capture.PendingEvents();
+            Assert.False(r.Capture.QueueComment("hello\ud800"));
+            Assert.False(r.Capture.QueueComment("\udc00world"));
+            Assert.Equal(pending, r.Capture.PendingEvents());
+            Assert.True(r.Capture.QueueComment("hello🐙world"));
+        }
+
         [Fact]
         public void CommentTrimmingAndLengthsUseGodotUnicodeSemantics()
         {
@@ -209,7 +273,7 @@ namespace Awakening.Core.Tests
             Assert.Equal(300, PlaytestOutbox.RetryAfterSeconds("300")); Assert.Equal(0, PlaytestOutbox.RetryAfterSeconds("invalid"));
             var r = new Rig(); r.Start(); var job = r.Capture.SealBatch();
             r.Capture.Attempted(job); r.Capture.Postpone(job, 600);
-            Assert.Equal(r.Unix + 600, N(job, "next_retry")); Assert.Empty(r.Capture.NextJob(r.Unix + 599));
+            Assert.Equal(r.Unix + 600, N(r.Capture.FindJob((string)job["id"]), "next_retry")); Assert.Empty(r.Capture.NextJob(r.Unix + 599));
         }
         [Fact]
         public void RememberedChoiceIsExplicitPerRoundAndDevice()
@@ -266,19 +330,30 @@ namespace Awakening.Core.Tests
             var r = new Rig(); r.Start(); r.Capture.Tick(PlaytestCapture.MaxClockMs, "background");
             r.Capture.Tick(1, "planning"); Assert.False(r.Capture.Capturing());
             Assert.Equal(PlaytestCapture.MaxClockMs, N(O(r.Capture.Active(), "clock"), "elapsed_ms"));
-            var s = new Rig(); s.Start(); s.Capture.Active()["sequence"] = 19998;
-            s.Capture.EmitEvent("time_checkpoint", M("reason", "periodic"), s.State);
+            var s = new Rig(); s.Start();
+            var nearLimit = Saved(s.Capture, s.State);
+            SavedRun(nearLimit)["sequence"] = O(SavedRun(nearLimit), "last_event")["sequence"] = 19998;
+            A(nearLimit, "staging").Clear();
+            s.Capture.Configure(Configuration(), nearLimit);
+            Assert.True(s.Capture.Restore());
+            s.Capture.Resume(s.State);
             Assert.Equal(19999, N(s.Capture.Active(), "sequence")); Assert.False(s.Capture.Capturing());
             Assert.Equal("capture_gap", O(s.Capture.Active(), "last_event")["type"]);
-            var t = new Rig(); t.Start(); t.Capture.Active()["sessions"] = 64;
-            var saved = Saved(t.Capture, t.State); var restored = new PlaytestCapture(); restored.Configure(Configuration(), saved); restored.Accept(); restored.Resume(t.State);
+            var t = new Rig(); t.Start();
+            var saved = Saved(t.Capture, t.State); SavedRun(saved)["sessions"] = 64;
+            var restored = new PlaytestCapture(); restored.Configure(Configuration(), saved); restored.Accept(); restored.Resume(t.State);
             Assert.NotEqual(saved["active"], restored.Data["active"]); Assert.Equal("partial", O(restored.Active(), "context")["coverage"]);
         }
         [Fact]
         public void SplitKeepsCommentOnlyOnSecondHalfAndCannotSplitOneEvent()
         {
-            var r = new Rig(); r.Start(); var job = r.Capture.SealBatch(); var body = Body(job);
+            var r = new Rig(); r.Start();
+            r.Capture.EmitEvent("run_abandoned", M("reason", "explicit_abandon"), r.State, "ended");
+            r.Capture.SealBatch();
+            var saved = Saved(r.Capture, r.State);
+            var job = Item(saved, "jobs", 0); var body = Body(job);
             body["comment"] = M("comment_id", PlaytestCapture.Identifier(), "text", "synthetic"); job["body"] = JsonWriter.Write(body);
+            r.Capture.Configure(Configuration(), saved); Assert.True(r.Capture.Restore());
             Assert.True(r.Capture.SplitJob(job));
             var first = Item(r.Capture.Data, "jobs", 0); var second = Item(r.Capture.Data, "jobs", 1);
             Assert.False(Body(first).ContainsKey("comment")); EqualJson(body["comment"], Body(second)["comment"]);

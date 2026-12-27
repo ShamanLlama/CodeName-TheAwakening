@@ -79,9 +79,9 @@ namespace Awakening.Core.Tests
         [Fact]
         public void EveryEndingRecordsItsResultCode()
         {
-            var won = EngineTests.Ready(); won = GameEngine.StartAwakening(won).State;
+            var won = EngineTests.Ready(); won = CthulhuRite.StartAwakening(won).State;
             Assert.Null(won.ResultCode);
-            won.FinalProgress = Balance.FinalMonths - 1;
+            won.Cthulhu().FinalProgress = Balance.FinalMonths - 1;
             won = GameEngine.AdvanceSimulation(won, 1);
             Assert.Equal("won", won.Status); Assert.Equal("awakened", won.ResultCode);
 
@@ -167,10 +167,10 @@ namespace Awakening.Core.Tests
         [Fact]
         public void StartedRiteFitsWhileItsMonthsRemain()
         {
-            var s = GameEngine.StartAwakening(EngineTests.Ready(206)).State;
+            var s = CthulhuRite.StartAwakening(EngineTests.Ready(206)).State;
             var m = Forecast.Margin(s);
             Assert.True(m.Started); Assert.True(m.Fits);
-            s.ElapsedMonths = 215; s.FinalProgress = 2;
+            s.ElapsedMonths = 215; s.Cthulhu().FinalProgress = 2;
             Assert.False(Forecast.Margin(s).Fits);
             Assert.False(GameEngine.CanConcede(s));
         }
@@ -190,8 +190,8 @@ namespace Awakening.Core.Tests
             var over = GameEngine.Concede(doomed);
             GoldenTraces.RequireEqual(GameStateJson.ToJson(snapshot), GameStateJson.ToJson(doomed));
             Assert.Equal("lost", over.Status); Assert.Equal("conceded", over.ResultCode); Assert.Equal(0, over.Speed);
-            Assert.Equal(GameEngine.ConcededReason, over.ResultReason);
-            Assert.Equal(GameEngine.ConcededReason, over.Log.Last().Message);
+            Assert.Equal(over.God.Victory.ConcededReason, over.ResultReason);
+            Assert.Equal(over.God.Victory.ConcededReason, over.Log.Last().Message);
             Assert.False(GameEngine.CanConcede(over)); Assert.Same(over, GameEngine.Concede(over));
             Assert.False(Forecast.Margin(over).Fits);
             Assert.Same(over, GameEngine.AdvanceSimulation(over, 1));

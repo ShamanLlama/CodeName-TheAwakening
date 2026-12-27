@@ -1,10 +1,10 @@
 # Mundo y narrativa sistémica
 
-**Versión 0.8 · 2026-12-11 · Primera implementación local de eventos y epílogos para Cthulhu.**
+**Versión 1.0 · 2026-12-27 · Agenda de Cthulhu (`alignment-13`, local).**
 
 ## Premisa e identidad del jugador (D04)
 
-Juegas como un Old God (Dios Antiguo). Hoy encarnas a Cthulhu (`0.10.0`) y, con el
+Juegas como un Old God (Dios Antiguo). Hoy encarnas a Cthulhu y, con el
 financiamiento del grant, podrás elegir también a Nyarlathotep o Shub-Niggurath
 ([Old_Gods.md](../02_Game_Design/Old_Gods.md)). Entre enero de 1908 y septiembre de 1926
 decides qué hacer con tus cultistas, cuándo manifestarte ante los mortales y a quién controlar
@@ -15,7 +15,7 @@ La humanidad responde a las señales, al tamaño del culto, a la locura regional
 rituales; si te descubre por completo, la red cae. Las figuras convertibles son arquetipos
 genéricos (*celebrated artist* y *minister*).
 
-## Qué está implementado hoy (`0.10.0`)
+## Crónica y desenlace
 
 - **Crónica sistémica:** la historia de cada partida sale de tus acciones, manifestaciones,
   amenazas, respuestas, oportunidades, sitios interrumpidos, talentos y desenlace.
@@ -27,23 +27,52 @@ genéricos (*celebrated artist* y *minister*).
 
 ## Decisiones en la partida local
 
-En el mes 24, Inez presenta sus cuadros en Buenos Aires si hay una célula activa en
+Desde `alignment-10` los primeros años siguen una agenda anunciada. Abre un pacto: un mecenas
+(una contralto, un actor o una violinista) o un vapor hacia otro continente. Solo uno llevará tu
+sueño, y el rechazado lo recuerda. Siguen el pabellón de los que no duermen, la pintora, el censo
+de los desaparecidos y el visitante de la puerta. Los plazos y precios están en
+[Experiencia y loops](../02_Game_Design/Experiencia_y_loops.md).
+
+### El censo de los desaparecidos
+
+A partir del mes 38, cuando lo permite el intervalo de la agenda, el funcionario llega a la
+célula activa más numerosa. Por ejemplo, si es África y se rechazó al mecenas, este se ofrece
+a declarar. El jugador tiene tres respuestas.
+
+| Respuesta | Consecuencia si África recibe el censo |
+| --- | --- |
+| Falsificar | África gana 8 de exposición. Cuesta 40 de influencia por el testimonio, o 25 si el mecenas es aliado. |
+| Entregar cuarenta nombres | Si paga África, pierde 40 fieles. Si paga Oceanía, pierde allí los 40 y suma hasta 8 de exposición local. En ambos casos deben quedar al menos 20 en la célula que paga. |
+| Callar | Vale visitará África en 12 meses. |
+
+Si el altar de Oceanía tenía 110 fieles, la lista lo deja en 70 de los 75 necesarios.
+La preparación se detiene y se conserva lo avanzado. Recuperar cinco fieles restablece
+el apoyo. Con 120 quedarían 80 y se mantendría el apoyo. El censo nunca otorga Dread ni Madness.
+
+En el censo, la crónica distingue a la congregación a la que buscaba el funcionario de la que
+entregó los nombres. Si Oceanía pagó por África, al volver a Oceanía el expediente recuerda
+el favor incluso si el altar ya recuperó el apoyo o la crónica descartó esa entrada. La deuda
+es un recuerdo persistente. No modifica la lealtad ni añade otra moneda.
+
+### Otras decisiones y sus consecuencias
+
+Desde el mes 28, Inez presenta sus cuadros en Buenos Aires si hay una célula activa en
 Latinoamérica. En otro caso se dirige a la congregación activa más numerosa. Inspirarla
 aumenta seguidores y locura, ungirla produce Dread mensual y quemar sus cuadros elimina
 evidencia. Dos años después reaparece la puerta de sus pinturas. La primera elección cambia
-el relato y el jugador decide si deja entrar a Vale o sella la puerta.
+el relato y lo que cobra el visitante si le abres.
 
 El primer expediente de Vale y la emisión de radio al llegar a 40 de awareness abren otras dos
 decisiones. El rito añade tres páginas, una por fase. La interfaz detiene el reloj y conserva
 las elecciones al guardar. La victoria incluye un cierre distinto para la Procesión, Sueños,
 Olvido y el rito común.
 
-Esta versión puede presentar hasta siete páginas. Varias tienen dos alternativas. Queda por
+Esta versión puede presentar hasta diez páginas. Varias tienen dos alternativas. Queda por
 validar el ritmo con jugadores y ampliar la variedad hasta el objetivo de D13.
 
 ## Diseño confirmado de eventos escritos y epílogos (D13)
 
-Definido por dirección el 2026-11-25 para implementarse en el ciclo financiado:
+La visión original de D13, del 25 de noviembre, sirve para comparar el ritmo deseado con las diez páginas posibles de la agenda actual. Las cifras siguientes son objetivos históricos.
 
 - **Frecuencia:** 5 a 8 eventos por partida (uno cada 25 a 35 meses) para sumar narrativa y
   horror sin estirar la partida fuera de los 15–30 minutos.

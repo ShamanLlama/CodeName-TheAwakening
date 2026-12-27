@@ -28,7 +28,7 @@ namespace Awakening.Core.Tests
             while (A(game.Lab.Data, "staging").Count != 0) game.Lab.SealBatch();
             foreach (Dictionary<string, object> job in A(game.Lab.Data, "jobs"))
             {
-                Assert.Equal("awakening-7", Body(job)["adapter"]);
+                Assert.Equal("awakening-8", Body(job)["adapter"]);
                 Assert.All(A(Body(job), "events"), e => Assert.True(PlaytestCapture.ValidEvent(e)));
                 string output = Environment.GetEnvironmentVariable("AWAKENING_PLAYTEST_BATCH_OUTPUT");
                 if (!string.IsNullOrEmpty(output))
@@ -127,7 +127,7 @@ namespace Awakening.Core.Tests
             // Controlled boundary: funding spends the last Influence/Dread, creating a cornered threat.
             var region = game.State.Regions["africa"];
             region.Population.Followers = Derived.SiteRequirement(region) + 100;
-            game.State.Influence = GameData.Actions["prepare"].Influence;
+            game.State.Influence = OldGods.Cthulhu.Actions["prepare"].Influence;
             game.State.Dread = GameEngine.SiteDreadCost(game.State);
             game.Act("prepare", "africa");
             var spawn = O(Assert.Single(Events(game), e => Equals(e["type"], "threat_spawned")), "data");

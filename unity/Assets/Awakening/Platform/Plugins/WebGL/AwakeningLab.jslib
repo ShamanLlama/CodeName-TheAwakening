@@ -24,4 +24,7 @@ mergeInto(LibraryManager.library, {
   AwakeningLabDispose: function () { globalThis.AwakeningLab.dispose(); },
   AwakeningLabDownload: function (text, filename, type) { globalThis.AwakeningLab.download(UTF8ToString(text), UTF8ToString(filename), UTF8ToString(type)); },
   AwakeningLabTouchScreen: function () { return globalThis.AwakeningLab.touchScreen() ? 1 : 0; },
+  AwakeningViewportShortSide: function () {
+    return Math.min(Module.canvas.clientWidth, Module.canvas.clientHeight);
+  },
 });

@@ -202,23 +202,25 @@ namespace Awakening.Core.Tests
         [Fact]
         public void ADreamSacrificeWhereMadnessRunsHighCarriesTheRiteTwoMonths()
         {
-            var s = GameEngine.StartAwakening(Ready("red_altars", "scapegoats", "dreams_of_rlyeh")).State;
-            Assert.Equal(1, GameEngine.DreamMonths(s, "africa"));
+            var s = CthulhuRite.StartAwakening(Ready("red_altars", "scapegoats", "dreams_of_rlyeh")).State;
+            Assert.Equal(1, CthulhuRite.DreamMonths(s, "africa"));
             s.Regions["africa"].Madness = 30;
-            Assert.Equal(2, GameEngine.DreamMonths(s, "africa"));
+            Assert.Equal(2, CthulhuRite.DreamMonths(s, "africa"));
             var preview = GameEngine.PreviewAction(s, "sacrifice", "africa");
             Assert.EndsWith("The dream carries the final rite 2 months forward (2/12).", preview.Effect);
             var fed = GameEngine.PerformAction(s, "sacrifice", "africa").State;
-            Assert.Equal(2, fed.FinalProgress); Assert.Equal(2, fed.DreamRiteMonths);
+            Assert.Equal(2, fed.Cthulhu().FinalProgress); Assert.Equal(2, fed.Cthulhu().DreamRiteMonths);
             Assert.Equal(s.Awareness + Balance.DreamsAwareness, fed.Awareness);
+            Assert.Equal(Derived.NetInfluencePerMonth(fed),
+                Derived.NetIncomeAfterLoss(s, s.Regions["africa"], preview.Followers, preview.Awareness), 10);
             Assert.Equal("+10 Madness spread · 2 rite months dreamed forward so far", GameEngine.TalentYieldText(fed, "dreams_of_rlyeh"));
             Assert.True(SaveData.IsGameState(fed));
             // Never past the rite's end.
-            var near = s.Clone(); near.FinalProgress = 11;
-            Assert.Equal(1, GameEngine.DreamMonths(near, "africa"));
-            Assert.Equal(12, GameEngine.PerformAction(near, "sacrifice", "africa").State.FinalProgress);
+            var near = s.Clone(); near.Cthulhu().FinalProgress = 11;
+            Assert.Equal(1, CthulhuRite.DreamMonths(near, "africa"));
+            Assert.Equal(12, GameEngine.PerformAction(near, "sacrifice", "africa").State.Cthulhu().FinalProgress);
             // Before the rite nothing is carried.
-            Assert.Equal(0, GameEngine.DreamMonths(Ready("red_altars", "scapegoats", "dreams_of_rlyeh"), "africa"));
+            Assert.Equal(0, CthulhuRite.DreamMonths(Ready("red_altars", "scapegoats", "dreams_of_rlyeh"), "africa"));
         }
 
         // ---- The grace after an answer ----
@@ -287,7 +289,7 @@ namespace Awakening.Core.Tests
             Assert.Contains("Allow 24 months of preparation plus 12 for the final rite.", Forecast.Ritual(At(40)).Message);
             Cell(s, "africa", 600);
             Assert.StartsWith("Commit 60 Dread and 40 Influence, then pay 1 Influence/month and keep local support for 20 months.", GameEngine.PreviewAction(s, "prepare", "africa").Effect);
-            Assert.Contains("keep local support for 24 months (20 on Easy)", GameData.Actions["prepare"].Description);
+            Assert.Contains("keep local support for 24 months (20 on Easy)", OldGods.Cthulhu.Actions["prepare"].Description);
 
             var r = Site(s, "africa", 10);
             Assert.Equal("Preparing · 10/20 months", Derived.SiteLabel(s, r));
@@ -343,10 +345,10 @@ namespace Awakening.Core.Tests
             var decoded = SaveData.DecodeSave(raw);
             Assert.NotNull(decoded); Assert.Null(decoded.State);
             Assert.Equal(55.0, decoded.Settings.Volume); Assert.True(decoded.Settings.HideGoals); Assert.True(decoded.TutorialComplete);
-            Assert.Equal("Your unfinished run used older rules (alignment-6) and cannot continue under alignment-9. Settings and playtest records are kept; start a new run.",
+            Assert.Equal("Your unfinished run used older rules (alignment-6) and cannot continue under alignment-13. Settings and playtest records are kept; start a new run.",
                 SaveData.TakeRetiredNotice(decoded));
             Assert.Contains("alignment-6", SaveData.RetiredRulesets);
-            Assert.Equal("alignment-9", Balance.Ruleset);
+            Assert.Equal("alignment-13", Balance.Ruleset);
         }
 
         [Theory]
@@ -372,7 +374,7 @@ namespace Awakening.Core.Tests
             {
                 case "quickening-over": ((Dictionary<string, object>)africa["site"])["quickening"] = 1.5; break;
                 case "quickening-without-site": ((Dictionary<string, object>)europe["site"])["quickening"] = 0.5; break;
-                case "grace-past": africa["threatGraceUntil"] = Balance.Deadline + Balance.ThreatGraceMonths + 1; break;
+                case "grace-past": africa["threatGraceUntil"] = Balance.Deadline + Balance.SealedDoorGrace + 1; break;
                 case "dreams-past-progress": json["dreamRiteMonths"] = 1; break;
                 case "easy-progress-over": ((Dictionary<string, object>)africa["site"])["progress"] = 21; break;
                 case "missing-madness-dread": telemetry.Remove("madnessDread"); break;

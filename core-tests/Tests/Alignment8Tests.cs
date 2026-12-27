@@ -100,17 +100,22 @@ namespace Awakening.Core.Tests
         public void ThePainterRemembersOneDecisionAcrossReloads()
         {
             var s = EngineTests.Start();
-            s.ElapsedMonths = 24;
+            s.ElapsedMonths = Balance.PactDeadline; s = Act(s, "refuse_both");
+            s.ElapsedMonths += Balance.AgendaGap; s = Act(s, "nurse_ward");
+            s.Regions["africa"].Madness = 0;
+            s.ElapsedMonths += Balance.AgendaGap;
             Assert.False(GameEngine.PreviewAction(s, "ordain", "europe").Ok);
             var taken = Act(s, "ordain");
             Assert.False(GameEngine.PreviewAction(taken, "inspire", "africa").Ok);
             Assert.Equal(taken.Dread + 1, GameEngine.AdvanceSimulation(taken, 1).Dread);
-            taken.ElapsedMonths = 48;
+            taken.ElapsedMonths += Balance.AgendaGap; taken = Act(taken, "yield_names");
+            taken.ElapsedMonths = taken.Cthulhu().PainterReturn;
             var reloaded = SaveData.DecodeSave(SaveData.EncodeSave(new SaveEnvelope { State = taken })).State;
             Assert.Contains("prophet", Stories.Current(reloaded).Text);
             var answered = Act(reloaded, "open_door");
-            Assert.Equal("africa", answered.InspectorRegion);
-            Assert.DoesNotContain("open_door", Stories.Current(answered).Choices);
+            Assert.Equal(1, Stories.ProphetDread(reloaded));
+            Assert.Equal(0, Stories.ProphetDread(answered));
+            Assert.Null(Stories.Current(answered));
             var invalid = GameStateJson.ToJson(taken);
             invalid["painterRegion"] = "nowhere";
             Assert.False(SaveData.IsGameState(invalid));
@@ -120,23 +125,23 @@ namespace Awakening.Core.Tests
         public void EarlyPreparationShieldsTheBreachAndTheLastBeatNeedsThreeSites()
         {
             var s = EngineTests.Ready(199);
-            s.Status = "playing"; s.Ward = 47;
+            s.Status = "playing"; s.Cthulhu().Ward = 47;
             var aligned = GameEngine.AdvanceSimulation(s, 1);
-            Assert.Equal(48, aligned.Ward);
-            var rite = GameEngine.StartAwakening(aligned).State;
+            Assert.Equal(48, aligned.Cthulhu().Ward);
+            var rite = CthulhuRite.StartAwakening(aligned).State;
             Assert.Equal(1, Stories.Phase(rite));
             var dream = Act(rite, "veil_dream", "europe");
             Assert.Equal(205, dream.Regions["europe"].ThreatGraceUntil);
-            dream.FinalProgress = 4;
+            dream.Cthulhu().FinalProgress = 4;
             Assert.Equal(2, Stories.Phase(dream));
             var page = Stories.Current(dream);
             var shield = Act(dream, "ward", page.Region);
-            Assert.Equal(0, shield.Ward);
-            dream.Ward = 0;
+            Assert.Equal(0, shield.Cthulhu().Ward);
+            dream.Cthulhu().Ward = 0;
             Assert.False(GameEngine.PreviewAction(dream, "ward", page.Region).Ok);
             Assert.Equal(12, Act(dream, "yield_altar", page.Region).Regions[page.Region].Site.Progress);
             Assert.False(GameEngine.PreviewAction(shield, "consume", "africa").Ok);
-            shield.FinalProgress = 10;
+            shield.Cthulhu().FinalProgress = 10;
             Assert.Equal(3, Stories.Phase(shield));
             var last = Act(shield, "patience", Stories.Current(shield).Region);
             var halted = Act(last, "consume");
@@ -160,12 +165,12 @@ namespace Awakening.Core.Tests
         [Fact]
         public void TheDiversDemandTwiceTheTollAtHighMadness()
         {
-            var s = GameEngine.StartAwakening(EngineTests.Ready()).State;
+            var s = CthulhuRite.StartAwakening(EngineTests.Ready()).State;
             s = Act(s, "feed_dream", Stories.Current(s).Region);
-            s.FinalProgress = 4;
+            s.Cthulhu().FinalProgress = 4;
             s.Regions["europe"].Madness = Balance.MadnessHigh;
             string altar = Stories.Current(s).Region;
-            double price = s.RiteSites.Sum(n => Math.Floor(s.Regions[n].Population.Followers / (n == "europe" ? 3 : 6)));
+            double price = s.Cthulhu().RiteSites.Sum(n => Math.Floor(s.Regions[n].Population.Followers / (n == "europe" ? 3 : 6)));
             var paid = Act(s, "stand", altar);
             Assert.Equal(price, paid.Telemetry.Sacrificed);
             Assert.Equal(Derived.TotalFollowers(s) - price, Derived.TotalFollowers(paid));
@@ -179,7 +184,7 @@ namespace Awakening.Core.Tests
             s.Influence = 500; s.Awareness = 45;
             foreach (var region in new[] { "east_asia", "south_asia", "north_america" }) Derived.Recruit(s.Regions[region], 100);
             s.Regions["south_asia"].Public = true;
-            Assert.Equal(150, Act(s, "recruit", "south_asia").Regions["south_asia"].Population.Followers);
+            Assert.Equal(175, Act(s, "recruit", "south_asia").Regions["south_asia"].Population.Followers);
             s.Regions["east_asia"].Exposure = 65;
             Assert.Equal(25, Act(s, "conceal", "east_asia").Regions["east_asia"].Exposure);
             Assert.Equal(38, Act(s, "bury", "north_america").Awareness);

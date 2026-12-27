@@ -1,25 +1,34 @@
 using System.Collections.Generic;
 using System.Linq;
 using System;
-using Awakening.Core.Save;
+using static Awakening.Core.Json.JsonFields;
 
 namespace Awakening.Core.Rules
 {
     /// <summary>Explicit save-key mapping; no reflection or engine serializer.</summary>
     public static class GameStateJson
     {
-        public static GameState FromJson(object value) => SaveData.IsGameState(value) ? ReadGameState((Dictionary<string, object>)value) : null;
-        static object Get(Dictionary<string, object> value, string key) => value.TryGetValue(key, out var entry) ? entry : null;
+        public static GameState FromJson(object value) => FromJson(value, OldGods.Find);
+
+        public static GameState FromJson(object value, Func<string, OldGod> findGod)
+        {
+            if (!(value is Dictionary<string, object> data)) return null;
+            var god = OldGods.FromSave(data, findGod);
+            if (!GameStateValidation.TryValidate(data, god, out var progress)) return null;
+            var state = ReadGameState(data, god, progress);
+            return state.Status == "won" && !god.Victory.IsSatisfied(state) ? null : state;
+        }
         static Dictionary<string, object> WriteCounts(Dictionary<string, int> counts) => counts.ToDictionary(e => e.Key, e => (object)e.Value);
-        static Dictionary<string, int> ReadCounts(object value) => ((Dictionary<string, object>)value).ToDictionary(e => e.Key, e => (int)Convert.ToDouble(e.Value, System.Globalization.CultureInfo.InvariantCulture));
+        static Dictionary<string, int> ReadCounts(object value) => ((Dictionary<string, object>)value).ToDictionary(e => e.Key, e => (int)N(e.Value));
 
         public static Dictionary<string, object> ToJson(GameState value)
         {
             if (value == null) return null;
-            return new Dictionary<string, object>
+            var data = new Dictionary<string, object>
             {
                 ["version"] = value.Version,
                 ["ruleset"] = value.Ruleset,
+                ["oldGod"] = value.God.Id,
                 ["status"] = value.Status,
                 ["difficulty"] = value.Difficulty,
                 ["seed"] = value.Seed,
@@ -32,70 +41,58 @@ namespace Awakening.Core.Rules
                 ["talents"] = value.Talents.Select(t => (object)t).ToList(),
                 ["inspectorRegion"] = value.InspectorRegion,
                 ["inspectorDue"] = value.InspectorDue,
-                ["painterRegion"] = value.PainterRegion,
-                ["painterReturn"] = value.PainterReturn,
-                ["ward"] = value.Ward,
                 ["buryUses"] = value.BuryUses,
                 ["talentYield"] = value.TalentYield.ToDictionary(e => e.Key, e => (object)e.Value),
                 ["capstonesUsed"] = value.CapstonesUsed.Select(t => (object)t).ToList(),
-                ["riteMonthsRequired"] = value.RiteMonthsRequired,
-                ["riteSites"] = value.RiteSites.Select(t => (object)t).ToList(),
-                ["finalProgress"] = value.FinalProgress,
-                ["dreamRiteMonths"] = value.DreamRiteMonths,
-                ["regions"] = value.Regions.ToDictionary(e => e.Key, e => (object)ToJson(e.Value)),
+                ["regions"] = value.Regions.ToDictionary(e => e.Key, e => (object)WriteRegion(e.Value, value.God.Victory.UsesRite)),
                 ["log"] = value.Log.Select(e => (object)ToJson(e)).ToList(),
                 ["nextLogId"] = value.NextLogId,
                 ["resultReason"] = value.ResultReason,
                 ["worldConcealReadyAt"] = value.WorldConcealReadyAt,
                 ["resultCode"] = value.ResultCode,
-                ["telemetry"] = ToJson(value.Telemetry),
+                ["telemetry"] = WriteTelemetry(value.Telemetry, value.ActionCounts),
             };
+            value.Progress?.WriteTo(data);
+            return data;
         }
 
-        static GameState ReadGameState(Dictionary<string, object> value)
+        static GameState ReadGameState(Dictionary<string, object> value, OldGod god, GodProgress progress)
         {
-            if (value == null) return null;
-            return new GameState
+            return new GameState(god, progress)
             {
-                Version = (int)Convert.ToDouble(Get(value, "version"), System.Globalization.CultureInfo.InvariantCulture),
+                Version = (int)N(Get(value, "version")),
                 Ruleset = (string)Get(value, "ruleset"),
                 Status = (string)Get(value, "status"),
                 Difficulty = (string)Get(value, "difficulty"),
                 Seed = (string)Get(value, "seed"),
-                RngState = (uint)Convert.ToDouble(Get(value, "rngState"), System.Globalization.CultureInfo.InvariantCulture),
-                ElapsedMonths = (int)Convert.ToDouble(Get(value, "elapsedMonths"), System.Globalization.CultureInfo.InvariantCulture),
-                Speed = (int)Convert.ToDouble(Get(value, "speed"), System.Globalization.CultureInfo.InvariantCulture),
-                Influence = (double)Convert.ToDouble(Get(value, "influence"), System.Globalization.CultureInfo.InvariantCulture),
-                Dread = (double)Convert.ToDouble(Get(value, "dread"), System.Globalization.CultureInfo.InvariantCulture),
-                Awareness = (double)Convert.ToDouble(Get(value, "awareness"), System.Globalization.CultureInfo.InvariantCulture),
+                RngState = (uint)N(Get(value, "rngState")),
+                ElapsedMonths = (int)N(Get(value, "elapsedMonths")),
+                Speed = (int)N(Get(value, "speed")),
+                Influence = N(Get(value, "influence")),
+                Dread = N(Get(value, "dread")),
+                Awareness = N(Get(value, "awareness")),
                 Talents = ((List<object>)Get(value, "talents")).Cast<string>().ToList(),
                 InspectorRegion = (string)Get(value, "inspectorRegion"),
-                InspectorDue = Convert.ToInt32(Get(value, "inspectorDue"), System.Globalization.CultureInfo.InvariantCulture),
-                PainterRegion = (string)Get(value, "painterRegion"),
-                PainterReturn = Convert.ToInt32(Get(value, "painterReturn"), System.Globalization.CultureInfo.InvariantCulture),
-                Ward = Convert.ToInt32(Get(value, "ward"), System.Globalization.CultureInfo.InvariantCulture),
-                BuryUses = (int)Convert.ToDouble(Get(value, "buryUses"), System.Globalization.CultureInfo.InvariantCulture),
-                TalentYield = ((Dictionary<string, object>)Get(value, "talentYield")).ToDictionary(e => e.Key, e => Convert.ToDouble(e.Value, System.Globalization.CultureInfo.InvariantCulture)),
+                InspectorDue = (int)N(Get(value, "inspectorDue")),
+                BuryUses = (int)N(Get(value, "buryUses")),
+                TalentYield = ((Dictionary<string, object>)Get(value, "talentYield")).ToDictionary(e => e.Key, e => N(e.Value)),
                 CapstonesUsed = ((List<object>)Get(value, "capstonesUsed")).Cast<string>().ToList(),
-                RiteMonthsRequired = (int)Convert.ToDouble(Get(value, "riteMonthsRequired"), System.Globalization.CultureInfo.InvariantCulture),
-                RiteSites = ((List<object>)Get(value, "riteSites")).Cast<string>().ToList(),
-                FinalProgress = (int)Convert.ToDouble(Get(value, "finalProgress"), System.Globalization.CultureInfo.InvariantCulture),
-                DreamRiteMonths = (int)Convert.ToDouble(Get(value, "dreamRiteMonths"), System.Globalization.CultureInfo.InvariantCulture),
                 Regions = ReadRegions(Get(value, "regions")),
                 Log = ((List<object>)Get(value, "log")).Select(e => ReadLogEntry((Dictionary<string, object>)e)).ToList(),
-                NextLogId = (int)Convert.ToDouble(Get(value, "nextLogId"), System.Globalization.CultureInfo.InvariantCulture),
+                NextLogId = (int)N(Get(value, "nextLogId")),
                 ResultReason = (string)Get(value, "resultReason"),
                 // Absent before alignment-4: the world effect is available and no ending code was recorded.
-                WorldConcealReadyAt = Get(value, "worldConcealReadyAt") == null ? 0 : (int)Convert.ToDouble(Get(value, "worldConcealReadyAt"), System.Globalization.CultureInfo.InvariantCulture),
+                WorldConcealReadyAt = Get(value, "worldConcealReadyAt") == null ? 0 : (int)N(Get(value, "worldConcealReadyAt")),
                 ResultCode = (string)Get(value, "resultCode"),
+                ActionCounts = ReadCounts(Get((Dictionary<string, object>)value["telemetry"], "actions")),
                 Telemetry = ReadTelemetry((Dictionary<string, object>)Get(value, "telemetry")),
             };
         }
 
-        public static Dictionary<string, object> ToJson(RegionState value)
+        static Dictionary<string, object> WriteRegion(RegionState value, bool usesRite)
         {
             if (value == null) return null;
-            return new Dictionary<string, object>
+            var data = new Dictionary<string, object>
             {
                 ["population"] = ToJson(value.Population),
                 ["public"] = value.Public,
@@ -107,11 +104,12 @@ namespace Awakening.Core.Rules
                 ["threatGraceUntil"] = value.ThreatGraceUntil,
                 ["backlashUntil"] = value.BacklashUntil,
                 ["cooldowns"] = WriteCounts(value.Cooldowns),
-                ["site"] = ToJson(value.Site),
                 ["threat"] = ToJson(value.Threat),
                 ["opportunity"] = ToJson(value.Opportunity),
                 ["figure"] = ToJson(value.Figure),
             };
+            if (usesRite) data.Add("site", ToJson(value.Site));
+            return data;
         }
 
         static RegionState ReadRegionState(Dictionary<string, object> value)
@@ -123,13 +121,13 @@ namespace Awakening.Core.Rules
                 Public = (bool)Get(value, "public"),
                 Revealed = (bool)Get(value, "revealed"),
                 Scattered = (bool)Get(value, "scattered"),
-                ScatteredUntil = (int)Convert.ToDouble(Get(value, "scatteredUntil"), System.Globalization.CultureInfo.InvariantCulture),
-                Exposure = (double)Convert.ToDouble(Get(value, "exposure"), System.Globalization.CultureInfo.InvariantCulture),
-                Madness = (double)Convert.ToDouble(Get(value, "madness"), System.Globalization.CultureInfo.InvariantCulture),
-                ThreatGraceUntil = (int)Convert.ToDouble(Get(value, "threatGraceUntil"), System.Globalization.CultureInfo.InvariantCulture),
-                BacklashUntil = (int)Convert.ToDouble(Get(value, "backlashUntil"), System.Globalization.CultureInfo.InvariantCulture),
+                ScatteredUntil = (int)N(Get(value, "scatteredUntil")),
+                Exposure = N(Get(value, "exposure")),
+                Madness = N(Get(value, "madness")),
+                ThreatGraceUntil = (int)N(Get(value, "threatGraceUntil")),
+                BacklashUntil = (int)N(Get(value, "backlashUntil")),
                 Cooldowns = ReadCounts(Get(value, "cooldowns")),
-                Site = ReadSite((Dictionary<string, object>)Get(value, "site")),
+                Site = ReadSite((Dictionary<string, object>)Get(value, "site")) ?? new Site(),
                 Threat = ReadThreat((Dictionary<string, object>)Get(value, "threat")),
                 Opportunity = ReadOpportunity((Dictionary<string, object>)Get(value, "opportunity")),
                 Figure = ReadFigure((Dictionary<string, object>)Get(value, "figure")),
@@ -154,11 +152,11 @@ namespace Awakening.Core.Rules
             if (value == null) return null;
             return new Population
             {
-                Unaware = (double)Convert.ToDouble(Get(value, "unaware"), System.Globalization.CultureInfo.InvariantCulture),
-                Deniers = (double)Convert.ToDouble(Get(value, "deniers"), System.Globalization.CultureInfo.InvariantCulture),
-                Believers = (double)Convert.ToDouble(Get(value, "believers"), System.Globalization.CultureInfo.InvariantCulture),
-                Followers = (double)Convert.ToDouble(Get(value, "followers"), System.Globalization.CultureInfo.InvariantCulture),
-                Losses = (double)Convert.ToDouble(Get(value, "losses"), System.Globalization.CultureInfo.InvariantCulture),
+                Unaware = N(Get(value, "unaware")),
+                Deniers = N(Get(value, "deniers")),
+                Believers = N(Get(value, "believers")),
+                Followers = N(Get(value, "followers")),
+                Losses = N(Get(value, "losses")),
             };
         }
 
@@ -181,10 +179,10 @@ namespace Awakening.Core.Rules
             return new Site
             {
                 Invested = (bool)Get(value, "invested"),
-                Progress = (int)Convert.ToDouble(Get(value, "progress"), System.Globalization.CultureInfo.InvariantCulture),
+                Progress = (int)N(Get(value, "progress")),
                 Dormant = (bool)Get(value, "dormant"),
-                Recoverable = (int)Convert.ToDouble(Get(value, "recoverable"), System.Globalization.CultureInfo.InvariantCulture),
-                Quickening = Convert.ToDouble(Get(value, "quickening"), System.Globalization.CultureInfo.InvariantCulture),
+                Recoverable = (int)N(Get(value, "recoverable")),
+                Quickening = N(Get(value, "quickening")),
             };
         }
 
@@ -205,8 +203,8 @@ namespace Awakening.Core.Rules
             return new Threat
             {
                 Kind = (string)Get(value, "kind"),
-                DueMonth = (int)Convert.ToDouble(Get(value, "dueMonth"), System.Globalization.CultureInfo.InvariantCulture),
-                Severity = (int)Convert.ToDouble(Get(value, "severity"), System.Globalization.CultureInfo.InvariantCulture),
+                DueMonth = (int)N(Get(value, "dueMonth")),
+                Severity = (int)N(Get(value, "severity")),
             };
         }
 
@@ -226,7 +224,7 @@ namespace Awakening.Core.Rules
             return new Opportunity
             {
                 Kind = (string)Get(value, "kind"),
-                ExpiresMonth = (int)Convert.ToDouble(Get(value, "expiresMonth"), System.Globalization.CultureInfo.InvariantCulture),
+                ExpiresMonth = (int)N(Get(value, "expiresMonth")),
             };
         }
 
@@ -266,18 +264,19 @@ namespace Awakening.Core.Rules
             if (value == null) return null;
             return new LogEntry
             {
-                Id = (int)Convert.ToDouble(Get(value, "id"), System.Globalization.CultureInfo.InvariantCulture),
-                Month = (int)Convert.ToDouble(Get(value, "month"), System.Globalization.CultureInfo.InvariantCulture),
+                Id = (int)N(Get(value, "id")),
+                Month = (int)N(Get(value, "month")),
                 Message = (string)Get(value, "message"),
             };
         }
 
-        public static Dictionary<string, object> ToJson(Telemetry value)
+        // Keep the save-v2 wire location for the action ledger.
+        static Dictionary<string, object> WriteTelemetry(Telemetry value, Dictionary<string, int> actionCounts)
         {
             if (value == null) return null;
             return new Dictionary<string, object>
             {
-                ["actions"] = WriteCounts(value.Actions),
+                ["actions"] = WriteCounts(actionCounts),
                 ["sacrificed"] = value.Sacrificed,
                 ["raidLosses"] = value.RaidLosses,
                 ["influenceEarned"] = value.InfluenceEarned,
@@ -297,17 +296,16 @@ namespace Awakening.Core.Rules
             if (value == null) return null;
             return new Telemetry
             {
-                Actions = ReadCounts(Get(value, "actions")),
-                Sacrificed = (double)Convert.ToDouble(Get(value, "sacrificed"), System.Globalization.CultureInfo.InvariantCulture),
-                RaidLosses = (double)Convert.ToDouble(Get(value, "raidLosses"), System.Globalization.CultureInfo.InvariantCulture),
-                InfluenceEarned = (double)Convert.ToDouble(Get(value, "influenceEarned"), System.Globalization.CultureInfo.InvariantCulture),
-                InfluenceSpent = (double)Convert.ToDouble(Get(value, "influenceSpent"), System.Globalization.CultureInfo.InvariantCulture),
-                DreadEarned = (double)Convert.ToDouble(Get(value, "dreadEarned"), System.Globalization.CultureInfo.InvariantCulture),
-                DreadSpent = (double)Convert.ToDouble(Get(value, "dreadSpent"), System.Globalization.CultureInfo.InvariantCulture),
-                UpkeepPaid = (double)Convert.ToDouble(Get(value, "upkeepPaid"), System.Globalization.CultureInfo.InvariantCulture),
-                ThreatsCountered = (int)Convert.ToDouble(Get(value, "threatsCountered"), System.Globalization.CultureInfo.InvariantCulture),
-                MadnessDread = (double)Convert.ToDouble(Get(value, "madnessDread"), System.Globalization.CultureInfo.InvariantCulture),
-                QuickenedMonths = (int)Convert.ToDouble(Get(value, "quickenedMonths"), System.Globalization.CultureInfo.InvariantCulture),
+                Sacrificed = N(Get(value, "sacrificed")),
+                RaidLosses = N(Get(value, "raidLosses")),
+                InfluenceEarned = N(Get(value, "influenceEarned")),
+                InfluenceSpent = N(Get(value, "influenceSpent")),
+                DreadEarned = N(Get(value, "dreadEarned")),
+                DreadSpent = N(Get(value, "dreadSpent")),
+                UpkeepPaid = N(Get(value, "upkeepPaid")),
+                ThreatsCountered = (int)N(Get(value, "threatsCountered")),
+                MadnessDread = N(Get(value, "madnessDread")),
+                QuickenedMonths = (int)N(Get(value, "quickenedMonths")),
                 Revelations = ReadCounts(Get(value, "revelations")),
             };
         }

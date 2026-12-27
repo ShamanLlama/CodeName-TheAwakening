@@ -23,7 +23,9 @@ of the shared `JsonWriter`; its existing default API is unchanged.
   redundant with Godot's platform (which cannot be writable until ready).
 - On Stop, call `session.SetParticipation(false)` to account time, clear capture records,
   cancel transport and persist the remembered no. `outbox.Cancel()` alone does not change
-  participation. Outbox-only callers can still use `outbox.Withdraw()`.
+  participation. Use the storage generation to confirm withdrawal, comments and receipts only after the write completes.
+  A permanent rejection blocks the entire affected run, including events staged during transmission.
+  Expiry leaves unrelated runs active. Outbox-only callers can still use `outbox.Withdraw()`.
   On opening, call `Restore()` only when the save is writable, as Godot's controller does.
 
 The capture defaults to HTTPS-only endpoint validation. Pass `debugBuild: true` only for debug
@@ -32,12 +34,14 @@ bytes in network order; injectable bytes and backoff jitter allow deterministic 
 
 ## Reproduce
 
-From this worktree root:
+Run from this worktree root. Use a GTC checkout with the `awakening-8` contract for `alignment-10`, `alignment-11`, `alignment-12` and `alignment-13`. Here that checkout is named `gtc-web-awakening-7`. The first Node check simulates browser transactions. The second uses the project’s Playwright installation and a clean Chromium profile to test IndexedDB and Web Locks. Set `CHROMIUM_EXECUTABLE` to use an existing Chromium binary.
 
 ```sh
-~/.dotnet/dotnet test core-tests/Tests
+dotnet test core-tests/Tests
+node core-tests/check-playtest-browser.mjs
+node core-tests/check-playtest-indexeddb.mjs
 core-tests/check-playtest-contract.sh /mnt/1tb-p/Proyects/GTC-page/playtest-lab /tmp/awakening-playtest-batches
-core-tests/check-playtest-contract.sh /mnt/1tb-p/Proyects/GTC-page/gtc-web /tmp/awakening-playtest-batches-gtc
+core-tests/check-playtest-contract.sh /mnt/1tb-p/Proyects/GTC-page/gtc-web-awakening-7 /tmp/awakening-playtest-batches-gtc
 ~/Unity/Hub/Editor/6000.3.25f1/Editor/Unity -batchmode -nographics \
   -projectPath "$PWD/unity" -runTests -testPlatform EditMode \
   -testResults /tmp/editmode.xml -logFile /tmp/editmode.log
@@ -51,8 +55,9 @@ runs the authoritative GTC validator separately on every body (the synthetic bod
 The synthetic stream has 27 unique events across two sessions; its comment duplicates the final event. Each golden run also checks per-command
 spending-counter differences, refused commands, every engine snapshot (including logs, previews
 and derived values), transitions and the final outcome. Its terminal comment is validated too.
-The current corpus produces 29 session bodies plus four synthetic bodies, all `awakening-2`.
-No Django database or receiver is used.
+With the 0.15.0 rules the corpus produces 100 valid `awakening-8` batches. The Lab checkout also
+runs a throwaway Django receiver with 22 synthetic runs and its own temporary SQLite database.
+The GTC checkout runs its contract validator. Neither check posts to production.
 
 `Tests/Fixtures/godot-playtest.json` was generated with **Godot 4.7.2** from an unmodified copy
 of `godot/core/playtest_capture.gd` in a temporary project outside `godot/`. Its only engine
@@ -89,7 +94,7 @@ Subscribe `Changed` for redraw and `Events` for chronicle entries/refusals (the 
 in the controller. Point `PlaytestStorageAdapter` at `session.Commit`, and pass the outbox's
 `Cancel` method as `cancelPendingRequests` (a closure is useful while wiring construction).
 `Envelope()` supplies the complete capture-bearing save for exports; serialize it immediately.
-Recovery copies must still run in the controller before `Begin`. Dispose storage/outbox there.
+`GameStorage.LoadSave` handles recovery before `Begin`. Cancel the outbox before disposing storage.
 The session preserves unknown loaded envelope/settings fields through the existing save codec.
 
 All seventeen original Godot playtest cases now have ports: the prior thirteen capture/outbox

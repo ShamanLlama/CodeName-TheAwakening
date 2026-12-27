@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using System.Threading;
 using Awakening.Core.Json;
 using Xunit;
@@ -15,7 +16,19 @@ namespace Awakening.Core.Tests
             const string text = "{\"b\":[1,2.5,-0.125,1e-7,null,true,false],\"a\":{\"s\":\"ñ \\\"q\\\" \\n 🐙\",\"n\":9007199254740991}}";
             object value = JsonReader.Parse(text);
             Assert.Equal("{\"b\":[1,2.5,-0.125,1E-07,null,true,false],\"a\":{\"s\":\"ñ \\\"q\\\" \\n 🐙\",\"n\":9007199254740991}}", JsonWriter.Write(value));
-            Assert.Equal(value is Dictionary<string, object> map ? map.Count : -1, 2);
+            Assert.Equal(2, value is Dictionary<string, object> map ? map.Count : -1);
+        }
+
+        [Fact]
+        public void TruncatedSurrogatePairsStillRoundTripThroughStrictUtf8()
+        {
+            // Text fields limit UTF-16 code units and can cut a supplementary character in half.
+            var utf8 = new UTF8Encoding(false, true);
+            foreach (string text in new[] { "seed\ud83d", "\udc19test", "🐙\ud83d🐙" })
+            {
+                var bytes = utf8.GetBytes(JsonWriter.Write(text));
+                Assert.Equal(text, JsonReader.Parse(utf8.GetString(bytes)));
+            }
         }
 
         [Theory]

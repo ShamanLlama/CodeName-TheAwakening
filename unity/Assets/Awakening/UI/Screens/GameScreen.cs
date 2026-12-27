@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using Awakening.Core.Rules;
 using Awakening.Core.Session;
 using Awakening.UI.Map;
@@ -11,17 +10,16 @@ using UnityEngine.UIElements;
 namespace Awakening.UI
 {
     /// <summary>
-    /// The strategy screen: a survey chart on a dark desk, between a slim top bar and the ledger,
-    /// with press clippings for threats on the left, telegrams at the top, the selected region's
-    /// case file on the right, a note for first-time situations, and dialogs. Port of
-    /// godot/ui/game_screen.gd.
+    /// A chart between the resource bar and the ritual ledger. Dispatches open the relevant
+    /// page of a region's file without covering the chart or interrupting the clock.
     /// </summary>
     public sealed class GameScreen : VisualElement
     {
-        // Bar heights; slimmer in the compact layout so the chart keeps its room.
-        public readonly float Top = Kit.Compact ? 48f : 58f;
-        public readonly float Bottom = Kit.Compact ? 86f : 104f;
-
+        public readonly float Top = Kit.Compact ? 78 : 94;
+        public float Bottom { get; private set; } = Kit.Compact ? 74 : 110;
+        float DispatchHeight => Kit.Compact ? 46 : 60;
+        Stack _topBar, _ledger;
+        Label _ward, _phase, _saveWarning;
         readonly GameController _game;
         public readonly WorldMap Map;
         public readonly RegionPanel Panel;
@@ -31,40 +29,31 @@ namespace Awakening.UI
         Label _date, _countdown, _influence, _influenceRate, _dread, _dreadRate, _followers, _talentsNote, _capstoneSub, _tickerHead, _ticker;
         readonly List<IconButton> _speed = new List<IconButton>();
         Button _talents, _capstoneInvoke, _rite, _resetView, _concede, _bannerToggle;
-        Label _awarenessCaption, _awarenessValue, _sitesCaption, _sitesValue, _bannerHead, _bannerText, _bannerCause, _riteHaltedText, _marginLine;
+        Label _awarenessCaption, _awarenessValue, _sitesCaption, _sitesValue, _bannerHead, _bannerText, _bannerCause, _riteHaltedText;
         AwarenessGauge _awareness;
         SiteSeals _sites;
         VisualElement _sitesBox, _tickerBox;
         Stack _capstoneBox;
         string _invokableId = "";
         Stack _threats;
-        ScrollView _threatScroll;
+        Stack _dispatchRow;
         Stack _toasts;
-        Stack _banner, _bannerHeadRow, _riteHaltedBox, _marginBox, _siteDetail, _prompt;
-        Flow _marginChips;
+        Stack _banner, _bannerHeadRow, _riteHaltedBox, _prompt;
+        SiteForecast _siteForecast;
         Bar _riteBar;
-        RiteTimeline _timeline;
-        string _openThreat = "";
         bool _bannerExpanded;
-        int _selectedSiteSlot = -1;
-        string _marginShown = "";
         Stack _goals;
         string _goalsShown = "";
         Stack _note;
+        Label _noteBody;
         string _noteId = "";
         float _noteAt;
         bool _noting;
         string _lastStatus = "";
         bool _layoutPending;
-        int _threatOffset;
-        // All options retain independent geometry, including while hidden. Fitting never
-        // measures last frame's degraded stack, so it can recover without oscillation.
-        readonly List<Stack> _threatOptions = new List<Stack>();
-        int _threatOption = -1;
-        float _threatAreaHeight;
         string _threatsShown = "";
         string _tickerMessage = "";
-        const float TickerHeight = 42;
+        const float TickerHeight = 24;
 
         public GameScreen(GameController game)
         {
@@ -77,15 +66,16 @@ namespace Awakening.UI
             Map.style.position = Position.Absolute;
             Map.style.left = 0;
             Map.style.right = 0;
-            Map.style.top = Top + 8;
+            Map.style.top = Top + DispatchHeight;
             Map.style.bottom = Bottom + 8;
             Add(Map);
             Map.RegionPressed += Select;
+            Map.MarkerPressed += OpenMarker;
             Map.ViewChanged += OnViewChanged;
             var lamp = new VisualElement { pickingMode = PickingMode.Ignore, name = "lamp" };
             Kit.Fill(lamp);
             lamp.style.backgroundImage = PaperGrain.Lamp();
-            lamp.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
+            lamp.style.backgroundSize = new BackgroundSize(Length.Percent(100), Length.Percent(100));
             Add(lamp);
             BuildTop();
             BuildBottom();
@@ -115,9 +105,26 @@ namespace Awakening.UI
             Selected = id;
             Panel.ShowRegion(id);
             // Keep the whole world visible beside the panel.
-            Map.style.right = Panel.Width + 28;
+            Map.style.right = Panel.Width;
             Map.SetState(_game.State, Selected);
             QueueLayout();
+        }
+
+        public void OpenDispatch(string id, bool vale)
+        {
+            Select(id);
+            Panel.OpenSection(vale ? "vale" : "threat");
+        }
+
+        void OpenMarker(string id, string section)
+        {
+            if (section == "threat")
+            {
+                OpenDispatch(id, false);
+                return;
+            }
+            Panel.Group = section.ToUpperInvariant();
+            Select(id);
         }
 
         public void Deselect()
@@ -134,9 +141,9 @@ namespace Awakening.UI
         GameState _readState;
         internal void ShowPendingPage()
         {
-            if (Dialogs.IsOpen || _game.State == null || ReferenceEquals(_game.State, _readState)) return;
+            if (Dialogs.IsOpen || _game.State == null || GameEngine.IsOver(_game.State) || ReferenceEquals(_game.State, _readState)) return;
             _readState = _game.State;
-            if (Stories.Current(_readState) != null) OpenDialog("story");
+            if (_readState.God.CurrentPage(_readState) != null) OpenDialog("story");
         }
 
         /// <summary>Screen shortcuts; returns true when the key was used.</summary>
@@ -161,6 +168,24 @@ namespace Awakening.UI
                     return true;
                 case KeyCode.H:
                     OpenDialog("guide");
+                    return true;
+                case KeyCode.G:
+                    OpenDialog("regions");
+                    return true;
+                case KeyCode.A:
+                    if (Notes.Deadlines(_game.State).Count > 0 || Notes.Herald(_game.State) != null) OpenDialog("deadlines");
+                    return true;
+                case KeyCode.F:
+                    if (_game.State.Status == "alignment") OpenDialog("alignment");
+                    return true;
+                case KeyCode.Equals:
+                case KeyCode.Plus:
+                case KeyCode.KeypadPlus:
+                case KeyCode.Minus:
+                case KeyCode.KeypadMinus:
+                    bool outwards = key == KeyCode.Minus || key == KeyCode.KeypadMinus;
+                    var center = Selected == "" ? Map.contentRect.center : Map.ToScreen(Geo.Anchor(Selected));
+                    Map.ZoomAt(Map.contentRect.Contains(center) ? center : Map.contentRect.center, outwards ? .8f : 1.25f);
                     return true;
                 case KeyCode.R:
                     Map.ResetView();
@@ -187,70 +212,29 @@ namespace Awakening.UI
 
         // --- Layout ------------------------------------------------------------------------
 
-        /// <summary>The top bar is the dark edge of the desk; the bottom one is a strip of ledger paper.</summary>
         Stack Bar(bool top)
         {
-            var bar = new Stack(true, 0);
+            var bar = Kit.HBox(Kit.Compact ? 5 : 16);
             bar.name = top ? "top-bar" : "ledger";
-            int side = Kit.Compact ? 14 : 20;
-            Kit.Box(bar, top ? Palette.DeskRaised : Palette.Paper, top ? Palette.Brass : Palette.DeskEdge, 0, new Vector4(side, 0, side - 6, 0));
-            if (top) bar.style.borderBottomWidth = 2;
-            else
-            {
-                bar.style.borderTopWidth = 3;
-                Kit.AddGrain(bar);
-            }
+            int side = Kit.Compact ? 8 : 20;
+            Kit.Box(bar, Palette.DeskRaised, Palette.PaperEdge, 0, new Vector4(side, 0, side, 0));
             bar.style.position = Position.Absolute;
-            bar.style.left = 0;
-            bar.style.right = 0;
+            bar.style.left = bar.style.right = 0;
             if (top)
             {
                 bar.style.top = 0;
                 bar.style.height = Top;
+                bar.style.borderBottomWidth = 2;
             }
             else
             {
                 bar.style.bottom = 0;
-                bar.style.height = Bottom;
+                bar.style.minHeight = Bottom;
+                bar.style.borderTopWidth = 3;
+                bar.RegisterCallback<GeometryChangedEvent>(_ => QueueLayout());
             }
-            bar.style.alignItems = Align.Center;
             Add(bar);
             return bar;
-        }
-
-        void BuildTop()
-        {
-            Stack bar = Bar(true);
-            Stack left = Kit.HBox(10);
-            left.style.flexGrow = 1;
-            left.style.flexBasis = 0;
-            left.style.alignItems = Align.FlexEnd;
-            left.Add(Kit.Label("The Awakening", Kit.Compact ? 22 : 24, Palette.Lamp, Fonts.DisplaySc));
-            if (!Kit.Compact) left.Add(Kit.Label("of Cthulhu", 22, Palette.Brass, Fonts.DisplayItalic));
-            bar.Add(left);
-            Stack center = Kit.VBox(-2);
-            center.style.alignItems = Align.Center;
-            _date = Kit.Label("", Kit.Compact ? 23 : 25, Palette.Lamp, Fonts.Body);
-            _countdown = Kit.Caption("", Palette.LampDim);
-            center.Add(_date);
-            center.Add(_countdown);
-            bar.Add(center);
-            Stack right = Kit.HBox(2);
-            right.style.flexGrow = 1;
-            right.style.flexBasis = 0;
-            right.style.justifyContent = Justify.FlexEnd;
-            var speeds = new[] { ("pause", "Pause  (Space)", 0), ("play", "Normal speed  (1)", 1), ("fast", "Double speed  (2)", 2) };
-            foreach (var (glyph, hint, speed) in speeds)
-            {
-                var button = new IconButton(glyph, hint, () => _game.SetSpeed(speed));
-                right.Add(button);
-                _speed.Add(button);
-            }
-            var gap = new VisualElement();
-            gap.style.width = 18;
-            right.Add(gap);
-            right.Add(new IconButton("menu", "Menu  (Esc)", () => OpenDialog("menu")));
-            bar.Add(right);
         }
 
         (Label value, Label sub) Readout(Stack parent, string caption, Color color, string hint)
@@ -258,12 +242,12 @@ namespace Awakening.UI
             Stack box = Kit.VBox(0);
             box.name = caption.ToLowerInvariant();
             box.style.justifyContent = Justify.Center;
-            box.style.minWidth = Kit.Compact ? 86 : 118;
+            box.style.minWidth = Kit.Compact ? 76 : 110;
             box.tooltip = hint;
-            box.Add(Kit.Caption(caption));
-            Label value = Kit.Label("0", Kit.Compact ? 26 : 31, color, Fonts.BodyBold);
-            Label sub = Kit.Label("", 12, Palette.Muted, Fonts.TypeBold);
-            sub.style.height = Kit.Compact ? 20 : 16;
+            box.Add(Kit.Label(caption.ToUpperInvariant(), Kit.Compact ? 14 : 13, Palette.LampDim, Fonts.TypeBold));
+            Label value = Kit.Label("0", Kit.Compact ? 25 : 29, color, Fonts.BodyBold);
+            Label sub = Kit.Label("", Kit.Compact ? 18 : 13, Palette.CultBright, Fonts.TypeBold);
+            sub.style.height = Kit.Compact ? 22 : 18;
             box.Add(value);
             box.Add(sub);
             parent.Add(box);
@@ -275,33 +259,43 @@ namespace Awakening.UI
             var line = new VisualElement { pickingMode = PickingMode.Ignore };
             line.style.width = 1;
             line.style.height = Kit.Compact ? 56 : 64;
-            line.style.backgroundColor = Palette.Alpha(Palette.Text, 0.35f);
+            line.style.backgroundColor = Palette.DeskEdge;
             line.style.flexShrink = 0;
             return line;
         }
 
-        void BuildBottom()
+        void BuildTop()
         {
-            Stack bar = Bar(false);
-            Stack row = Kit.HBox(Kit.Compact ? 11 : 22);
-            row.style.flexGrow = 1;
-            row.style.alignItems = Align.Center;
-            bar.Add(row);
-            (_influence, _influenceRate) = Readout(row, "Influence", Palette.Text,
-                $"Tribute gathered each month by your faithful, less {Js.Num(Balance.SiteUpkeep)} per consecrated site.\nSpent on every worldly design. Keep a reserve for when the stars align.");
-            (_dread, _dreadRate) = Readout(row, "Dread", Palette.Omen,
-                $"The dark currency of the rites, distilled from sacrifice, regional Madness (Madness/{Js.Num(Balance.MadnessDreadDivisor)}/month), and omens.\nSites demand 60, 100, and 160. The final rite demands 100.");
+            _topBar = Bar(true);
+            var row = _topBar;
+            row.style.justifyContent = Justify.SpaceBetween;
+            var clock = Kit.VBox(3);
+            _phase = Kit.Caption("", Palette.CultBright);
+            _phase.name = "clock-status";
+            clock.Add(_phase);
+            _date = Kit.Label("", Kit.Compact ? 20 : 27, Palette.Lamp, Fonts.BodyBold);
+            clock.Add(_date);
+            _saveWarning = Kit.Caption("SAVE FAILED", Palette.DangerBright);
+            _saveWarning.name = "save-warning";
+            clock.Add(_saveWarning);
+            row.Add(clock);
+            if (!Kit.Compact) row.Add(Divider());
+            (_influence, _influenceRate) = Readout(row, "Influence", Palette.Lamp, "");
+            (_dread, _dreadRate) = Readout(row, "Dread", Palette.OmenBright, "");
             _dreadRate.name = "dread-madness-rate";
-            _followers = Readout(row, "Followers", Palette.Cult, "Living devotees sworn to the dreamer across every realm.").value;
-            Stack talents = Kit.VBox(3);
+            _followers = Readout(row, "Followers", Palette.CultBright, "Living devotees sworn to the dreamer across every realm.").value;
+            Stack talents = Kit.VBox(0);
             talents.name = "talents";
-            talents.Add(Kit.Caption("Talents"));
+            talents.Add(Kit.Caption("Talents", Palette.LampDim));
             _talents = Kit.Button("", () => OpenDialog("talents"));
             _talents.name = "talents-button";
-            _talents.style.minWidth = Kit.Compact ? 112 : 148;
-            _talents.style.fontSize = Kit.Compact ? 16 : 18;
+            _talents.style.minWidth = Kit.Compact ? 108 : 146;
+            _talents.style.fontSize = 18;
             Fonts.Apply(_talents, Fonts.BodyBold);
             _talents.tooltip = "Open the cult's talent tree.  (T)";
+            _talents.style.paddingTop = _talents.style.paddingBottom = 2;
+            _talents.style.paddingLeft = _talents.style.paddingRight = 5;
+            _talents.style.minHeight = Kit.Touch ? 35 : 30;
             talents.Add(_talents);
             _talentsNote = Kit.Label("", 12, Palette.Warn, Fonts.TypeBold);
             _talentsNote.name = "talents-note";
@@ -310,7 +304,7 @@ namespace Awakening.UI
 
             _capstoneBox = Kit.VBox(2);
             _capstoneBox.name = "capstone-quick";
-            _capstoneBox.Add(Kit.Caption("Capstone", Palette.Omen));
+            _capstoneBox.Add(Kit.Caption("Capstone", Palette.OmenBright));
             Action openInvoke = () =>
             {
                 if (_invokableId != "") Dialogs.OpenInvoke(_invokableId);
@@ -321,15 +315,104 @@ namespace Awakening.UI
             _capstoneInvoke.style.fontSize = Kit.Compact ? 12 : 13;
             _capstoneInvoke.style.paddingLeft = _capstoneInvoke.style.paddingRight = Kit.Compact ? 6 : 10;
             _capstoneInvoke.style.minHeight = Kit.Touch ? 34 : 28;
+            _capstoneInvoke.style.backgroundColor = Palette.Paper;
             _capstoneBox.Add(_capstoneInvoke);
-            _capstoneSub = Kit.Label(Kit.Compact ? "FORGETS" : "WORLD FORGETS", 12, Palette.Omen, Fonts.TypeBold);
+            _capstoneSub = Kit.Label("", 12, Palette.OmenBright, Fonts.TypeBold);
             _capstoneBox.Add(_capstoneSub);
             Kit.SetVisible(_capstoneBox, false);
             row.Add(_capstoneBox);
 
-            row.Add(Divider());
+            Stack awareness = Kit.VBox(2);
+            awareness.name = "awareness";
+            awareness.style.alignItems = Align.Center;
+            awareness.tooltip = !_game.State.God.Victory.UsesRite
+                ? "Awareness rises with cult growth and open worship. At 100% the network is hunted to extinction."
+                : "How far waking humanity suspects the truth. It rises with your share of mankind, with open worship, and with consecrated sites.\nIt chokes tribute and recruitment. At 100% the network is hunted to extinction.";
+            _awarenessCaption = Kit.Label(Kit.Compact ? "AWARENESS" : "WORLD AWARENESS", Kit.Compact ? 14 : 13, Palette.LampDim, Fonts.TypeBold);
+            _awareness = new AwarenessGauge();
+            awareness.Add(_awarenessCaption);
+            // Losing and winning are the two numbers the ledger sets largest.
+            Stack awarenessRow = Kit.Compact ? Kit.VBox(2) : Kit.HBox(8);
+            awarenessRow.style.alignItems = Align.Center;
+            if (!Kit.Compact) awarenessRow.Add(_awareness);
+            _awarenessValue = Kit.Label("", Kit.Compact ? 25 : 27, Palette.Lamp, Fonts.BodyBold);
+            _awarenessValue.name = "awareness-value";
+            awarenessRow.Add(_awarenessValue);
+            if (Kit.Compact) awarenessRow.Add(_awareness);
+            awareness.Add(awarenessRow);
+            row.Add(awareness);
 
-            Stack ticker = Kit.VBox(3);
+            Stack right = Kit.HBox(Kit.Touch ? 6 : 0);
+            var speeds = new[] { ("pause", "Pause  (Space)", 0), ("play", "Normal speed  (1)", 1), ("fast", "Double speed  (2)", 2) };
+            foreach (var (glyph, hint, speed) in speeds)
+            {
+                var button = new IconButton(glyph, hint, () => _game.SetSpeed(speed));
+                right.Add(button);
+                _speed.Add(button);
+            }
+            var gap = new VisualElement();
+            gap.style.width = Kit.Compact ? 0 : 12;
+            right.Add(gap);
+            right.Add(new IconButton("menu", "Menu  (Esc)", () => OpenDialog("menu")));
+            if (Kit.Touch)
+            {
+                // Let the four targets share any width left after the resource counters.
+                right.style.flexShrink = 1;
+                float size = !Kit.Compact && Screen.height <= 540 ? 86 : 66;
+                foreach (var control in right.Children().OfType<IconButton>())
+                {
+                    control.style.width = control.style.height = size;
+                    control.style.flexShrink = 1;
+                }
+            }
+            else if (Kit.Compact)
+                foreach (var control in right.Children().OfType<IconButton>()) control.style.width = 44;
+            row.Add(right);
+        }
+
+        void BuildBottom()
+        {
+            _ledger = Bar(false);
+            Stack sites = Kit.VBox(2);
+            sites.name = "sites";
+            _sitesBox = sites;
+            _sitesCaption = Kit.Label("", Kit.Compact ? 14 : 13, Palette.LampDim, Fonts.TypeBold);
+            _sites = new SiteSeals();
+            sites.Add(_sitesCaption);
+            Stack sitesRow = Kit.HBox(8);
+            sitesRow.style.alignItems = Align.Center;
+            sitesRow.Add(_sites);
+            _sitesValue = Kit.Label("", Kit.Compact ? 22 : 26, Palette.CultBright, Fonts.BodyBold);
+            _sitesValue.name = "sites-value";
+            sitesRow.Add(_sitesValue);
+            Kit.SetVisible(sitesRow, _game.State.God.Victory.UsesRite);
+            sites.Add(sitesRow);
+            _countdown = Kit.Body("", Kit.Compact ? 17 : 14, Palette.LampDim, Fonts.TypeBold);
+            _countdown.style.width = Kit.Compact ? 162 : 267;
+            sites.Add(_countdown);
+            _ledger.Add(sites);
+            _ledger.Add(Divider());
+
+            _rite = Kit.Primary("Final Rite", () => OpenDialog("alignment"));
+            _rite.style.flexShrink = 0;
+
+        }
+
+        void BuildOverlays()
+        {
+            _dispatchRow = Kit.HBox(Kit.Compact ? 6 : 16);
+            _dispatchRow.name = "dispatches";
+            _dispatchRow.style.position = Position.Absolute;
+            _dispatchRow.style.top = Top;
+            _dispatchRow.style.left = _dispatchRow.style.right = 0;
+            _dispatchRow.style.height = DispatchHeight;
+            _dispatchRow.style.paddingLeft = _dispatchRow.style.paddingRight = Kit.Compact ? 8 : 16;
+            _dispatchRow.style.backgroundColor = Palette.Desk;
+            Add(_dispatchRow);
+            _threats = Kit.HBox(Kit.Compact ? 6 : 12);
+            _threats.name = "threat-stack";
+            _dispatchRow.Add(_threats);
+            Stack ticker = Kit.VBox(0);
             _tickerBox = ticker;
             ticker.style.flexGrow = 1;
             ticker.style.flexShrink = 1;
@@ -337,16 +420,16 @@ namespace Awakening.UI
             ticker.style.flexBasis = 0;
             ticker.style.minWidth = 0;
             ticker.style.justifyContent = Justify.Center;
-            ticker.style.maxHeight = Bottom - 12;
+            ticker.style.maxHeight = DispatchHeight - 2;
             ticker.style.overflow = Overflow.Hidden;
             ticker.pickingMode = PickingMode.Position;
             ticker.tooltip = "Open the chronicle  (C)";
             ticker.RegisterCallback<PointerDownEvent>(e =>
             {
-                if (e.button == 0) OpenDialog("chronicle");
+                if (e.button == 0) OpenDialog(_game.State.Status == "placing" ? "guide" : "chronicle");
             });
-            _tickerHead = Kit.Caption("");
-            _ticker = Kit.Body("", Kit.Compact ? 16 : 17, Palette.Text, Fonts.Italic);
+            _tickerHead = Kit.Caption("", Palette.LampDim);
+            _ticker = Kit.Body("", Kit.Compact ? 16 : 17, Palette.Lamp, Fonts.Italic);
             _ticker.style.whiteSpace = WhiteSpace.Normal;
             _ticker.style.maxHeight = TickerHeight;
             _ticker.style.overflow = Overflow.Hidden;
@@ -354,73 +437,12 @@ namespace Awakening.UI
             _ticker.RegisterCallback<GeometryChangedEvent>(_ => FitTicker());
             ticker.Add(_tickerHead);
             ticker.Add(_ticker);
-            row.Add(ticker);
-            VisualElement second = Divider();
-            row.Add(second);
-            // Short screens drop the ticker; the chronicle stays a key, a menu entry and the telegrams.
-            if (Kit.Compact)
-            {
-                Kit.SetVisible(ticker, false);
-                Kit.SetVisible(second, false);
-            }
-
-            Stack awareness = Kit.VBox(2);
-            awareness.name = "awareness";
-            awareness.style.alignItems = Align.Center;
-            awareness.tooltip = "How far waking humanity suspects the truth. It rises with your share of mankind, with open worship, and with consecrated sites.\nIt chokes tribute and recruitment. At 100% the network is hunted to extinction.";
-            _awarenessCaption = Kit.Caption("");
-            _awareness = new AwarenessGauge();
-            awareness.Add(_awarenessCaption);
-            // Losing and winning are the two numbers the ledger sets largest.
-            Stack awarenessRow = Kit.HBox(8);
-            awarenessRow.style.alignItems = Align.Center;
-            awarenessRow.Add(_awareness);
-            _awarenessValue = Kit.Label("", 31, Palette.Text, Fonts.BodyBold);
-            _awarenessValue.name = "awareness-value";
-            Kit.SetVisible(_awarenessValue, !Kit.Compact);
-            awarenessRow.Add(_awarenessValue);
-            awareness.Add(awarenessRow);
-            row.Add(awareness);
-
-            Stack sites = Kit.VBox(6);
-            sites.name = "sites";
-            _sitesBox = sites;
-            _sitesCaption = Kit.Caption("");
-            _sites = new SiteSeals();
-            sites.Add(_sitesCaption);
-            Stack sitesRow = Kit.HBox(8);
-            sitesRow.style.alignItems = Align.Center;
-            sitesRow.Add(_sites);
-            _sitesValue = Kit.Label("", 31, Palette.Cult, Fonts.BodyBold);
-            _sitesValue.name = "sites-value";
-            Kit.SetVisible(_sitesValue, !Kit.Compact);
-            sitesRow.Add(_sitesValue);
-            sites.Add(sitesRow);
-            row.Add(sites);
-
-            _rite = Kit.Primary("Final Rite", () => OpenDialog("alignment"));
-            _rite.style.flexShrink = 0;
-            row.Add(_rite);
-        }
-
-        void BuildOverlays()
-        {
-            // Threat clippings scroll when they would reach the timetable or the ledger.
-            _threatScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            _threatScroll.AddToClassList("aw-scroll");
-            _threatScroll.style.position = Position.Absolute;
-            _threatScroll.pickingMode = PickingMode.Ignore;
-            _threatScroll.RegisterCallback<GeometryChangedEvent>(_ => Map.RefreshLabels());
-            Add(_threatScroll);
-            _threats = Kit.VBox(8);
-            _threats.name = "threat-stack";
-            _threats.style.width = Kit.Compact ? 250 : 310;
-            _threatScroll.Add(_threats);
-            _threats.RegisterCallback<GeometryChangedEvent>(_ => QueueLayout());
+            _dispatchRow.Add(ticker);
+            _dispatchRow.RegisterCallback<GeometryChangedEvent>(_ => QueueLayout());
 
             _toasts = Kit.VBox(6);
             _toasts.style.position = Position.Absolute;
-            _toasts.style.top = Top + 14;
+            _toasts.style.top = Top + DispatchHeight + 12;
             _toasts.style.width = 600;
             _toasts.style.left = new StyleLength(new Length(50, LengthUnit.Percent));
             _toasts.style.translate = new Translate(-300, 0);
@@ -428,10 +450,12 @@ namespace Awakening.UI
             Add(_toasts);
 
             // The ritual timetable and rite margin band: compact when calm, louder as margin shrinks.
-            _banner = Kit.Panel(Palette.PaperLight, Palette.Warn, Kit.Compact ? new Vector4(8, 4, 8, 4) : new Vector4(14, 7, 14, 8), 0.1f, Kit.Compact ? 2 : 4);
+            _banner = Kit.VBox(Kit.Compact ? 2 : 4);
             _banner.name = "rite-banner";
-            _banner.style.position = Position.Absolute;
-            _banner.style.bottom = Bottom + (Kit.Compact ? 10 : 14);
+            _banner.style.flexGrow = 1;
+            _banner.style.flexBasis = 0;
+            _banner.style.minWidth = 0;
+            _banner.style.paddingTop = _banner.style.paddingBottom = 6;
             _banner.pickingMode = PickingMode.Position;
             _bannerHeadRow = Kit.HBox(10);
             _bannerHeadRow.style.alignItems = Align.Center;
@@ -444,6 +468,7 @@ namespace Awakening.UI
             _concede = Kit.Stamp("LET THE STARS PASS", concedeAction, Accent.Danger);
             _concede.name = "concede-button";
             _concede.userData = concedeAction;
+            _concede.style.backgroundColor = Palette.PaperLight;
             _concede.style.fontSize = Kit.Compact ? 12 : 13;
             _concede.style.flexShrink = 0;
             if (Kit.Touch) _concede.style.minHeight = 32;
@@ -456,7 +481,13 @@ namespace Awakening.UI
             };
             _bannerToggle = Kit.Link("MORE", toggleBanner);
             _bannerToggle.userData = toggleBanner;
+            _bannerToggle.style.color = Palette.Lamp;
             _bannerToggle.style.flexShrink = 0;
+            if (Kit.Compact)
+            {
+                _bannerToggle.style.fontSize = 16;
+                _bannerToggle.style.paddingLeft = _bannerToggle.style.paddingRight = 8;
+            }
             Kit.SetVisible(_bannerToggle, false);
             _bannerHeadRow.Add(_bannerHead);
             _bannerHeadRow.Add(_concede);
@@ -473,56 +504,39 @@ namespace Awakening.UI
             _riteHaltedBox.style.borderLeftColor = Palette.Danger;
             _riteHaltedBox.style.paddingLeft = _riteHaltedBox.style.paddingRight = 8;
             _riteHaltedBox.style.paddingTop = _riteHaltedBox.style.paddingBottom = Kit.Compact ? 2 : 4;
-            _riteHaltedText = Kit.Body("", Kit.Compact ? 12 : 13, Palette.Danger, Fonts.BodyBold);
+            _riteHaltedText = Kit.Body("", Kit.Compact ? 12 : 15, Palette.DangerBright, Fonts.BodyBold);
             _riteHaltedText.name = "rite-halted-reasons";
             _riteHaltedBox.Add(_riteHaltedText);
             Kit.SetVisible(_riteHaltedBox, false);
             _banner.Add(_riteHaltedBox);
-            _bannerCause = Kit.Body("", Kit.Compact ? 12 : 14, Palette.Danger, Fonts.BodyBold);
+            _bannerCause = Kit.Body("", Kit.Compact ? 12 : 15, Palette.DangerBright, Fonts.BodyBold);
             _bannerCause.name = "rite-doomed-cause";
             Kit.SetVisible(_bannerCause, false);
             _banner.Add(_bannerCause);
-            _marginBox = Kit.VBox(Kit.Compact ? 2 : 4);
-            _marginBox.name = "rite-margin";
-            _marginLine = Kit.Body("", Kit.Compact ? 12 : 15, Palette.Text, Fonts.BodyBold);
-            _marginLine.name = "rite-margin-line";
-            _marginChips = new Flow(Kit.Compact ? 4 : 6, Kit.Compact ? 2 : 4);
-            _marginChips.name = "rite-margin-sites";
-            _siteDetail = Kit.HBox(8);
-            _siteDetail.name = "rite-site-detail";
-            _siteDetail.style.alignItems = Align.Center;
-            Kit.SetVisible(_siteDetail, false);
-            _timeline = new RiteTimeline();
-            _timeline.name = "rite-timeline";
-            _timeline.tooltip = "The celestial timetable. Verdigris: months left to raise the missing sites. Amber: sites under consecration. Violet: the alignment, when the deep may be unsealed.";
-            _marginBox.Add(_timeline);
-            _marginBox.Add(_marginLine);
-            _marginBox.Add(_marginChips);
-            _marginBox.Add(_siteDetail);
-            _banner.Add(_marginBox);
-            _bannerText = Kit.Body("", Kit.Compact ? 12 : 13, Palette.Muted);
+            _siteForecast = new SiteForecast(Refresh, id => OpenMarker(id, "rites"));
+            _banner.Add(_siteForecast);
+            _bannerText = Kit.Body("", Kit.Compact ? 14 : 15, Palette.LampDim);
             _bannerText.name = "rite-forecast-text";
             Kit.SetVisible(_bannerText, !Kit.Compact);
             _banner.Add(_bannerText);
             _banner.tooltip = "Ritual timetable and rite margin";
-            Add(_banner);
+            _ledger.Add(_banner);
+            _ward = Kit.Body("", 16, Palette.CultBright, Fonts.BodyBold);
+            _ward.name = "ward";
+            _ward.style.width = 196;
+            _ledger.Add(_ward);
+            _ledger.Add(_rite);
             _banner.RegisterCallback<GeometryChangedEvent>(_ => QueueLayout());
 
-            _prompt = Kit.Panel(Palette.Paper, Palette.PaperEdge, new Vector4(26, 16, 26, 16));
-            Kit.Frame(_prompt, Palette.Alpha(Palette.Cult, 0.6f), 5f);
-            _prompt.style.position = Position.Absolute;
-            _prompt.style.top = Top + 22;
-            _prompt.style.width = 580;
-            _prompt.style.left = new StyleLength(new Length(50, LengthUnit.Percent));
-            _prompt.style.translate = new Translate(-290, 0);
-            _prompt.pickingMode = PickingMode.Ignore;
-            Label title = Kit.Label("Choose where the dream first takes root", 27, Palette.Cult, Fonts.Display);
-            title.style.unityTextAlign = TextAnchor.MiddleCenter;
-            Label sub = Kit.Body("Mark a shore upon the chart · populous lands yield swift converts; smaller realms sustain a site with fewer souls", 15, Palette.Muted, Fonts.Italic);
-            sub.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _prompt.Add(title);
-            _prompt.Add(sub);
-            Add(_prompt);
+            // Before the first cell the ledger has no timetable. Keep every shore visible.
+            _prompt = Kit.VBox(3);
+            _prompt.name = "foundation-prompt";
+            _prompt.style.flexGrow = 1;
+            _prompt.style.flexBasis = 0;
+            _prompt.Add(Kit.Body("Choose a region for your first cell", Kit.Compact ? 19 : 25, Palette.CultBright, Fonts.Display));
+            if (_game.State.God.Victory.UsesRite)
+                _prompt.Add(Kit.Body("Smaller regions need fewer followers to sustain a ritual site.", 16, Palette.Lamp));
+            _ledger.Add(_prompt);
 
             _goals = Kit.Panel(Palette.PaperLight, Palette.PaperEdge, new Vector4(12, 9, 12, 10), 0.1f, 3);
             _goals.name = "first-run-goals";
@@ -538,7 +552,7 @@ namespace Awakening.UI
             _resetView.tooltip = "Restore the whole chart  (R)";
             _resetView.style.fontSize = 17;
             _resetView.style.position = Position.Absolute;
-            _resetView.RegisterCallback<GeometryChangedEvent>(_ => Map.RefreshLabels());
+            _resetView.RegisterCallback<GeometryChangedEvent>(_ => QueueLayout());
             Kit.SetVisible(_resetView, false);
             Add(_resetView);
         }
@@ -554,63 +568,45 @@ namespace Awakening.UI
             });
         }
 
-        /// <summary>The timetable owns a bottom strip; clippings and notes share the chart above it.</summary>
+        /// <summary>Reserve the dispatch row and the ledger before placing notes on the chart.</summary>
         void LayoutOverlays()
         {
             Rect screen = contentRect;
             if (screen.width <= 0 || _banner == null) return;
-            float gap = Kit.Compact ? 10f : 14f;
-            float mapRight = Selected != "" ? Panel.Width + 28 : 0;
-            float availableWidth = screen.width - mapRight - gap * 2;
-            _banner.style.left = gap;
-            _banner.style.width = availableWidth;
-            float bannerHeight = _banner.layout.height;
-            if (float.IsNaN(bannerHeight)) bannerHeight = Kit.Compact ? 64 : 90;
-            float reserved = Kit.IsVisible(_banner) && _banner.resolvedStyle.visibility == Visibility.Visible ? bannerHeight + gap : 0;
-            Map.style.bottom = Bottom + 8 + reserved;
-            var area = new Rect(gap, Top + gap, availableWidth, screen.height - Top - Bottom - gap * 2 - reserved);
-            float columnWidth = (Kit.Compact ? 250 : 310) + 12;
-            _threatAreaHeight = area.height;
+            float gap = Kit.Compact ? 8 : 12;
+            if (_ledger.layout.height > 0) Bottom = Mathf.Ceil(_ledger.layout.height);
+            float width = screen.width - (Selected == "" ? 0 : Panel.Width);
+            _dispatchRow.style.right = screen.width - width;
+            Panel.style.bottom = Map.style.bottom = Bottom;
+            _toasts.style.width = Mathf.Min(600, width - 2 * gap);
+            _toasts.style.left = width / 2;
+            _toasts.style.translate = new Translate(-Mathf.Min(600, width - 2 * gap) / 2, 0);
+            RebuildThreats(_game.State, width);
             FitTicker();
-            bool hasThreats = _threatOptions.Count > 0 && _threatOptions[0].childCount > 0;
-            int option = Kit.Compact ? 1 : 0;
-            while (option < _threatOptions.Count - 1 && _threatOptions[option].layout.height > area.height)
-                option++;
-            float threatHeight = _threatOptions.Count > 0 ? _threatOptions[option].layout.height : 0;
-            if (float.IsNaN(threatHeight)) threatHeight = 0;
-            _threatOption = option;
-            for (int i = 0; i < _threatOptions.Count; i++)
-                _threatOptions[i].style.visibility = i == option ? Visibility.Visible : Visibility.Hidden;
-            _threats.style.height = threatHeight;
-            _threatScroll.style.left = area.x;
-            _threatScroll.style.top = area.y;
-            _threatScroll.style.width = columnWidth;
-            _threatScroll.style.height = threatHeight;
-            _threatScroll.pickingMode = hasThreats ? PickingMode.Position : PickingMode.Ignore;
+            float top = Top + DispatchHeight;
+            var area = new Rect(gap, top + gap, width - gap * 2, screen.height - top - Bottom - gap * 2);
             Vector2 button = Kit.IsVisible(_resetView) ? _resetView.layout.size : Vector2.zero;
             bool hasReset = Kit.IsVisible(_resetView) && button.x > 0 && button.y > 0;
-            _resetView.style.left = area.xMax - button.x;
+            _resetView.style.right = screen.width - area.xMax;
             _resetView.style.top = area.y;
             float belowButton = area.y + (hasReset ? button.y + 8 : 0);
-            var clippings = new Rect(area.x, area.y, columnWidth, threatHeight);
             var resetRect = hasReset ? new Rect(area.xMax - button.x, area.y, button.x, button.y) : Rect.zero;
             bool Blocked(Rect rect)
             {
                 if (rect.width <= 0 || rect.height <= 0 || float.IsNaN(rect.width) || float.IsNaN(rect.height)) return true;
                 if (rect.yMax > area.yMax || rect.yMin < area.y || rect.xMin < area.x || rect.xMax > area.xMax) return true;
                 Rect padded = Draw2D.Grow(rect, 2f);
-                if (hasThreats && padded.Overlaps(clippings)) return true;
                 if (hasReset && padded.Overlaps(resetRect)) return true;
                 return false;
             }
             Rect noteRect = Rect.zero;
             bool noteShown = false;
-            if (_note != null)
+            if (_note != null && Kit.IsVisible(_note))
             {
                 var noteSize = new Vector2(_note.resolvedStyle.width, _note.layout.height);
                 var spot = new Rect(new Vector2(area.x, area.yMax - noteSize.y), noteSize);
                 if (Kit.Compact || Blocked(spot)) spot.position = new Vector2(area.xMax - noteSize.x, belowButton);
-                noteShown = !Blocked(spot);
+                noteShown = !Blocked(spot) && (!_urgent || _noteId == "threat");
                 _note.style.visibility = noteShown ? Visibility.Visible : Visibility.Hidden;
                 if (noteShown)
                 {
@@ -627,7 +623,7 @@ namespace Awakening.UI
             }
             if (_goals != null && Kit.IsVisible(_goals))
             {
-                if (Kit.Compact && noteShown)
+                if (_urgent || (Kit.Compact && noteShown))
                 {
                     _goals.style.visibility = Visibility.Hidden;
                 }
@@ -661,39 +657,42 @@ namespace Awakening.UI
 
         internal IEnumerable<VisualElement> VisibleMapOverlays()
         {
-            yield return _threatScroll;
+            yield return _dispatchRow;
             yield return _note;
             yield return _goals;
             yield return _resetView;
-            yield return _prompt;
             yield return _toasts;
             yield return Panel;
         }
 
         public void SetModalOpen(bool open)
         {
+            GameState s = _game.State;
+            if (s != null)
+            {
+                bool unsaved = _game.Blocked && !string.IsNullOrEmpty(_game.StorageNotice);
+                _phase.text = s.Status == "placing" ? "FOUNDATION" : GameEngine.IsOver(s) ? "ARCHIVE" :
+                    s.Speed == 0 || open ? "PAUSED" : s.Speed == 1 ? "▶  1×" : "▶▶  2×";
+                Kit.SetVisible(_saveWarning, unsaved);
+                _phase.parent.tooltip = unsaved ? _game.StorageNotice : "";
+            }
             _banner.style.visibility = open ? Visibility.Hidden : Visibility.Visible;
             QueueLayout();
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        internal IEnumerable<VisualElement> LayoutLedger => _rite.parent.Children();
+        internal VisualElement LayoutTopBar => _topBar;
         internal (VisualElement node, string name)[] LayoutOverlaysToCheck => new[]
         {
             ((VisualElement)_banner, "timetable"), ((VisualElement)_note, "note"),
             ((VisualElement)_goals, "first-run goals"),
-            ((VisualElement)_resetView, "whole-world button"), ((VisualElement)_threatScroll, "threat clippings"),
+            ((VisualElement)_resetView, "whole-world button"), ((VisualElement)_dispatchRow, "dispatches"),
         };
-        internal VisualElement LayoutThreatScroll => _threatScroll;
-        internal IEnumerable<VisualElement> LayoutThreatCards => _threatOptions.SelectMany(option => option.Children());
-        internal VisualElement LayoutLedgerBar => _rite.parent.parent;
+        internal VisualElement LayoutDispatches => _dispatchRow;
+        internal VisualElement LayoutLedgerBar => _ledger;
         internal Label LayoutTicker => _ticker;
-        internal int LayoutThreatOption => _threatOption;
-        internal float[] LayoutThreatHeights => _threatOptions.Select(option => option.layout.height).ToArray();
-        internal float LayoutThreatAvailableHeight => _threatAreaHeight;
         internal void LayoutSetTicker(LogEntry entry) => SetTicker(entry);
         internal VisualElement LayoutBanner => _banner;
-        internal void LayoutToggleThreat(string id) => ToggleThreat(id);
         internal string LayoutCountdown => _countdown.text;
         internal void ExpandLayoutTimetable()
         {
@@ -718,7 +717,7 @@ namespace Awakening.UI
             bool placing = s.Status == "placing";
             bool over = GameEngine.IsOver(s);
             int month = s.ElapsedMonths;
-            _date.text = Format.Date(month);
+            _date.text = Kit.Compact ? Format.DateShort(month) : Format.Date(month);
             // One clock: the deadline that matters now. Funding the sites comes due before the alignment.
             (string deadline, string deadlineLevel) = Notes.NextDeadline(s);
             switch (s.Status)
@@ -726,25 +725,26 @@ namespace Awakening.UI
                 case "placing":
                 case "playing": _countdown.text = deadline; break;
                 case "alignment":
-                case "awakening": _countdown.text = $"THE STARS ARE RIGHT · {Balance.Deadline - month} MONTHS LEFT"; break;
-                default: _countdown.text = s.Status == "won" ? "CTHULHU AWAKENS" : "THE ARCHIVE CLOSES"; break;
+                case "awakening": _countdown.text = (Kit.Compact ? "" : "THE STARS ARE RIGHT · ") + Format.Months(Balance.Deadline - month).ToUpperInvariant() + " LEFT"; break;
+                default: _countdown.text = s.Status == "won" ? s.God.Name.ToUpperInvariant() + " AWAKENS" : "THE ARCHIVE CLOSES"; break;
             }
-            RiteStatus riteStatus = Forecast.Rite(s);
-            bool riteHalted = s.Status == "awakening" && riteStatus.Blockers.Count > 0;
+            bool usesRite = s.God.Victory.UsesRite;
+            RiteStatus riteStatus = usesRite ? Forecast.Rite(s) : null;
+            bool riteHalted = usesRite && s.Status == "awakening" && riteStatus.Blockers.Count > 0;
             // The deadline brightens as it nears: amber when tight, red in the last year, verdigris once aligned.
             bool playing = s.Status == "playing";
             _countdown.style.color = riteHalted ? Palette.DangerBright
                 : s.Status == "alignment" || s.Status == "awakening" || s.Status == "won" ? Palette.CultBright
                 : playing && deadlineLevel == "doomed" ? Palette.DangerBright
                 : playing && deadlineLevel == "tight" ? Palette.WarnBright : Palette.LampDim;
-            _countdown.style.fontSize = Kit.Compact ? 13 : 14;
-            _countdown.tooltip = s.Status == "playing" || s.Status == "placing"
+            _countdown.tooltip = usesRite && (s.Status == "playing" || s.Status == "placing")
                 ? $"The stars align from {Format.Date(Balance.PreparationMonths)} to {Format.Date(Balance.Deadline)}. Each unhallowed site requires {Format.Months(GameEngine.SiteMonths(s))} of consecration and must be raised beforehand."
                 : "";
             if (s.Status == "awakening")
             {
-                string prefix = riteHalted ? "RITE HALTED" : Stories.PhaseName(s);
-                _countdown.text = $"{prefix} {riteStatus.Progress} / {riteStatus.Required} · {Balance.Deadline - month} MONTHS LEFT";
+                string phase = s.Progress is CthulhuProgress ? Stories.PhaseName(s) : "FINAL RITE";
+                _countdown.text = Kit.Compact ? phase + "\n" + _countdown.text
+                    : $"{(riteHalted ? "RITE HALTED" : phase)} · CLOSES {Format.Date(Balance.Deadline).ToUpperInvariant()}";
             }
             for (int i = 0; i < _speed.Count; i++)
             {
@@ -756,15 +756,16 @@ namespace Awakening.UI
             double upkeep = Derived.SiteUpkeep(s);
             double net = Derived.NetInfluencePerMonth(s);
             _influenceRate.text = Format.Rate(net) + (Kit.Compact ? " / MO" : " / MONTH");
-            _influence.parent.tooltip = $"Tribute gathered each month by your faithful{(upkeep > 0 ? $", less {Js.Num(upkeep)} for altar upkeep" : "")}.\nSpent on every worldly design. Keep a reserve for when the stars align.";
-            _influenceRate.style.color = net < 0 ? Palette.Danger : Palette.Muted;
+            _influence.parent.tooltip = !usesRite ? "Tribute gathered each month by your faithful. Spend it on orders and talents."
+                : $"Tribute gathered each month by your faithful{(upkeep > 0 ? $", less {Js.Num(upkeep)} for altar upkeep" : "")}.\nSpent on every worldly design. Keep a reserve for when the stars align.";
+            _influenceRate.style.color = net < 0 ? Palette.DangerBright : Palette.CultBright;
             _dread.text = Format.Count(s.Dread);
-            double madDread = Js.RoundHalfUp((GameEngine.MadnessDreadTotal(s) + Stories.ProphetDread(s)) * 10) / 10;
+            double madDread = Js.RoundHalfUp((GameEngine.MadnessDreadTotal(s) + (s.Progress is CthulhuProgress ? Stories.ProphetDread(s) : 0)) * 10) / 10;
             if (madDread > 0)
             {
                 string rateNum = Js.Num(madDread);
                 _dreadRate.text = Kit.Compact ? $"+{rateNum} / MO" : $"+{rateNum} / MONTH";
-                _dreadRate.style.color = Palette.Omen;
+                _dreadRate.style.color = Palette.OmenBright;
                 _dread.parent.tooltip = $"The dark currency of the rites. Madness and prophets currently yield +{rateNum} Dread/month.\nAlso reaped from sacrifice and omens. Sites demand 60, 100, and 160. The final rite demands 100.";
             }
             else
@@ -773,12 +774,13 @@ namespace Awakening.UI
                 _dreadRate.style.color = Palette.Muted;
                 _dread.parent.tooltip = $"The dark currency of the rites, distilled from sacrifice, regional Madness (Madness/{Js.Num(Balance.MadnessDreadDivisor)}/month), and omens.\nSites demand 60, 100, and 160. The final rite demands 100.";
             }
+            if (!usesRite) _dread.parent.tooltip = $"Sacrifices, omens and Madness yield Dread. Each cell generates Madness/{Js.Num(Balance.MadnessDreadDivisor)} Dread per month.";
             _followers.text = Format.Count(Derived.TotalFollowers(s));
             RefreshTalents(s, placing, over);
-            if (Kit.Compact && _invokableId != "" && _talentsNote.text == "")
+            if (Kit.Compact && _invokableId != "")
             {
                 _talentsNote.text = "INVOKE READY";
-                _talentsNote.style.color = Palette.Omen;
+                _talentsNote.style.color = Palette.OmenBright;
             }
 
             LogEntry last = s.Log.Count > 0 ? s.Log[s.Log.Count - 1] : null;
@@ -786,32 +788,15 @@ namespace Awakening.UI
 
             _awareness.Value = s.Awareness;
             int awarenessPct = (int)Math.Floor(s.Awareness);
-            _awarenessCaption.text = Kit.Compact ? "AWARENESS  " + awarenessPct + "%" : "WORLD AWARENESS";
-            _awarenessCaption.style.color = s.Awareness >= 60 ? Palette.Danger : Palette.Muted;
+            _awarenessCaption.style.color = s.Awareness >= 60 ? Palette.DangerBright : Palette.LampDim;
             _awarenessValue.text = awarenessPct + "%";
-            _awarenessValue.style.color = s.Awareness >= 60 ? Palette.Danger : Palette.Text;
+            _awarenessValue.style.color = s.Awareness >= 60 ? Palette.DangerBright : Palette.Lamp;
 
-            int ready = Derived.ReadySites(s);
-            _sites.State = s;
-            bool inRite = s.Status == "awakening";
-            string sitesTitle = inRite ? (riteHalted ? "RITE HALTED" : "FINAL RITE") : "RITUAL SITES";
-            string sitesCount = inRite ? $"{riteStatus.Progress}/{riteStatus.Required}" : $"{ready}/{Balance.RequiredSites}";
-            _sitesCaption.text = Kit.Compact ? $"{sitesTitle}  {sitesCount.Replace("/", " / ")}" : sitesTitle;
-            _sitesCaption.style.color = riteHalted ? Palette.Danger : Palette.Muted;
-            _sitesValue.text = sitesCount;
-            _sitesValue.style.color = riteHalted ? Palette.Danger : ready > 0 || inRite ? Palette.Cult : Palette.Text;
-            RitualForecast forecast = Forecast.Ritual(s);
-            _sitesBox.tooltip = riteHalted
-                ? "RITE HALTED — " + Notes.RiteHaltedSummary(riteStatus) + "\n" + Prose.ForecastText(forecast.Message)
-                : Prose.ForecastText(forecast.Message);
-            RefreshRite(s);
-            // The alignment decision gets the chronicle's space. Full entries remain in its sheet.
-            Kit.SetVisible(_tickerBox, !Kit.Compact && s.Status != "alignment");
-
-            RefreshBanner(s, forecast, riteStatus, placing, over);
+            if (usesRite) RefreshRiteLedger(s, riteStatus, riteHalted, placing, over);
+            else RefreshObjective(s, over);
             SetModalOpen(Dialogs != null && Dialogs.IsOpen);
             Kit.SetVisible(_prompt, placing);
-            RebuildThreats(s);
+            RebuildThreats(s, contentRect.width - (Selected == "" ? 0 : Panel.Width));
             Panel.Refresh();
             RefreshGoals(s);
             RefreshNote(s);
@@ -825,43 +810,76 @@ namespace Awakening.UI
             }
         }
 
-        void RefreshBanner(GameState s, RitualForecast forecast, RiteStatus riteStatus, bool placing, bool over)
+        void RefreshObjective(GameState s, bool over)
+        {
+            string goal = s.God.Victory.Goal(s);
+            _sitesCaption.text = s.God.Name.ToUpperInvariant();
+            _sitesBox.tooltip = _banner.tooltip = s.God.Victory.Title;
+            Kit.SetVisible(_rite, false);
+            Kit.SetVisible(_ward, false);
+            Kit.SetVisible(_siteForecast, false);
+            Kit.SetVisible(_bannerText, false);
+            Kit.SetVisible(_banner, !over);
+            bool canConcede = GameEngine.CanConcede(s);
+            _bannerHead.text = goal;
+            _bannerHead.style.color = canConcede ? Palette.DangerBright : Palette.CultBright;
+            Kit.SetVisible(_concede, canConcede);
+            _concede.text = "CONCEDE";
+            _concede.tooltip = "End this chronicle in defeat.";
+        }
+
+        void RefreshRiteLedger(GameState s, RiteStatus riteStatus, bool riteHalted, bool placing, bool over)
+        {
+            int ready = Derived.ReadySites(s);
+            _sites.State = s;
+            bool inRite = s.Status == "awakening";
+            string sitesTitle = inRite ? (riteHalted ? "RITE HALTED" : "FINAL RITE") : "SITES READY";
+            string sitesCount = inRite ? $"{riteStatus.Progress}/{riteStatus.Required}" : $"{ready}/{Balance.RequiredSites}";
+            _sitesCaption.text = sitesTitle;
+            _sitesCaption.style.color = riteHalted ? Palette.DangerBright : Palette.LampDim;
+            _sitesValue.text = sitesCount;
+            _sitesValue.style.color = riteHalted ? Palette.DangerBright : ready > 0 || inRite ? Palette.CultBright : Palette.Lamp;
+            RitualForecast forecast = Forecast.Ritual(s);
+            string forecastCopy = s.Status == "alignment" && ready >= Balance.RequiredSites && s.Dread < Balance.FinalDread
+                ? Prose.AwakeningReason(s) : Prose.ForecastText(forecast.Message);
+            _sitesBox.tooltip = riteHalted
+                ? "RITE HALTED — " + Notes.RiteHaltedSummary(riteStatus) + "\n" + forecastCopy
+                : forecastCopy;
+            RefreshRite(s);
+            Kit.SetVisible(_ward, !Kit.Compact && s.Status == "playing" && s.Progress is CthulhuProgress);
+            if (s.Progress is CthulhuProgress dreams)
+                _ward.text = $"Ward {dreams.Ward}/{Deep.WardMonths}\n" + (dreams.Ward >= Deep.WardMonths ? "Breach protected" :
+                    ready > 0 ? "Weaving · +1/month" : "Hold one ready site");
+            RefreshBanner(s, forecast, forecastCopy, riteStatus, placing, over);
+        }
+
+        void RefreshBanner(GameState s, RitualForecast forecast, string forecastCopy, RiteStatus riteStatus, bool placing, bool over)
         {
             RiteMargin margin = Forecast.Margin(s);
             string level = Notes.RiteBandLevel(s, margin, forecast);
-            bool visible = level != "none" && !placing && !over;
+            bool visible = !placing && !over;
             Kit.SetVisible(_banner, visible);
             if (!visible)
             {
-                _marginShown = "";
-                _selectedSiteSlot = -1;
+                _siteForecast.ResetSelection();
                 return;
             }
             bool rite = level == "rite";
             bool doomed = level == "doomed";
-            bool quiet = level == "quiet";
+            bool quiet = level == "quiet" || level == "none";
             bool canConcede = GameEngine.CanConcede(s);
             bool riteHalted = rite && riteStatus.Blockers.Count > 0;
             bool riteHealthy = margin.Fits && !riteHalted;
 
-            Color fill = quiet ? Palette.Paper : Palette.PaperLight;
-            Color edge = doomed || riteHalted ? Palette.Danger : rite ? Palette.Cult : quiet ? Palette.PaperEdge : Palette.Warn;
-            int borderWidth = quiet ? 1 : 2;
-            int leftWidth = doomed || riteHalted ? 6 : quiet ? 3 : 5;
-            _banner.style.backgroundColor = fill;
-            _banner.style.borderTopColor = _banner.style.borderBottomColor = _banner.style.borderRightColor = _banner.style.borderLeftColor = edge;
-            _banner.style.borderTopWidth = _banner.style.borderBottomWidth = _banner.style.borderRightWidth = borderWidth;
-            _banner.style.borderLeftWidth = leftWidth;
-
             Kit.SetVisible(_bannerHeadRow, !quiet || canConcede);
-            _bannerHead.text = doomed ? Notes.RiteDoomedHeadline : Notes.ForecastHeadline(s);
-            _bannerHead.style.color = doomed || riteHalted ? Palette.Danger : rite ? Palette.Cult : Palette.Warn;
+            _bannerHead.text = Notes.ForecastHeadline(s, margin);
+            _bannerHead.style.color = doomed || riteHalted ? Palette.DangerBright : rite ? Palette.CultBright : Palette.WarnBright;
             Kit.SetVisible(_concede, canConcede);
 
             Kit.SetVisible(_riteBar, rite);
             _riteBar.Max = riteStatus.Required;
             _riteBar.Value = riteStatus.Progress;
-            _riteBar.FillColor = riteHealthy ? Palette.Cult : Palette.Danger;
+            _riteBar.FillColor = riteHealthy ? Palette.CultBright : Palette.DangerBright;
 
             Kit.SetVisible(_riteHaltedBox, riteHalted);
             string haltedSummary = riteHalted ? Notes.RiteHaltedSummary(riteStatus, Kit.Compact) : "";
@@ -873,182 +891,33 @@ namespace Awakening.UI
             Kit.SetVisible(_bannerCause, doomed);
             if (doomed) _bannerCause.text = Notes.RiteDoomedCause(s, margin);
 
-            // Short screens keep the timetable to its line and chips; the strip would push it over the clippings.
-            Kit.SetVisible(_timeline, !rite && !Kit.Compact);
-            _timeline.Now = s.ElapsedMonths;
-            _timeline.FundBy = margin.Sites.Count < Balance.RequiredSites ? Notes.FundByMonth(s, margin) : -1;
-            _timeline.Late = !margin.Fits;
-            _timeline.MarkDirtyRepaint();
-            string marginText = Notes.RiteMarginLine(s, margin, Kit.Compact);
-            _marginLine.text = marginText;
-            _marginLine.style.color = doomed || riteHalted ? Palette.Danger : (margin.EarliestStart >= 0 && margin.Margin <= 6 && !margin.Started) ? Palette.Warn : Palette.Text;
-
-            string forecastCopy = Prose.ForecastText(forecast.Message);
             bool hasForecastDetail = (forecast.Urgent || rite) && !doomed && !quiet;
-            Kit.SetVisible(_bannerToggle, Kit.Compact && hasForecastDetail);
+            Kit.SetVisible(_bannerToggle, hasForecastDetail);
             _bannerToggle.text = _bannerExpanded ? "LESS" : "MORE";
-            bool showForecastText = hasForecastDetail && (!Kit.Compact || _bannerExpanded);
+            bool showForecastText = hasForecastDetail && _bannerExpanded;
             Kit.SetVisible(_bannerText, showForecastText);
             _bannerText.text = forecastCopy;
-            _banner.tooltip = doomed ? Notes.RiteDoomedHeadline + " — " + _bannerCause.text : riteHalted ? _riteHaltedText.text + "\n" + forecastCopy : forecastCopy;
+            _banner.tooltip = doomed ? _bannerHead.text + " — " + _bannerCause.text : riteHalted ? _riteHaltedText.text + "\n" + forecastCopy : forecastCopy;
 
-            int dread = (int)Math.Floor(s.Dread);
-            bool hasProcession = GameEngine.HasTalent(s, "great_procession");
-            int procRegions = hasProcession ? GameEngine.ProcessionRegions(s) : 0;
-            var keyParts = new List<string>
-            {
-                level, margin.Started.ToString(), margin.Fits.ToString(), margin.EarliestStart.ToString(), margin.LatestStart.ToString(),
-                margin.Margin.ToString(), dread.ToString(), _selectedSiteSlot.ToString(), Kit.Compact.ToString(), s.Status,
-                riteStatus.Progress.ToString(), riteStatus.Required.ToString(), riteStatus.Advancing.ToString(), haltedSummary,
-                hasProcession.ToString(), procRegions.ToString(),
-            };
-            for (int i = 0; i < Balance.RequiredSites; i++)
-            {
-                if (i < margin.Sites.Count)
-                {
-                    SiteMargin sm = margin.Sites[i];
-                    RegionState r = s.Regions[sm.Region];
-                    keyParts.Add($"{sm.Region}:{sm.MonthsLeft}:{sm.Followers}/{sm.Required}:{sm.Supported}:{sm.Scattered}:{r.Site.Dormant}:{(sm.Scattered ? r.ScatteredUntil - s.ElapsedMonths : 0)}:{GameEngine.MadnessQuickens(s, sm.Region)}:{(int)Math.Round(r.Madness, MidpointRounding.AwayFromZero)}:{GameEngine.ThreatGraceLeft(s, sm.Region)}");
-                }
-                else keyParts.Add("empty");
-            }
-            string key = string.Join("|", keyParts);
-            if (key == _marginShown && _marginChips.childCount > 0) return;
-            _marginShown = key;
-
-            _marginChips.Clear();
-            var shownRegions = new HashSet<string>();
-            for (int slot = 0; slot < Balance.RequiredSites; slot++)
-            {
-                int index = slot;
-                Action toggleSlot = () =>
-                {
-                    _selectedSiteSlot = _selectedSiteSlot == index ? -1 : index;
-                    Refresh();
-                };
-                var chip = new Button(toggleSlot) { focusable = false, name = "rite-site-" + slot };
-                chip.userData = toggleSlot;
-                chip.AddToClassList("aw-chip");
-                chip.EnableInClassList("aw-on", _selectedSiteSlot == slot);
-                if (slot < margin.Sites.Count)
-                {
-                    SiteMargin site = margin.Sites[slot];
-                    shownRegions.Add(site.Region);
-                    RegionState r = s.Regions[site.Region];
-                    chip.text = Notes.SiteChipText(s, site, Kit.Compact);
-                    chip.tooltip = Notes.SiteMarginDetail(s, site) + (Kit.Touch ? "" : "\nClick to pin detail.");
-                    Color chipColor = r.Site.Dormant || site.Scattered || !site.Supported ? Palette.Danger : site.MonthsLeft == 0 ? Palette.Cult : Palette.Omen;
-                    chip.style.color = chipColor;
-                    chip.style.borderTopColor = chip.style.borderBottomColor = chip.style.borderLeftColor = chip.style.borderRightColor = Palette.Alpha(chipColor, 0.7f);
-                }
-                else
-                {
-                    chip.text = Kit.Compact ? $"○ Site {slot + 1}" : $"○ Site {slot + 1} · unfunded";
-                    chip.tooltip = Notes.UnfundedSiteDetail(slot + 1, s);
-                    chip.style.color = Palette.Muted;
-                }
-                _marginChips.Add(chip);
-            }
-            if (riteHalted && riteStatus.Blockers != null)
-            {
-                foreach (RiteBlocker blocker in riteStatus.Blockers)
-                {
-                    if (shownRegions.Contains(blocker.Region)) continue;
-                    string target = blocker.Region;
-                    Action openBlocker = () => Select(target);
-                    var bChip = new Button(openBlocker) { focusable = false, name = "rite-blocker-" + blocker.Region };
-                    bChip.userData = openBlocker;
-                    bChip.AddToClassList("aw-chip");
-                    bChip.text = $"× {GameData.Regions[blocker.Region].Name} · {blocker.Reason}";
-                    bChip.tooltip = $"Halting the final rite ({Notes.RiteBlockerReason(blocker.Reason)}). Click to open case file.";
-                    bChip.style.color = Palette.Danger;
-                    bChip.style.borderTopColor = bChip.style.borderBottomColor = bChip.style.borderLeftColor = bChip.style.borderRightColor = Palette.Alpha(Palette.Danger, 0.7f);
-                    _marginChips.Add(bChip);
-                }
-            }
-            if (!margin.Started)
-            {
-                bool enoughDread = dread >= Balance.FinalDread;
-                Color dreadColor = enoughDread ? Palette.Cult : (s.Status == "alignment" || level == "tight" || doomed) ? Palette.Warn : Palette.Omen;
-                var dreadBadge = Kit.Label($"DREAD {dread}/{Balance.FinalDread}", 12, dreadColor, Fonts.TypeBold);
-                dreadBadge.name = "rite-margin-dread";
-                dreadBadge.style.fontSize = 12;
-                dreadBadge.pickingMode = PickingMode.Position;
-                dreadBadge.style.paddingLeft = dreadBadge.style.paddingRight = Kit.Compact ? 6 : 7;
-                dreadBadge.style.paddingTop = dreadBadge.style.paddingBottom = Kit.Touch ? 3 : 2;
-                dreadBadge.style.borderTopWidth = dreadBadge.style.borderBottomWidth = dreadBadge.style.borderLeftWidth = dreadBadge.style.borderRightWidth = 1;
-                dreadBadge.style.borderTopColor = dreadBadge.style.borderBottomColor = dreadBadge.style.borderLeftColor = dreadBadge.style.borderRightColor = Palette.Alpha(dreadColor, 0.7f);
-                dreadBadge.style.backgroundColor = Palette.Alpha(dreadColor, 0.08f);
-                dreadBadge.tooltip = enoughDread
-                    ? $"Dread reserved: {dread} of {Balance.FinalDread} needed for the final rite."
-                    : $"Dread reserved: {dread} of {Balance.FinalDread}. Need {Balance.FinalDread - dread} more before beginning the final rite.";
-                _marginChips.Add(dreadBadge);
-
-                if (hasProcession)
-                {
-                    bool procMet = procRegions >= Balance.ProcessionPublicRegions;
-                    Color procColor = procMet ? Palette.Cult : Palette.Warn;
-                    string procText = procMet
-                        ? $"PROCESSION {procRegions}/{Balance.ProcessionPublicRegions} · {Balance.ProcessionRiteMonths}m"
-                        : $"PROCESSION {procRegions}/{Balance.ProcessionPublicRegions}";
-                    var procBadge = Kit.Label(procText, 12, procColor, Fonts.TypeBold);
-                    procBadge.name = "rite-margin-procession";
-                    procBadge.style.fontSize = 12;
-                    procBadge.pickingMode = PickingMode.Position;
-                    procBadge.style.paddingLeft = procBadge.style.paddingRight = Kit.Compact ? 6 : 7;
-                    procBadge.style.paddingTop = procBadge.style.paddingBottom = Kit.Touch ? 3 : 2;
-                    procBadge.style.borderTopWidth = procBadge.style.borderBottomWidth = procBadge.style.borderLeftWidth = procBadge.style.borderRightWidth = 1;
-                    procBadge.style.borderTopColor = procBadge.style.borderBottomColor = procBadge.style.borderLeftColor = procBadge.style.borderRightColor = Palette.Alpha(procColor, 0.7f);
-                    procBadge.style.backgroundColor = Palette.Alpha(procColor, 0.08f);
-                    procBadge.tooltip = Prose.TalentYield(s, "great_procession");
-                    _marginChips.Add(procBadge);
-                }
-            }
-
-            _siteDetail.Clear();
-            bool showDetail = _selectedSiteSlot >= 0 && _selectedSiteSlot < Balance.RequiredSites;
-            Kit.SetVisible(_siteDetail, showDetail);
-            if (showDetail)
-            {
-                if (_selectedSiteSlot < margin.Sites.Count)
-                {
-                    SiteMargin site = margin.Sites[_selectedSiteSlot];
-                    Label detail = Kit.Body(Notes.SiteMarginDetail(s, site), Kit.Compact ? 12 : 14, Palette.Text, Fonts.Italic);
-                    detail.style.flexGrow = 1;
-                    detail.style.flexShrink = 1;
-                    _siteDetail.Add(detail);
-                    string targetRegion = site.Region;
-                    Action openFile = () => Select(targetRegion);
-                    Button open = Kit.Link("OPEN FILE", openFile);
-                    open.userData = openFile;
-                    open.style.color = Palette.Cult;
-                    open.style.flexShrink = 0;
-                    _siteDetail.Add(open);
-                }
-                else
-                {
-                    Label detail = Kit.Body(Notes.UnfundedSiteDetail(_selectedSiteSlot + 1, s), Kit.Compact ? 12 : 14, Palette.Muted, Fonts.Italic);
-                    detail.style.flexGrow = 1;
-                    detail.style.flexShrink = 1;
-                    _siteDetail.Add(detail);
-                }
-            }
+            _siteForecast.RefreshSites(s, margin, riteStatus, level, haltedSummary);
         }
 
         /// <summary>The talents button always opens the tree, and flags unbroken seals in the ledger.</summary>
         void RefreshTalents(GameState s, bool placing, bool over)
         {
             string readyCapstone = !placing && !over
-                ? GameData.InvokableTalentIds.FirstOrDefault(id => GameEngine.HasTalent(s, id) && GameEngine.InvokeReason(s, id) == "") ?? ""
+                ? s.God.Tree.InvokableTalentIds.FirstOrDefault(id => GameEngine.HasTalent(s, id) && GameEngine.InvokeReason(s, id) == "") ?? ""
                 : "";
             _invokableId = readyCapstone;
             // Phones keep the ledger narrow: the invocation lives in the talent tree and the ledger only flags it.
             Kit.SetVisible(_capstoneBox, readyCapstone != "" && !Kit.Compact);
             if (readyCapstone != "")
             {
-                TalentDefinition cap = GameData.Talents[readyCapstone];
-                _capstoneInvoke.tooltip = $"{cap.Name} (0 Influence): −{Balance.WorldForgetsAwareness} world awareness, dissolves all threats.\n{Prose.InvokeRisk(s, readyCapstone)}";
-                _capstoneSub.text = Kit.Compact ? "FORGETS" : "WORLD FORGETS";
+                TalentDefinition cap = s.God.Tree.Talents[readyCapstone];
+                _capstoneInvoke.tooltip = cap.Id == "world_forgets"
+                    ? $"{cap.Name} (0 Influence): −{Balance.WorldForgetsAwareness} world awareness, dissolves all threats.\n{Prose.InvokeRisk(s, readyCapstone)}"
+                    : Prose.TalentDescription(cap);
+                _capstoneSub.text = cap.Id == "world_forgets" ? "WORLD FORGETS" : cap.Name.ToUpperInvariant();
             }
 
             _talents.SetEnabled(!placing);
@@ -1073,12 +942,12 @@ namespace Awakening.UI
             {
                 int shortBy = cost - (int)Math.Floor(s.Influence);
                 bool affordable = shortBy <= 0;
-                _talents.text = $"Choose · {cost}";
+                _talents.text = Kit.Compact ? $"{cost} Inf" : $"Choose · {cost} Inf";
                 _talents.EnableInClassList("aw-on", affordable);
                 _talents.EnableInClassList("aw-unavailable", !affordable);
                 _talents.style.color = StyleKeyword.Null;
                 _talentsNote.text = unused == 1 ? "1 SEAL UNBROKEN" : $"{unused} SEALS UNBROKEN";
-                _talentsNote.style.color = affordable ? Palette.Cult : Palette.Warn;
+                _talentsNote.style.color = affordable ? Palette.CultBright : Palette.WarnBright;
                 _talents.tooltip = affordable
                     ? $"{unused} unbroken {(unused == 1 ? "seal" : "seals")} · next talent costs {cost} Influence  (T)"
                     : $"{unused} unbroken {(unused == 1 ? "seal" : "seals")} · need {shortBy} more Influence to take a talent  (T)";
@@ -1095,13 +964,13 @@ namespace Awakening.UI
                 {
                     int wait = nextMonth - s.ElapsedMonths;
                     _talentsNote.text = $"SEAL IN {wait} MO";
-                    _talentsNote.style.color = Palette.Muted;
+                    _talentsNote.style.color = Palette.LampDim;
                     _talents.tooltip = $"Inspect talent tree · next seal opens {Format.Date(nextMonth)} (in {Format.Months(wait)})  (T)";
                 }
                 else
                 {
                     _talentsNote.text = "ALL SEALS SPENT";
-                    _talentsNote.style.color = Palette.Muted;
+                    _talentsNote.style.color = Palette.LampDim;
                     _talents.tooltip = $"Inspect talent tree · all {total} seals spent  (T)";
                 }
             }
@@ -1115,15 +984,15 @@ namespace Awakening.UI
         void RefreshRite(GameState s)
         {
             Kit.SetVisible(_rite, s.Status == "alignment");
-            string reason = GameEngine.AwakeningReason(s);
+            string reason = CthulhuRite.AwakeningReason(s);
             bool ready = string.IsNullOrEmpty(reason);
-            int riteMonths = GameEngine.RiteMonthsFor(s);
+            int riteMonths = CthulhuRite.RiteMonthsFor(s);
             bool procession = GameEngine.HasTalent(s, "great_procession") && riteMonths < Balance.FinalMonths;
             _rite.EnableInClassList("aw-primary", ready);
             _rite.EnableInClassList("aw-button", !ready);
             if (!ready)
             {
-                _rite.text = Kit.Compact ? "Final Rite" : "Final Rite · unready";
+                _rite.text = Kit.Compact ? "Check Rite" : "Final Rite · unready";
                 _rite.tooltip = Prose.AwakeningReason(s);
                 _rite.style.color = Palette.Muted;
                 _rite.style.paddingLeft = _rite.style.paddingRight = 18;
@@ -1137,7 +1006,7 @@ namespace Awakening.UI
                     ? (Kit.Compact ? "Procession" : $"Lead Procession · {riteMonths} mo")
                     : (Kit.Compact ? "Begin Rite" : "Begin the Final Rite");
                 _rite.tooltip = procession
-                    ? $"The Great Procession stands ready ({GameEngine.ProcessionRegions(s)} open realms). Spend 100 Dread and sustain three altars for {riteMonths} months."
+                    ? $"The Great Procession stands ready ({CthulhuRite.ProcessionRegions(s)} open realms). Spend 100 Dread and sustain three altars for {riteMonths} months."
                     : $"The stars stand right. Spend 100 Dread and sustain three altars for {riteMonths} months.";
                 _rite.style.color = StyleKeyword.Null;
             }
@@ -1145,233 +1014,117 @@ namespace Awakening.UI
 
         void SetTicker(LogEntry entry)
         {
-            _tickerHead.text = entry != null ? ("Chronicle · " + Format.Date(entry.Month)).ToUpperInvariant() : "CHRONICLE";
-            _tickerMessage = entry != null ? Prose.Chronicle(entry.Message) : "The waking world sleeps untroubled. Choose where the dream first stirs.";
-            _tickerBox.tooltip = _tickerMessage + "\nOpen the chronicle  (C)";
+            _tickerHead.text = entry != null ? ("Chronicle · " + Format.Date(entry.Month)).ToUpperInvariant() : "FIRST STEPS";
+            _tickerMessage = entry != null ? Prose.Chronicle(_game.State.God, entry.Message)
+                : Kit.Touch ? "Tap a region to inspect it, then tap Plant the First Cell."
+                : "Click a region to inspect it, then choose Plant the First Cell. Or use Tab to browse and Enter to plant.";
+            _tickerBox.tooltip = _tickerMessage + (_game.State.Status == "placing" ? "\nOpen the guide  (H)" : "\nOpen the chronicle  (C)");
             FitTicker();
         }
 
         void FitTicker()
         {
             float width = _ticker.contentRect.width;
-            if (width <= 0 || float.IsNaN(width)) return;
-            bool Fits(string text) => _ticker.MeasureTextSize(text, width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined).y <= TickerHeight;
+            if (!Kit.IsVisible(_tickerBox) || width <= 0 || float.IsNaN(width)) return;
+            bool Fits(string text) => _ticker.MeasureTextSize(text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x <= width - 2;
             string copy = _tickerMessage;
             if (!Fits(copy))
             {
                 int sentence = copy.IndexOf(". ", StringComparison.Ordinal);
                 if (sentence >= 0) copy = copy.Substring(0, sentence + 1);
-                while (!Fits(copy) && copy.LastIndexOf(' ') > 0)
-                    copy = copy.Substring(0, copy.LastIndexOf(' '));
+                if (!Fits(copy))
+                {
+                    while (!Fits(copy + "…") && copy.LastIndexOf(' ') > 0)
+                        copy = copy.Substring(0, copy.LastIndexOf(' '));
+                    copy = Fits(copy + "…") ? copy + "…" : "…";
+                }
             }
             _ticker.text = copy;
         }
 
-        void RebuildThreats(GameState s)
+        bool _urgent;
+
+        // The first deadline is always visible. The complete list holds the clock while browsing.
+        void RebuildThreats(GameState s, float width)
         {
-            if (GameEngine.IsOver(s))
-            {
-                _threats.Clear();
-                _threatOptions.Clear();
-                _threatsShown = "";
-                return;
-            }
-            var ids = GameData.RegionIds.Where(id => s.Regions[id].Threat != null).ToList();
-            ids.Sort((a, b) => s.Regions[a].Threat.DueMonth.CompareTo(s.Regions[b].Threat.DueMonth));
-            int start = ids.Count == 0 ? 0 : _threatOffset % ids.Count;
-            var built = new List<Stack>();
-            for (int mode = 0; mode < 3; mode++)
-            {
-                int limit = mode == 0 ? 2 : 1;
-                var option = Kit.VBox(8);
-                option.style.position = Position.Absolute;
-                option.style.left = option.style.top = 0;
-                option.style.width = Length.Percent(100);
-                // The option on screen stays on screen while the rebuilt one is laid out; hiding it
-                // until the next layout pass blinked the clippings on every monthly refresh.
-                option.style.visibility = mode == _threatOption ? Visibility.Visible : Visibility.Hidden;
-                foreach (string id in ids.Skip(start).Concat(ids.Take(start)).Take(limit)) option.Add(ThreatCard(s, id, mode == 2));
-                if (ids.Count > limit)
-                {
-                    var more = Kit.Button($"+{ids.Count - limit} more threats · review", () =>
-                    {
-                        _threatOffset = (start + limit) % ids.Count;
-                        RebuildThreats(_game.State);
-                        QueueLayout();
-                    });
-                    Fonts.Apply(more, Fonts.TypeBold);
-                    more.style.fontSize = Kit.Compact ? 15 : 14;
-                    more.style.minHeight = Kit.Touch ? 44 : 32;
-                    more.tooltip = "Show the next threats, in deadline order. Select any clipping to inspect its case file.";
-                    option.Add(more);
-                }
-                built.Add(option);
-            }
-            // Months tick far more often than the clippings change: keep the cards on screen (and
-            // the stamp under the pointer) unless what they say has changed.
-            var signature = new StringBuilder();
-            foreach (Stack option in built) Sign(option, signature);
-            string key = signature.ToString();
-            if (key == _threatsShown && _threatOptions.Count == built.Count) return;
+            if (s == null || !(width > 0)) return;
+            var entries = Notes.Deadlines(s);
+            _urgent = entries.Any(item => item.months <= 3 || !item.vale && Notes.Cornered(s, item.id));
+            int slot = Kit.Compact ? 270 : 312;
+            int limit = Math.Max(1, (int)((width - 120) / slot));
+            int shown = Math.Min(entries.Count, limit);
+            // The next page of the chronicle takes a free place after the threats; without one it waits in the full list.
+            var herald = Notes.Herald(s);
+            bool showHerald = herald != null && shown < limit;
+            int listed = entries.Count + (herald != null ? 1 : 0), cards = shown + (showHerald ? 1 : 0);
+            bool showTicker = width - cards * slot - (cards < listed ? 120 : 0) >= 350;
+            Kit.SetVisible(_tickerBox, showTicker);
+            string Tooltip(string region, bool inspector) => inspector ? Prose.ValeRisk(s) :
+                Prose.ThreatName(s.Regions[region].Threat.Kind) + "\nIf ignored: " + Prose.ThreatDescribe(s, s.Regions[region]);
+            string key = shown + "|" + string.Join("|", entries.Select(item =>
+                $"{item.id}:{item.vale}:{item.months}:{(!item.vale && Notes.Cornered(s, item.id))}:{Tooltip(item.id, item.vale)}")) + "|" + showHerald + herald;
+            if (_threatsShown == key) return;
             _threatsShown = key;
             _threats.Clear();
-            _threatOptions.Clear();
-            foreach (Stack option in built)
+            foreach (var (id, vale, months) in entries.Take(shown))
             {
-                _threatOptions.Add(option);
-                // Stack.Add would add an 8-unit margin to each alternative.
-                _threats.hierarchy.Add(option);
-                option.RegisterCallback<GeometryChangedEvent>(_ => QueueLayout());
-            }
-        }
-
-        /// <summary>What a clipping shows: its text, tooltips, enabled stamps and accent colours.</summary>
-        static void Sign(VisualElement element, StringBuilder into)
-        {
-            into.Append('<').Append(element.name).Append('|');
-            if (element is TextElement text) into.Append(text.text);
-            into.Append('|').Append(element.tooltip).Append('|').Append(element.enabledSelf ? '1' : '0');
-            into.Append('|').Append(element.style.color.value).Append('|').Append(element.style.borderLeftColor.value);
-            into.Append('|').Append(element.style.borderLeftWidth.value);
-            foreach (VisualElement child in element.hierarchy.Children()) Sign(child, into);
-            into.Append('>');
-        }
-
-        static readonly Dictionary<string, string> KindName = new Dictionary<string, string>
-        {
-            ["investigation"] = "Inquiry", ["raid"] = "Nocturnal Raid", ["occult"] = "Occult Lodge",
-        };
-
-        /// <summary>
-        /// A press clipping. Folded it reads as a headline: the threat, where, how long, and the worst
-        /// it does. Clicking it unfolds the three answers; threats due within three months, or with
-        /// only one answer left, arrive unfolded.
-        /// </summary>
-        VisualElement ThreatCard(GameState s, string id, bool brief)
-        {
-            RegionState r = s.Regions[id];
-            Threat threat = r.Threat;
-            int months = threat.DueMonth - s.ElapsedMonths;
-            bool urgent = months <= 3;
-            bool cornered = Threats.Cornered(s, id);
-            bool open = !brief && (_openThreat == id || urgent || cornered);
-            var options = Threats.Options(s, id);
-            Stack card = Kit.Panel(Palette.PaperLight, urgent || cornered ? Palette.Danger : Palette.PaperEdge, new Vector4(12, 9, 12, 10), 0.1f, 6);
-            card.name = "threat-card-" + id;
-            if (urgent || cornered) card.style.borderTopWidth = card.style.borderBottomWidth = card.style.borderLeftWidth = card.style.borderRightWidth = 2;
-            if (cornered) card.style.borderLeftWidth = 5;
-            card.tooltip = Prose.ThreatName(threat.Kind) + (cornered ? " (Cornered: neither obstruction nor silencing is available.)" : "") + ".\nIf ignored: " + Prose.ThreatDescribe(s, r);
-            card.RegisterCallback<PointerDownEvent>(e =>
-            {
-                if (e.button != 0 || e.target is Button) return;
-                if (brief) Select(id);
-                else ToggleThreat(id);
-            });
-            Stack row = Kit.HBox(10);
-            row.style.alignItems = Align.FlexStart;
-            card.Add(row);
-            Stack text = Kit.VBox(2);
-            text.style.flexGrow = 1;
-            text.style.flexShrink = 1;
-            text.Add(Kit.Label(KindName[threat.Kind], Kit.Compact ? 19 : 21, Palette.Danger, Fonts.DisplaySc));
-            text.Add(Kit.Caption(GameData.Regions[id].Name, Palette.Muted));
-            // The brief fallback and short screens keep to the headline; consequences are in the file.
-            if (!brief && !Kit.Compact)
-            {
-                Label headline = Kit.Body(Notes.ThreatHeadline(s, r), 15, Palette.Text);
-                headline.name = "threat-headline-" + id;
-                text.Add(headline);
-            }
-            row.Add(text);
-            Stack right = Kit.VBox(0);
-            right.style.alignItems = Align.Center;
-            right.Add(Kit.Label(months.ToString(), Kit.Compact ? 26 : 30, Palette.Danger, Fonts.BodyBold));
-            right.Add(Kit.Caption(months != 1 ? "months" : "month", Palette.Danger));
-            row.Add(right);
-            if (brief)
-            {
-                string briefText = cornered
-                    ? (Kit.Touch ? "CORNERED · tap for the case file" : "CORNERED · open the case file")
-                    : (Kit.Touch ? "Tap for the case file" : "Click for the case file");
-                Label briefLabel = Kit.Caption(briefText, Palette.Danger);
-                briefLabel.name = cornered ? "threat-cornered-" + id : "threat-fold-" + id;
-                card.Add(briefLabel);
-                return card;
-            }
-            if (cornered)
-            {
-                Label badge = Kit.Body(Notes.ThreatCorneredLabel(s, id, Kit.Compact), 12, Palette.Danger, Fonts.TypeBold);
-                badge.name = "threat-cornered-" + id;
-                badge.style.backgroundColor = Palette.Alpha(Palette.Danger, 0.10f);
-                badge.style.borderTopWidth = badge.style.borderBottomWidth = badge.style.borderLeftWidth = badge.style.borderRightWidth = 1;
-                badge.style.borderTopColor = badge.style.borderBottomColor = badge.style.borderLeftColor = badge.style.borderRightColor = Palette.Alpha(Palette.Danger, 0.65f);
-                badge.style.paddingLeft = badge.style.paddingRight = 6;
-                badge.style.paddingTop = badge.style.paddingBottom = 2;
-                badge.tooltip = "Neither obstruction nor silencing is available now.";
-                card.Add(badge);
-            }
-            if (!open)
-            {
-                string hint = Kit.Touch ? "Tap to answer" : "Click to answer";
-                Label foldHint = Kit.Caption(hint, Palette.Danger);
-                foldHint.name = "threat-fold-" + id;
-                card.Add(foldHint);
-                return card;
-            }
-            // The answers: each stamp names its verb and price. Only what changes a decision is
-            // printed beside it: why it is unavailable, the awareness silencing adds, or a halted rite.
-            Stack opts = Kit.VBox(Kit.Compact ? 4 : 3);
-            foreach (ThreatOption opt in options)
-            {
-                ActionPreview preview = GameEngine.PreviewAction(s, opt.Response, id);
-                string chosen = opt.Response;
-                Button stamp = Kit.Stamp(Notes.ResponseStamp(s, preview, chosen), () => _game.Act(chosen, id), Accent.Danger);
-                stamp.style.fontSize = 13;
-                stamp.style.paddingLeft = stamp.style.paddingRight = 7;
-                stamp.style.height = Kit.Touch ? 34 : 26;
-                stamp.style.flexShrink = 0;
-                stamp.SetEnabled(opt.Ok);
-                bool haltsRite = opt.Ok && chosen == "scatter" && Notes.RiskHaltsRite(preview);
-                stamp.tooltip = opt.Ok
-                    ? Prose.ActionName(chosen) + " (" + opt.Cost + "). " + (haltsRite ? Prose.ActionRisk(s, chosen, id, preview) : Notes.ResponseNote(r, preview, chosen) + ".")
-                    : Prose.BlockerLong(opt.Reason) + " (" + opt.Cost + ")";
-                string detail = !opt.Ok ? Notes.ThreatOptionReason(opt)
-                    : haltsRite ? $"HALTS RITE · {GameEngine.ScatterMonths(s)} MO"
-                    : chosen == "silence" ? $"+{Js.Num(preview.Awareness)} awareness"
-                    : "";
-                Stack item = Kit.Compact ? Kit.VBox(1) : Kit.HBox(6);
-                if (Kit.Compact) stamp.style.alignSelf = Align.FlexStart;
-                else item.style.alignItems = Align.Center;
-                item.Add(stamp);
-                if (detail != "")
+                bool cornered = !vale && Notes.Cornered(s, id);
+                string title = Notes.Dispatch(s, id, vale);
+                Action open = () => OpenDispatch(id, vale);
+                var button = new Button(open) { name = vale ? "vale-dispatch" : "threat-card-" + id, userData = open, focusable = false };
+                button.AddToClassList("aw-dispatch");
+                button.style.minWidth = slot - 14; // A long title widens its card; the row keeps room for it.
+                button.style.height = DispatchHeight - 4;
+                var due = Kit.Label($"{months} mo", 17, vale ? Palette.Text : Palette.PaperLight, Fonts.TypeBold);
+                due.style.backgroundColor = vale ? Palette.Paper : Palette.Danger;
+                due.style.paddingLeft = due.style.paddingRight = 7;
+                due.style.paddingTop = due.style.paddingBottom = 4;
+                due.style.flexShrink = 0;
+                button.Add(due);
+                var copy = Kit.VBox(0);
+                copy.style.marginLeft = 8;
+                copy.Add(Kit.Label(title, 17, Palette.Lamp, Fonts.BodyBold));
+                if (cornered || months <= 3)
                 {
-                    Color detailColor = !opt.Ok ? Palette.Warn : Palette.Danger;
-                    Label info = Kit.Body(detail, 13, detailColor, !opt.Ok || haltsRite ? Fonts.TypeBold : Fonts.Body);
-                    if (haltsRite) info.name = "threat-scatter-halts-" + id;
-                    info.style.flexGrow = 1;
-                    info.style.flexShrink = 1;
-                    info.style.minWidth = 0;
-                    item.Add(info);
+                    var warning = Kit.Caption(cornered ? "Cornered · Open" : "Urgent · Open", Palette.DangerBright);
+                    warning.name = cornered ? "threat-cornered-" + id : "urgent-dispatch-" + id;
+                    copy.Add(warning);
                 }
-                opts.Add(item);
+                else if (Kit.Compact && shown == 1)
+                    copy.Add(Kit.Caption(Kit.Touch ? "Tap to respond" : "Open to respond", Palette.CultBright));
+                button.Add(copy);
+                button.tooltip = Tooltip(id, vale);
+                _threats.Add(button);
             }
-            card.Add(opts);
-            string target = id;
-            Action openFile = () => Select(target);
-            Button file = Kit.Link("CASE FILE", openFile);
-            file.userData = openFile;
-            file.style.alignSelf = Align.FlexEnd;
-            file.style.color = Palette.Muted;
-            // Short screens open the file from the chart; the clipping keeps its height for the answers.
-            if (!Kit.Compact) card.Add(file);
-            return card;
-        }
-
-        void ToggleThreat(string id)
-        {
-            _openThreat = _openThreat == id ? "" : id;
-            RebuildThreats(_game.State);
-            QueueLayout();
+            if (showHerald)
+            {
+                var (title, months, stake) = herald.Value;
+                Action open = () => OpenDialog("deadlines");
+                var button = new Button(open) { name = "herald-dispatch", userData = open, focusable = false, tooltip = stake };
+                button.AddToClassList("aw-dispatch");
+                button.style.minWidth = slot - 14;
+                button.style.height = DispatchHeight - 4;
+                var due = Kit.Label($"{months} mo", Kit.Compact ? 14 : 17, Palette.Text, Fonts.TypeBold);
+                due.style.backgroundColor = Palette.Paper;
+                due.style.paddingLeft = due.style.paddingRight = 7;
+                due.style.paddingTop = due.style.paddingBottom = 4;
+                due.style.flexShrink = 0;
+                button.Add(due);
+                var copy = Kit.VBox(0);
+                copy.style.marginLeft = 8;
+                copy.Add(Kit.Label(title, Kit.Compact ? 14 : 17, Palette.Lamp, Fonts.BodyBold));
+                if (s.God == OldGods.Cthulhu && Stories.CanOfferPactEarly(s)) copy.Add(Kit.Caption($"Or at {Balance.PactInfluence} Influence", Palette.OmenBright));
+                button.Add(copy);
+                _threats.Add(button);
+            }
+            if (listed > cards)
+            {
+                var all = Kit.Button($"All · {listed}", () => OpenDialog("deadlines"));
+                all.name = "all-deadlines";
+                all.style.minHeight = Kit.Touch ? 42 : 34;
+                all.style.fontSize = 16;
+                _threats.Add(all);
+            }
         }
 
         void OnEvents(List<GameEvent> entries)
@@ -1380,7 +1133,7 @@ namespace Awakening.UI
             {
                 string kind = entry.Refused ? "refused" : GameController.Classify(entry.Message);
                 if (kind == "info" || kind == "faded") continue;
-                Toast(entry.Refused ? Prose.BlockerLong(entry.Message) : Prose.Chronicle(entry.Message), kind);
+                Toast(entry.Refused ? Prose.BlockerLong(entry.Message) : Prose.Chronicle(_game.State.God, entry.Message), kind);
             }
         }
 
@@ -1438,8 +1191,27 @@ namespace Awakening.UI
         {
             // Marking a note as seen saves the game, which refreshes this screen; ignore that echo.
             if (_noting) return;
+            bool pastFirstChoice = s.ActionCounts.Count > 0 || s.Status != "playing";
+            bool hasThreat = s.Regions.Values.Any(region => region.Threat != null);
+            if (_note != null && (GameEngine.IsOver(s) || _noteId == "threat" && !hasThreat
+                || _noteId == "first_cell" && pastFirstChoice
+                || _noteId == "site_deadline" && !Notes.SitesRunningLate(s)))
+            {
+                _note.RemoveFromHierarchy();
+                _note = null;
+                _noteId = "";
+            }
+            // The deadline and response hint already sit on the dispatch. Keep the chart clear.
+            if (Kit.Compact && hasThreat)
+            {
+                if (_note != null) _note.style.display = DisplayStyle.None;
+                return;
+            }
+            if (_note != null) _note.style.display = DisplayStyle.Flex;
             bool showing = _note != null;
-            string id = Notes.NextHint(s, h => _game.HintSeen(h) || h == _noteId);
+            if (showing && (_noteId == "first_cell" || _noteId == "site_deadline"))
+                _noteBody.text = Notes.Hint(s, _noteId).text;
+            string id = Notes.NextHint(s, h => _game.HintSeen(h) || h == _noteId || h == "first_cell" && pastFirstChoice);
             if (id == "") return;
             // A note left open for a while gives way to the next one instead of holding it back.
             if (showing)
@@ -1467,7 +1239,9 @@ namespace Awakening.UI
             head.Add(titles);
             head.Add(new IconButton("close", "Dismiss", DismissNote, true));
             _note.Add(head);
-            _note.Add(Kit.Body(hint.text, 15, Palette.Text));
+            _noteBody = Kit.Body(hint.text, 15, Palette.Text);
+            _noteBody.name = "note-body";
+            _note.Add(_noteBody);
             Button ok = Kit.Link(Kit.Touch ? "GOT IT" : "GOT IT  (N)", DismissNote);
             ok.style.color = Palette.Cult;
             _note.Add(ok);
@@ -1521,18 +1295,18 @@ namespace Awakening.UI
             Color accent = active.Overdue ? Palette.Warn : Palette.Cult;
             _goals.style.borderLeftColor = accent;
             Stack head = Kit.HBox(8);
-            Label cap = Kit.Caption($"First chronicle · {done}/{all.Count}", accent);
+            Label cap = Kit.Caption($"Suggested goals · {done}/{all.Count}", accent);
             cap.style.flexGrow = 1;
             head.Add(cap);
             Action hideAction = () => _game.SetHideGoals(true);
             Button hide = Kit.Link("HIDE", hideAction);
             hide.userData = hideAction;
-            hide.tooltip = "Hide first-run goals. Restore anytime in Menu.";
+            hide.tooltip = "Show goals again in Menu → Settings.";
             head.Add(hide);
             _goals.Add(head);
             _goals.Add(Kit.Body(active.Title, Kit.Compact ? 14 : 16, Palette.Text, Fonts.BodyBold));
             _goals.Add(Kit.Body(active.Detail, Kit.Compact ? 12 : 14, active.Overdue ? Palette.Warn : Palette.Muted, Fonts.Body));
-            _goals.tooltip = string.Join("\n", all.Select(g => (g.Done ? "◆ " : "○ ") + g.Title)) + "\nHide anytime here or in Menu.";
+            _goals.tooltip = string.Join("\n", all.Select(g => (g.Done ? "◆ " : "○ ") + g.Title)) + "\nShow or hide goals in Menu → Settings.";
         }
     }
 }

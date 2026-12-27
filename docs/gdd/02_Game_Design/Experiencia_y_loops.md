@@ -1,6 +1,40 @@
 # Experiencia, loops y sistemas
 
-**Versión 0.11 · 2026-12-11 · Reglas `alignment-9` en la rama local de gameplay.**
+**Versión 0.15 · 2026-12-27 · Reglas `alignment-13` en la rama local de gameplay.**
+
+## Quién paga el costo
+
+**D28 · Prototipo local 0.15.0.** La pregunta al gastar 40 fieles es qué congregación puede
+perderlos sin comprometer el despertar. La [revisión de seis direcciones](Propuestas_de_diseno.md)
+propuso tres cambios. Los dos primeros aclaran decisiones existentes. El tercero cambia una regla.
+
+1. **Prever el sacrificio.** En Rites, leer cuántos fieles quedarán frente al requisito del altar,
+   el ingreso neto mensual antes y después y los cambios de Dread, Madness y exposición. Revisar
+   por separado si se detendría el rito final. La orden conserva su costo de 40.
+2. **Elegir en el mapa.** Comparar la misma pérdida en las demás regiones, visitar otra célula
+   y confirmar allí o retirarse. En el pacto, comparar la travesía con el camino ordinario y
+   calcular cuántos fieles faltarán al llegar. El mecenas encarece el puerto rechazado hasta el mes 36.
+3. **Resolver el censo.** A partir del mes 38 la página sigue dirigida a la célula activa más
+   numerosa. Falsificar cuesta 25 Influence, o 40 si se rechazó al mecenas, y deja 8 Exposure en la célula investigada. Callar atrae a Vale
+   a esa célula en 12 meses. Entregar allí 40 nombres conserva el precio habitual. Si hay otra
+   célula activa con 60 o más fieles, se puede elegir una sola para entregar la lista en su lugar.
+   La que paga pierde 40, conserva al menos 20 y, solo si hubo traslado, gana 8 Exposure local
+   hasta el tope de 100. Una célula dispersa queda fuera. La entrega nunca genera Dread ni Madness.
+
+| Oceanía con altar financiado | Tras entregar 40 | Consecuencia inmediata |
+| --- | --- | --- |
+| 110 fieles | 70/75 | La preparación se detiene. Faltan 5 para recuperar el apoyo. |
+| 115 fieles | 75/75 | Mantiene el apoyo justo en el umbral. |
+| 120 fieles | 80/75 | Mantiene el apoyo y conserva un margen de 5. |
+
+En los tres casos se conservan el progreso acumulado y el costo de mantenimiento. Si África
+recibió el censo y Oceanía entregó la lista, África conserva sus fieles y la crónica nombra a
+ambas. El [expediente de Oceanía](../04_Narrativa/Mundo_y_narrativa.md) conserva el favor al recargar.
+
+**Prueba pendiente con jugadores.** Alternar las escenas de 110 y 120 fieles. Antes de confirmar,
+pedir que anticipen el estado del altar y el ingreso. Al cierre, preguntar quién entregó la lista
+y quién quedó protegido. Si siempre sacrifican la misma región sin considerar su estado, revisar
+el traslado y su costo experimental de 8 Exposure.
 
 ## Pilares de la base actual
 
@@ -323,7 +357,7 @@ sin cambios que castiguen un solo error.
 
 | Cambio | Regla | Pilar que refuerza | Condición de legibilidad |
 | --- | --- | --- | --- |
-| The Great Procession (`great_procession`) | Remate de Congregation. Si al iniciar el rito hay 5 o más regiones con culto público, el rito pide 8 meses y no 12 (`GameState.RiteMonthsRequired`, fijado al iniciar). Mientras dura, cada región pública suma +0,3 de awareness por mes y ninguna puede volver a la clandestinidad | 1 y 4: un final más corto a la vista de todos, pagado en awareness y en no poder esconderse | El texto del talento dice cuántas regiones públicas hay y cuántos meses pediría el rito si empezara ahora |
+| The Great Procession (`great_procession`) | Remate de Congregation. Si al iniciar el rito hay 5 o más regiones con culto público, el rito pide 8 meses y no 12 (`CthulhuProgress.RiteMonthsRequired`, fijado al iniciar). Mientras dura, cada región pública suma +0,3 de awareness por mes y ninguna puede volver a la clandestinidad | 1 y 4: un final más corto a la vista de todos, pagado en awareness y en no poder esconderse | El texto del talento dice cuántas regiones públicas hay y cuántos meses pediría el rito si empezara ahora |
 | The world forgets (`world_forgets`) | Remate de Hidden hand que se invoca una vez por partida (`GameEngine.InvokeCapstone`). Baja 25 de awareness mundial y cancela todas las amenazas activas. A cambio, todas las células quedan dispersas 6 meses: no reclutan, no rinden, sus sitios se detienen y termina el culto público. Si el rito está en curso, también se detiene | 2: la salida de emergencia, pagada en meses de toda la red | `InvokeReason` y `InvokeRisk` dan la razón para no poder invocarlo y el costo; el registro dice cuántas amenazas se disolvieron |
 | Dreams of R'lyeh (`dreams_of_rlyeh`) | Remate de Harbinger. Durante el rito, cada sacrificio que deja en pie tres sitios con apoyo adelanta el rito un mes y suma +2 de awareness mundial | 1: el final pasa a ser una carrera entre los seguidores que se sacrifican y la awareness | La vista previa del sacrificio dice si el sueño adelanta el rito (n/N) o por qué no |
 | Open worship absorbe A faith among faiths | Además de lo que ya hacía, el mundo deja de contar a los seguidores de las células públicas: no suman awareness por tamaño del culto | 1: el culto público crece sin que el tamaño lo delate, pero sigue pagando en amenazas (+0,1 de presión y redadas) | Lo dice la descripción del nodo |
@@ -617,13 +651,67 @@ de 24,2 a 17,6 por partida. La próxima prueba con jugadores debe comprobar si s
 planificar una expansión entre avisos y si las amenazas simultáneas todavía saturan el mapa.
 Ver [reglas de oposición](../05-opposition.md) y [medición](../07-balance.md).
 
+## Cambios de `alignment-12` — 2026-12-27
+
+Antes de ofrecer la rendición, la previsión comprueba si se puede adquirir *The Great
+Procession* este mismo mes. Cuenta los sellos libres, las compras previas y el coste de
+hacer públicas las regiones necesarias. El jugador sigue teniendo que ejecutar las órdenes.
+Un altar terminado pero disperso espera el reagrupamiento. Si está inactivo, tiene que
+volver a pagar el mantenimiento. El plazo de inicio y los costes no cambian.
+
+Si una partida retomada llega al pacto con todas las regiones ocupadas, quedan las opciones
+de aceptar al mecenas o rechazar el pacto. En segundo plano el juego detiene el reloj y,
+al volver, descarta el tiempo transcurrido durante la suspensión.
+
+## Cambios de `alignment-11` — 2026-12-27
+
+La primera decisión es el pacto. Las páginas secundarias esperan hasta que se resuelva y
+respetan el intervalo de la agenda. Si una partida anterior ya mostró una página secundaria,
+el pacto también espera ese intervalo. Obstruir o silenciar una amenaza conserva la tregua
+más larga, incluidos los 12 meses de *The Thirteenth Visitor*.
+
+El [calendario del rito](../06-ritual-sites.md) usa la duración efectiva al decidir si aún
+se puede financiar un altar. Antes de ofrecer la rendición, cuenta la restauración asequible,
+la fracción de Madness ya acumulada y la posibilidad de hacer públicas las células que faltan
+para *The Great Procession*. La profecía muestra ambos plazos si coinciden Vale y otra amenaza.
+
+## Cambios de `alignment-10` — 2026-12-22
+
+Los jugadores dijeron que el inicio se siente como hacer clic para ver qué se resuelve más
+rápido. Los primeros años dependían de tiradas aleatorias y de una acción barata que se repetía.
+Ahora los eventos forman una agenda anunciada: el jugador sabe qué viene, ahorra o se arriesga,
+y cada respuesta cambia una posterior.
+
+| Evento | Cuándo | Elección | Consecuencia posterior |
+| --- | --- | --- | --- |
+| The Salon and the Steamer | Con 45 Influence, o en el mes 14 | Mecenas (45 Influence, +1,2/mes), célula lejana (30 Influence, 45 fieles, +2 awareness) o ninguno | El puerto rechazado cuesta 50 hasta el mes 36. El mecenas rechazado encarece el censo |
+| The Sleepless Ward | Mes 18 | +30 Dread y +5 awareness por 10 Influence, o +20 Madness | La Madness acelera un altar y atrae ocultistas |
+| The Painter | Mes 28 | +80 fieles y Madness, un profeta (+1 Dread/mes, +6 awareness) o quemar los cuadros | El visitante cobra esta elección. Quemar retrasa a Vale al mes 90 |
+| The Census of the Missing | Mes 38 | 25 o 40 Influence, 40 fieles o callar | Callar trae a Vale en 12 meses. Desde [D28](#quién-paga-el-costo) se puede trasladar la entrega |
+| The Thirteenth Visitor | 24 meses después del pintor | +45 Dread y +4 awareness, o −4 awareness y 12 meses de tregua | Se pierde hasta 30 fieles, el profeta o la ventaja sobre Vale |
+
+Reglas de la agenda:
+
+- El azar solo elige el puerto y el mecenas. Pasan al menos 8 meses entre eventos (12 en Easy).
+- Siempre hay una opción que un culto pobre puede tomar. En el pacto, cada Influence que falta
+  cuesta 2 fieles y la célula conserva al menos 20.
+- Las opciones del pacto se excluyen. No hay forma de volver por la rechazada.
+
+Reclutar da 60 fieles por 32 Influence cada 18 meses y deja 10 de Exposure: se decide menos
+veces y pesa más. Sigue siendo manual. Las amenazas dan más meses para responder en Easy y Normal (Hard conserva 4) y hasta el mes 48
+las aleatorias llegan de una en una. Los presagios aparecen una vez al año desde el mes 60 y
+siempre son útiles para ese culto; vaciar la bolsa no los cambia, porque también cuenta el ingreso.
+
+La segunda etapa (amenazas como operaciones y cinco eventos más) espera una prueba con personas.
+Ver [medición](../07-balance.md) y [registro](../../playtests/versiones.md).
+
 ## Acciones y progresión actuales
 
-Además de los cinco poderes, el soborno, la ofrenda final y las 16 opciones narrativas,
+Además de los cinco poderes, el soborno, la ofrenda final y las 24 opciones narrativas,
 se conservan las dieciséis acciones básicas del juego. Entre ellas están `recruit`, `expand`, `sacrifice`, `reveal`,
 `hide`, `conceal`, `manifest`, `prepare`, `counter`, `scatter`, `silence`, `exploit`,
 `convert`, `reveal_figure`, `bury` y `restore`. Sus condiciones y costes están en los datos y
-en `previewAction`; las referencias detalladas del índice explican cada sistema.
+en `GameEngine.PreviewAction`; las referencias detalladas del índice explican cada sistema.
 
 Desde `alignment-5` la doctrina es la raíz de cada rama del árbol de talentos, que vive
 dentro de la partida (D05): Swelling flock (Congregation), Quiet friends (Hidden hand) y Red

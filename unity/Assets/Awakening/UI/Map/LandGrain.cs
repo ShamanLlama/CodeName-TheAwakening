@@ -33,7 +33,9 @@ namespace Awakening.UI.Map
                 {
                     // Texture rows run bottom-up; the mask rows run top-down like the screen.
                     if (!mask[y * Width + x]) continue;
-                    pixels[(height - 1 - y) * Width + x] = grain[(y % PaperGrain.Size) * PaperGrain.Size + x % PaperGrain.Size];
+                    pixels[(height - 1 - y) * Width + x] = (x + y) % 6 == 0
+                        ? new Color32(9, 46, 54, 47)
+                        : grain[(y % PaperGrain.Size) * PaperGrain.Size + x % PaperGrain.Size];
                 }
             _texture = new Texture2D(Width, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "Land grain" };
             _texture.SetPixels32(pixels);

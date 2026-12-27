@@ -2,11 +2,11 @@
 
 A single-player world-map strategy game by Lucid Labworks Studio. You are the hidden will behind a cult spread across eight world regions. Grow congregations, spend Influence, sacrifice followers for Dread, and prepare three ritual sites before the stars pass out of alignment, or before the world works out what you are.
 
-The game is set in a lamp-lit cult archive from 1908 to 1926: the map is an old sea chart, each region is a case file, and threats arrive as press cuttings. Every graphic and sound is generated in code.
+The game is set in a lamp-lit cult archive from 1908 to 1926: the map is an old sea chart, each region is a case file, and threats arrive in dated dispatches. Every graphic and sound is generated in code.
 
 ## Status
 
-- **Version 0.11.0**, public browser demo. Rules `alignment-9`. Changes per build are in the [version log](docs/playtests/versiones.md).
+- **Local version 0.15.0** (sacrifice forecasts, map comparison and a choice of census payer). The public browser demo remains on **0.11.0**. Local rules `alignment-13`. Changes per build are in the [version log](docs/playtests/versiones.md).
 - **Engine:** Unity 6.3 LTS (6000.3.25f1) since 0.5.0. Versions 0.2.0–0.4.0 were made in Godot 4.7. They stay in `godot/` and on the `godot` branch until that version is retired.
 - **Release:** a free, short, complete game, released mainly on **Steam** as a desktop build (Linux now, Windows later).
 - **Public demo:** the free browser demo is on [itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu), open without a password since 2026-11-24. The game is still in development. Each build gets its own round in GTC Playtest Lab, and data is recorded only with the player's consent.
@@ -15,26 +15,32 @@ The design, the decisions taken and the open questions are in the [GDD](docs/gdd
 
 ## Playing
 
-1. Choose a difficulty, optionally enter a world seed, and click **Begin**. The first time, the game asks whether you want to join the playtest. Both choices let you play.
-2. Click a region on the map, then **Begin Here** to found your first cult.
-3. Click any region to open its case file. Actions are grouped under **CULT**, **RITES**, **OMENS** and **DEEP**. With a mouse, hover over an action to see its cost, risk and why it is unavailable, then click it. On a touch screen, the first tap explains the action and a button below performs it.
-4. Threats appear as cuttings at the top left. On Normal, random checks occur every seven months during preparation and every four months from alignment onward. Easy and Hard keep four-month checks throughout. Inspector Vale and your own actions can draw attention between checks. The three basic responses are **OBSTRUCT**, **SCATTER** and **SILENCE**.
-5. Track Inspector Vale on the chart. Follow his countdown, buy him off or use a false prophecy to lead him to another cell.
-6. Story pages stop the clock until you decide. Click the ledger line at the bottom to review earlier decisions.
+1. Choose a difficulty, optionally enter a world seed, and click **Begin**. If a playtest is active, the game asks whether you want to join the first time you play. Both choices let you play.
+2. Select a region on the map or open **Menu → Regions** to compare how many followers each site needs. Select **Plant the First Cell** in the case file to found your cult.
+3. Click any region to open its case file. The **Region** tab groups actions under **CULT**, **RITES**, **OMENS** and **DEEP**. With a mouse, hover over an action to see its cost, risk and why it is unavailable, then click it. On a touch screen, the first tap explains the action and a button below performs it.
+4. Dispatches above the chart are sorted by deadline. Select one to see the consequences and responses, or open **All** when the list overflows. On Normal, random checks occur every seven months during preparation and every four months from alignment onward. Easy and Hard keep four-month checks throughout. Inspector Vale and your own actions can draw attention between checks. The three basic responses are **OBSTRUCT**, **SCATTER** and **SILENCE**.
+5. Inspector Vale has his own countdown and tab, even when an investigation targets the same region. Buy him off or use False prophecy to lead him to another cell.
+6. The ledger below the chart distinguishes funded sites from ready ones. Select a site in the ledger to inspect support and preparation. On the map, a site seal opens Rites, a red warning opens the threat and a violet diamond opens Omens.
+7. Story pages follow an agenda: the next one is announced beside the dispatches with what it will ask, and it stops the clock until you decide. Review the chronicle with **C**, from the menu or by clicking the latest entry above the chart.
 
 | Key | Action |
 |---|---|
 | Space | Pause or resume |
 | 1, 2 | Normal or fast speed |
 | Esc | Close the case file or open the menu |
+| G | Pause and compare all eight regions, including simultaneous threats and visits from Vale |
 | Tab / Shift+Tab | Next or previous region |
 | C, T, H | Chronicle, talents, guide |
-| R | Show the whole world again |
+| A | Review pending dispatches |
+| F | Review the final rite during alignment |
+| + / −, R | Zoom in or out, reset the map |
+| Left / Right, Up / Down, Enter | Switch sections, select and confirm a case file action |
+| Page Up / Page Down | Scroll a document |
 | N | Dismiss the current note |
 
-Actions take no time, so pausing to plan is expected. The game pauses when the window loses focus and saves after every action and month. **Continue** resumes a run with the same rules. Starting this build with an older save retires the unfinished run and keeps settings and playtest records. Interface size (100–200 %) and reduced motion are in the menu. The menu also exports the local save and the playtest record.
+Actions take no time, so pausing to plan is expected. The game pauses when the window loses focus and saves after every action and month. **Return to title** keeps the run available under **Continue**. The title screen shows your next decision, nearest threat or progress toward the rite. Open **New game options** on compact screens to configure a new run. The game asks before replacing the previous run. On desktop, **Quit to desktop** is on the title screen. A save from an incompatible ruleset retires the unfinished run and keeps settings and playtest records. If saving fails, keep the window open to continue the current run. Reopening the game can restore an earlier save.
 
-Development builds add playtest controls to the menu that advance 1, 12 or 120 months, without granting resources.
+Adjust interface size (100–200 %) on the title screen or in **Menu → Settings**, alongside sound, motion and goals. **How to Play** includes a map legend and keyboard shortcuts. Open **GTC Playtest Lab** (or **Export data** when no lab is active) to export local data. Development builds also offer time controls there to advance 1, 12 or 120 months without granting resources.
 
 ## How it plays
 
@@ -44,12 +50,12 @@ Development builds add playtest controls to the menu that advance 1, 12 or 120 m
 - **Madness** is left in a region by manifestations (+20) and sacrifices (+10) and fades 1 a month. Each month a region yields Madness/20 Dread, and a preparing site there gains Madness/100 extra months (at 50, one month every two). It has a price: it raises threat pressure, and from 50 it draws occult threats to hidden cells and adds world awareness.
 - **Awareness** is how much the world knows. It grows with the share of humanity that follows you and slows income and recruitment. At 100 the run is lost. Every action that raises it shows the amount in its price. Concealing evidence lowers it by 3, at a price that rises with awareness; that world effect then rests for 6 months in every region (9 on Hard), while local concealment keeps working. **Bury the record** lowers it by 5 for 50 Influence, plus 35 for every earlier burial (15 on Easy, 40 on Hard), and leaves +8 Exposure in that region. Manifestations draw less attention and convert more in mystical regions (Africa, Latin America) than in sceptical ones (Europe, North America).
 - **Ritual sites** cost 40 Influence and 60, then 100, then 160 Dread, plus 1 Influence a month. Each needs 24 supported months to prepare (20 on Easy). A site is supported while a quarter of its region's population follows you: 75 followers in Oceania, 450 in South Asia.
-- **Threats** grow out of exposure, public worship, sites and awareness. You can answer each one in three ways, each paid in a different currency:
+- **Threats** grow out of exposure, public worship, sites and awareness. The file shows three basic responses, plus Devour memory and False prophecy once you have three ready sites.
   - **Obstruct:** 30 Influence per severity, and no further obstructing in that region for a year.
   - **Scatter:** free, but the cell hides for 8 months without recruiting, earning or advancing its site.
   - **Silence:** 20 Dread per severity, and world awareness rises.
 
-  After obstructing or silencing, the region stays quiet for 5 months: no new threat lands there.
+  Obstructing or silencing protects the region for at least 5 months. A longer truce already in effect stays in place.
 - **Omens and figures:** nightmares and eclipses give Dread or speed up a site. Converted celebrities and politicians help in secret until you reveal them.
 - **The talent tree** replaces the doctrine. Three branches (Congregation, Hidden hand, Harbinger) hold four talents each: a root, two middle talents that exclude each other, and a capstone. Seals open with time (5 on Normal, 6 on Easy, 4 on Hard) and each talent costs more Influence than the last (40, 65, 90…; 30, 50, 70… on Easy), so no run takes the whole tree. Each branch ends in a capstone that changes how you win: **The Great Procession** (with five public regions when the rite begins, it lasts 8 months instead of 12, at a cost in awareness), **The world forgets** (once per run: −25 awareness and every threat cancelled, but every cell scatters for 6 months) and **Dreams of R'lyeh** (sacrifices leave twice the Madness and Madness spreads to neighbouring cells; during the rite, each sacrifice that keeps three sites supported advances it a month, two where Madness is 30+). Every talent shows what it has given you this run.
 - **Restore the site:** an ignored occult threat takes 6 preparation months from a site (5 on Easy); you can buy back half of them for 30 Influence a month.
@@ -57,9 +63,13 @@ Development builds add playtest controls to the menu that advance 1, 12 or 120 m
 - **The ward.** Each month with at least one ready altar through month 200 adds one thread. A complete ward (48 months) shields your sites from the coordinated strike during the Breach.
 - **The end:** after 200 months (September 1924) the alignment opens and the game pauses. With 100 Dread and three prepared, supported sites, begin the final rite and hold the sites for 12 months within the 24-month window. A scattered, unsupported or damaged site halts the rite until it recovers, and the rite band says which one. Choose a dream, face the Breach, then decide whether to consume a whole congregation in the Waking. Three altars must still stand at the last beat.
 
-A run is about seven and a half minutes at 1×, plus pauses. The target is 15–30 minute sessions. The values are still being tuned with playtests. Exact numbers are in [`Balance.cs`](unity/Assets/Awakening/Core/Rules/Balance.cs) and [`GameData.cs`](unity/Assets/Awakening/Core/Rules/GameData.cs).
+A run is about seven and a half minutes at 1×, plus pauses. The target is 15–30 minute sessions. The values are still being tuned with playtests. Common values are in [`Balance.cs`](unity/Assets/Awakening/Core/Rules/Balance.cs) and [`GameData.cs`](unity/Assets/Awakening/Core/Rules/GameData.cs).
 
 ## Development
+
+Cthulhu is the only playable Old God. Each run carries its own [rules and catalog](unity/Assets/Awakening/Core/Rules/OldGod.cs). Each god supplies a [victory condition](unity/Assets/Awakening/Core/Rules/VictoryCondition.cs). Only Cthulhu requires sites and alignment. See the [integration guide](docs/gdd/08_Programacion_y_Technical_Design/Base_tecnica.md) and the [test-only second god](core-tests/Tests/OldGodTests.cs). Existing `alignment-10`, `alignment-11` and `alignment-12` runs resume under `alignment-13`. Saves without an Old God identifier use Cthulhu.
+
+Close older desktop versions before opening this build. Only versions sharing the new writer lock can guarantee exclusive access. During a playtest, stopping participation cancels pending sends immediately. Wait for the save confirmation before closing. Earlier backups, recovery files, exports and records already received by GTC may still contain data.
 
 You need:
 

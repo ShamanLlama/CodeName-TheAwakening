@@ -13,9 +13,140 @@ namespace Awakening.UI
     /// <summary>Development-player integration checks: --shot /tmp/check.png --check-ui 1.</summary>
     internal static class UiChecks
     {
+        // Development-only objective. No ritual, thresholds, or catalog entry.
+        sealed class Witness : OldGod
+        {
+            sealed class GatheringObjective : VictoryCondition
+            {
+                public override string Title => "Gather the faithful";
+                public override string Goal(GameState s) => IsSatisfied(s) ? "Gathering complete." : "Hold a clandestine gathering.";
+                public override string VictoryReason => "The witness has arrived.";
+                public override bool IsSatisfied(GameState s) => s.ActionCounts.ContainsKey("recruit");
+            }
+
+            public Witness() : base("ui_witness", "Witness", new GatheringObjective(),
+                new TalentTree(Array.Empty<BranchDefinition>(), Array.Empty<TalentDefinition>()), Array.Empty<ActionDefinition>()) { }
+        }
+
+        static string Copy(VisualElement panel) => string.Join(" ", panel.Query<Label>().ToList().Select(label => label.text));
+
+        static IEnumerator CheckWitness(GameController game)
+        {
+            game.State = GameEngine.CreateGameState("normal", "ui-witness", new Witness());
+            game.ShowGame();
+            var screen = (GameScreen)game.CurrentScreen;
+            screen.OpenDialog("guide");
+            yield return Layout();
+            Check(Copy(screen.Dialogs).Contains("Hold a clandestine gathering.") && !Copy(screen.Dialogs).Contains("Three Altars"), "guide follows the selected objective");
+            screen.Dialogs.Close();
+            screen.Select("africa");
+            game.Place("africa");
+            game.SetSpeed(0);
+            yield return Layout();
+            Check(Copy(screen.LayoutBanner).Contains("Hold a clandestine gathering.") && !Displayed(screen.Q("rite-margin")), "objective replaces the rite forecast");
+            Check(!screen.Panel.Groups.SelectMany(group => group.actions).Intersect(new[] { "prepare", "restore", "reveal_figure" }).Any(), "non-ritual gods omit site actions");
+            game.Act("recruit", "africa");
+            yield return Layout();
+            Check(game.State.Status == "won" && game.State.ElapsedMonths == 0 && screen.Dialogs.Kind == "end", "command victory opens the ending immediately");
+            string ending = Copy(screen.Dialogs);
+            Check(ending.Contains("The witness has arrived.") && !ending.Contains("R'lyeh") && !ending.Contains("Altars held"), "ending follows the selected objective");
+            Debug.Log("UI_CHECK: independent objective and command victory");
+        }
+
         static void Check(bool ok, string message)
         {
             if (!ok) throw new InvalidOperationException("UI_CHECK_FAILED: " + message);
+        }
+
+        static bool Displayed(VisualElement node)
+        {
+            if (node?.panel == null) return false;
+            for (; node != null; node = node.parent)
+                if (node.resolvedStyle.display == DisplayStyle.None || node.resolvedStyle.visibility == Visibility.Hidden) return false;
+            return true;
+        }
+
+        static IEnumerator ClickResponse(GameScreen screen, string action)
+        {
+            var button = screen.Panel.Q<Button>("answer-" + action);
+            Check(Displayed(button) && button.enabledInHierarchy, action + " available in the active section");
+            button.GetFirstAncestorOfType<ScrollView>().ScrollTo(button);
+            yield return Layout();
+            Vector2 at = button.worldBound.center;
+            Send(screen, EventType.MouseMove, at);
+            Send(screen, EventType.MouseDown, at);
+            yield return Layout();
+            Send(screen, EventType.MouseUp, at);
+            Send(screen, EventType.MouseMove, new Vector2(2, 2));
+            yield return Layout();
+        }
+
+        static void Finger(GameScreen screen, int id, TouchPhase phase, Vector2 point)
+        {
+            var finger = new Touch { fingerId = id, phase = phase, position = point };
+            EventBase evt = phase == TouchPhase.Began ? PointerDownEvent.GetPooled(finger, EventModifiers.None)
+                : phase == TouchPhase.Moved ? PointerMoveEvent.GetPooled(finger, EventModifiers.None)
+                : (EventBase)PointerUpEvent.GetPooled(finger, EventModifiers.None);
+            using (evt) screen.panel.visualTree.SendEvent(evt);
+        }
+
+        static IEnumerator MapInput(GameScreen screen)
+        {
+            var center = screen.Map.worldBound.center;
+            float midY = screen.Map.contentRect.center.y;
+            float anchorOffset = screen.Map.ToScreen(Vector2.zero).y - midY;
+            Finger(screen, 0, TouchPhase.Began, center);
+            Finger(screen, 1, TouchPhase.Began, center + Vector2.up * 60);
+            Finger(screen, 1, TouchPhase.Moved, center + Vector2.up * 90);
+            Finger(screen, 1, TouchPhase.Ended, center + Vector2.up * 90);
+            Finger(screen, 0, TouchPhase.Ended, center);
+            yield return Layout();
+            Check(screen.Map.IsFreeView && screen.Selected == "", "pinching zooms without selecting land");
+            Check(Mathf.Abs(screen.Map.ToScreen(Vector2.zero).y - midY - 1.5f * anchorOffset) < 1,
+                "the point under the stationary finger stays fixed during an asymmetric pinch");
+            float before = screen.Map.ToScreen(Vector2.zero).y;
+            Finger(screen, 0, TouchPhase.Began, center);
+            Finger(screen, 0, TouchPhase.Moved, center + Vector2.up * 45);
+            Finger(screen, 0, TouchPhase.Ended, center + Vector2.up * 45);
+            yield return Layout();
+            Check(screen.Selected == "" && Mathf.Abs(screen.Map.ToScreen(Vector2.zero).y - before - 45) < 1,
+                "a 45-unit touch drag pans by 45 without selecting");
+            Send(screen, EventType.MouseDown, center);
+            Send(screen, EventType.MouseMove, center - Vector2.up * 45);
+            Send(screen, EventType.MouseUp, center - Vector2.up * 45);
+            yield return Layout();
+            Check(screen.Selected == "" && Mathf.Abs(screen.Map.ToScreen(Vector2.zero).y - before) < 1,
+                "an opposite mouse drag returns to the same point without selecting");
+            screen.Map.ResetView();
+            yield return new WaitForSecondsRealtime(.4f);
+            yield return Layout();
+            bool previousTouch = Kit.Touch;
+            foreach (bool touch in new[] { false, true })
+            foreach (string section in new[] { "rites", "omens", "threat" })
+            {
+                Vector2 at = screen.Map.LayoutMarker("africa", section);
+                Kit.Touch = touch;
+                if (touch)
+                {
+                    Finger(screen, 0, TouchPhase.Began, at);
+                    yield return Layout();
+                    Finger(screen, 0, TouchPhase.Ended, at);
+                }
+                else
+                {
+                    Send(screen, EventType.MouseMove, at);
+                    Send(screen, EventType.MouseDown, at);
+                    yield return Layout();
+                    Send(screen, EventType.MouseUp, at);
+                }
+                yield return Layout();
+                Check(screen.Selected == "africa" && (section == "threat" ? screen.Panel.Section == section :
+                    screen.Panel.Section == "region" && screen.Panel.Group == section.ToUpperInvariant()), "map opens " + section);
+                screen.Deselect();
+                yield return Layout();
+            }
+            Kit.Touch = previousTouch;
+            Debug.Log("UI_CHECK: mouse and touch drag, pinch and marker destinations");
         }
 
         static IEnumerator Layout()
@@ -41,12 +172,12 @@ namespace Awakening.UI
         {
             var probes = new (Button button, Color hover, Color down)[]
             {
-                (Kit.Button("Probe"), new Color32(182, 165, 129, 255), new Color(36 / 255f, 66 / 255f, 30 / 255f, .14f)),
-                (Kit.Primary("Probe"), new Color32(53, 86, 46, 255), new Color32(28, 51, 23, 255)),
-                (Kit.Stamp("Probe", null, Accent.Danger), new Color(122 / 255f, 20 / 255f, 13 / 255f, .16f), new Color(122 / 255f, 20 / 255f, 13 / 255f, .28f)),
+                (Kit.Button("Probe"), new Color32(197, 181, 142, 255), new Color(18 / 255f, 96 / 255f, 82 / 255f, .14f)),
+                (Kit.Primary("Probe"), new Color32(25, 117, 99, 255), new Color32(11, 73, 62, 255)),
+                (Kit.Stamp("Probe", null, Accent.Danger), new Color(151 / 255f, 47 / 255f, 35 / 255f, .16f), new Color(151 / 255f, 47 / 255f, 35 / 255f, .28f)),
                 (Kit.Link("Probe", null), Color.clear, Color.clear),
-                (Classed("aw-row"), new Color(25 / 255f, 18 / 255f, 10 / 255f, .07f), new Color(25 / 255f, 18 / 255f, 10 / 255f, .07f)),
-                (Classed("aw-tab"), new Color32(198, 179, 140, 255), new Color32(198, 179, 140, 255)),
+                (Classed("aw-row"), new Color(21 / 255f, 45 / 255f, 50 / 255f, .07f), new Color(21 / 255f, 45 / 255f, 50 / 255f, .07f)),
+                (Classed("aw-tab"), new Color32(213, 199, 165, 255), new Color32(213, 199, 165, 255)),
             };
             foreach (var probe in probes)
             {
@@ -117,8 +248,30 @@ namespace Awakening.UI
             Debug.Log("UI_CHECK: text input [" + field.value + "]");
         }
 
+        /// <summary>The adaptive score: each phase moves its layers the intended way, and every loop repeats without a click.</summary>
+        static void MusicChecks()
+        {
+            Music.Mix menu = Music.Levels("menu", 0, 0, 0), calm = Music.Levels("prep", 20, 10, 120);
+            Music.Mix tense = Music.Levels("prep", 85, 80, 190), align = Music.Levels("align", 85, 80, 215);
+            Check(menu.DroneDark + menu.DroneBright == 0 && menu.Box > 0 && menu.Rise == 0 && menu.Clock == 0, "music: start screen is sea, harmonium and music box");
+            Check(calm.DroneDark + calm.DroneBright > 0 && calm.Progression == Music.Calm, "music: preparation adds the drone in the calm progression");
+            Check(tense.DroneDark + tense.DroneBright > calm.DroneDark + calm.DroneBright && tense.Sea < calm.Sea && tense.Whisper > 0 && tense.Tritone > 0, "music: high Awareness and Madness raise drone, tritone and whispers over the sea");
+            Check(tense.DroneBright > calm.DroneBright && tense.Progression == Music.Tense && tense.ChordSeconds < calm.ChordSeconds, "music: tension brightens the drone and quickens the harmony");
+            Check(align.Rise > 0 && align.Box == 0 && align.Progression == Music.Aligned && Music.Levels("rite", 85, 80, 210).Rise > align.Rise, "music: the alignment rises and the rite rises further");
+            Check(Music.Heartbeat(1) < Music.Heartbeat(Balance.ThreatGraceMonths), "music: the heartbeat quickens as a threat's months run out");
+            foreach ((string name, float[] loop) in new[] { ("sea", Music.Sea()), ("drone", Music.Drone(1400)), ("tritone", Music.Tritone()), ("chord", Music.Chord(new[] { 50, 57, 62, 65 })), ("rise", Music.Rise()) })
+            {
+                float peak = 0, jump = 0;
+                for (int i = 1; i < loop.Length; i++) { peak = Mathf.Max(peak, Mathf.Abs(loop[i])); jump = Mathf.Max(jump, Mathf.Abs(loop[i] - loop[i - 1])); }
+                float seam = Mathf.Abs(loop[0] - loop[loop.Length - 1]);
+                Check(peak > 0.05f && peak <= 0.96f, $"music: {name} loop has level without clipping (peak {peak:0.000})");
+                Check(seam <= Mathf.Max(0.02f, jump * 1.5f), $"music: {name} loop seam {seam:0.000} is no larger than its own steps ({jump:0.000})");
+            }
+        }
+
         public static IEnumerator Run(GameController game)
         {
+            MusicChecks();
             game.Blocked = true;
             game.TutorialComplete = true;
             game.State = null;
@@ -137,23 +290,68 @@ namespace Awakening.UI
             Find(start, "Begin").Focus();
             yield return Layout();
             seed.value = " keyboard seed ";
+            Press(start, "130%");
+            yield return Layout();
+            start = (StartScreen)game.CurrentScreen;
+            Check(start.Q<TextField>().value == " keyboard seed " && start.Q<Label>("difficulty-rule-text").text.Contains(Prose.DifficultyRule("hard")), "changing size preserves new-game choices");
+            game.SetUiScale(1f);
+            yield return Layout();
+            start = (StartScreen)game.CurrentScreen;
             start.HandleKey(KeyCode.Return);
             Check(game.State.Difficulty == "hard" && game.State.Seed == "keyboard seed", "difficulty and seed reach Begin");
             game.ShowStart();
             yield return Layout();
             start = (StartScreen)game.CurrentScreen;
             Check(start.panel.focusController.focusedElement == Find(start, "Continue"), "saved run focuses Continue");
+            Check(start.Q<Label>("continue-summary")?.text.Contains("first cell") == true, "Continue explains unplaced run");
             var saved = game.State;
+            if (start.Query<Button>().ToList().Any(b => b.text == "Quit to desktop"))
+            {
+                Press(start, "Quit to desktop");
+                yield return Layout();
+                Check(start.panel.focusController.focusedElement == Find(start, "Stay"), "quit defaults to staying in game");
+                start.HandleKey(KeyCode.Return);
+                yield return Layout();
+                Check(start.Q("quit-sheet") == null && game.State == saved, "cancel quit keeps the run");
+            }
+            start.Begin();
+            yield return Layout();
+            Check(ReferenceEquals(game.State, saved) && start.Q("replace-sheet") != null, "Begin cannot silently replace a saved run");
+            game.SetUiScale(1.3f);
+            yield return Layout();
+            start = (StartScreen)game.CurrentScreen;
+            Check(start.Q("replace-sheet") != null && ReferenceEquals(game.State, saved), "resizing preserves replacement confirmation");
+            game.SetUiScale(1f);
+            yield return Layout();
+            start = (StartScreen)game.CurrentScreen;
+            start.HandleKey(KeyCode.Escape);
+            yield return Layout();
+            Check(start.Q("replace-sheet") == null && start.panel.focusController.focusedElement == Find(start, "Continue"), "cancel returns to Continue");
+            Press(start, "Start new game");
+            yield return Layout();
+            start.HandleKey(KeyCode.Return);
+            yield return Layout();
+            Check(ReferenceEquals(game.State, saved) && game.CurrentScreen == start && start.Q("replace-sheet") == null, "Enter keeps the existing run by default");
             start.HandleKey(KeyCode.Return);
             Check(game.CurrentScreen is GameScreen && ReferenceEquals(saved, game.State), "Continue keeps the run");
 
             var screen = (GameScreen)game.CurrentScreen;
             yield return Layout();
             var promptTexts = screen.Query<Label>().ToList().Select(l => l.text).ToList();
-            Check(promptTexts.Any(t => t.Contains("populous lands yield swift converts; smaller realms sustain a site with fewer souls")), "placing subtitle explains recruitment vs ritual sites");
+            Check(promptTexts.Any(t => t.Contains("Smaller regions need fewer followers to sustain a ritual site")), "placing subtitle explains the site support requirement");
             Check(!promptTexts.Any(t => t.Contains("small regions are easier to hold")), "placing subtitle no longer pushes starting in a small region");
-            screen.Select("africa");
+            var africa = screen.Map.LayoutLabels.Single(label => label.text == GameData.Regions["africa"].Name);
+            Check(screen.Map.LayoutPicksValid(), "visible labels select their own region");
+            Vector2 edge = new Vector2(africa.worldBound.xMax - 2, africa.worldBound.center.y);
+            Send(screen, EventType.MouseDown, edge);
             yield return Layout();
+            Send(screen, EventType.MouseUp, edge);
+            yield return Layout();
+            Check(screen.Selected == "africa", "pressing the edge of the Africa label opens Africa");
+            screen.HandleKey(KeyCode.Equals, false);
+            Check(screen.Map.IsFreeView, "keyboard zoom enters free view");
+            screen.HandleKey(KeyCode.Minus, false);
+            Check(!screen.Map.IsFreeView, "keyboard zoom returns to full chart");
             Check(screen.Panel.Q<Label>("mysticism-note-profile")?.text == Notes.MysticismShort("africa") && screen.Panel.Q<Label>("mysticism-note-profile").tooltip == Prose.MysticismNote("africa"), "placing profile shows the short Mysticism line for Africa, full note on hover");
             screen.Select("europe");
             yield return Layout();
@@ -170,8 +368,18 @@ namespace Awakening.UI
             string expectedEcon = $"You command {Format.Count(game.State.Influence)} Influence. A clandestine gathering costs {GameData.Actions["recruit"].Influence}; seeding a bordering cell costs {GameData.Actions["expand"].Influence}.";
             Check(screen.Query<Label>().ToList().Any(l => l.text.Contains(expectedEcon)), "first economic decision note reads live Influence and GameData costs");
             Check(game.HintSeen("first_cell"), "first economic note marks first_cell seen");
+            game.State.Influence++;
+            screen.Refresh();
+            Check(screen.Q<Label>("note-body").text.Contains($"You command {Format.Count(game.State.Influence)} Influence"), "first note updates after a balance change");
+            game.State.Influence--;
             screen.HandleKey(KeyCode.N, false);
             yield return Layout();
+            var firstSlot = screen.Q<Button>("rite-site-0");
+            ((Action)firstSlot.userData)();
+            yield return Layout();
+            string fundHelp = string.Join(" ", screen.Q("rite-site-detail").Query<Label>().ToList().Select(l => l.text));
+            Check(fundHelp.Contains("Rites") && fundHelp.Contains("40 Influence") && fundHelp.Contains("60 Dread"), "first empty slot explains how and where to fund");
+            ((Action)firstSlot.userData)();
 
             Check(!game.HintSeen(Notes.TabsHintId), "file_tabs hint starts unseen");
             screen.Select("africa");
@@ -190,8 +398,10 @@ namespace Awakening.UI
             yield return Layout();
             Check(screen.Panel.Q<Button>("expand").ClassListContains("aw-goal"), "the active goal marks Establish a cell in a neighbouring file");
             Check(!Kit.IsVisible(screen.Panel.Q<Button>("recruit")) && Kit.IsVisible(screen.Panel.Q("no-cell-note")), "a file without a cell shows Establish a cell and one note, not a column of NO CELL HERE");
-            int fundLeft = Notes.FundByMonth(game.State, Forecast.Margin(game.State)) - game.State.ElapsedMonths;
-            Check(screen.LayoutCountdown == $"RAISE 3 MORE SITES · {fundLeft} MONTHS LEFT", "top bar counts down the months left to fund the sites: " + screen.LayoutCountdown);
+            int fundLeft = GameEngine.LatestSiteStart(game.State) - game.State.ElapsedMonths;
+            Check(screen.LayoutCountdown == "FUND BY " + Format.Date(game.State.ElapsedMonths + fundLeft).ToUpperInvariant()
+                && screen.Q<Label>("rite-margin-line").text.Contains($"0 funded · 0 ready · fund the rest within {fundLeft} months"),
+                "ledger pairs the funding date with the remaining months");
             screen.Deselect();
             yield return Layout();
 
@@ -207,13 +417,14 @@ namespace Awakening.UI
             gState.Regions["latin_america"].Population.Followers = 35;
             Check(Notes.ActiveGoal(gState).Id == "first_sacrifice", "goal 2 active after three cells");
             gState.Telemetry.Sacrificed = Balance.SacrificeFollowers;
+            gState.ActionCounts["sacrifice"] = 1;
             var g3 = Notes.ActiveGoal(gState);
             Check(g3.Id == "first_site" && g3.DeadlineMonth == Format.MonthOf(1917) && g3.Action == "prepare" && g3.Detail.ToLowerInvariant().Contains("smaller realms sustain altars cheaply"), "goal 3 targets 1917, points at Prepare and keeps the small-region hint");
             gState.ElapsedMonths = Format.MonthOf(1917);
             Check(Notes.ActiveGoal(gState).Overdue, "goal 3 overdue in January 1917");
             gState.Regions["oceania"].Site.Invested = true;
             var g4 = Notes.ActiveGoal(gState);
-            int fundBy = Notes.FundByMonth(gState, Forecast.Margin(gState));
+            int fundBy = GameEngine.LatestSiteStart(gState);
             Check(g4.Id == "three_sites" && g4.DeadlineMonth == fundBy, "goal 4 shares the timetable's site cutoff");
             gState.ElapsedMonths = fundBy;
             Check(Notes.ActiveGoal(gState).Overdue, "goal 4 overdue at the site cutoff");
@@ -241,27 +452,52 @@ namespace Awakening.UI
                 var focused = screen.panel.focusController.focusedElement as VisualElement;
                 Check(focused != null && screen.Dialogs.Contains(focused), kind + " focuses its own control");
                 screen.HandleKey(KeyCode.Escape, false);
-                if (kind == "guide")
-                {
-                    Check(screen.Dialogs.IsOpen, "guide requires Understood");
-                    screen.HandleKey(KeyCode.Return, false);
-                    Check(game.TutorialComplete, "Understood records the tutorial");
-                }
                 Check(!screen.Dialogs.IsOpen && !game.ClockHeld, kind + " releases the clock");
             }
+            game.TutorialComplete = false;
+            screen.OpenDialog("guide");
+            yield return Layout();
+            screen.HandleKey(KeyCode.Escape, false);
+            Check(screen.Dialogs.IsOpen, "first guide waits for confirmation");
+            screen.HandleKey(KeyCode.Return, false);
+            Check(game.TutorialComplete && !game.ClockHeld, "first guide releases the clock when acknowledged");
             Debug.Log("UI_CHECK: modal keyboard and clock");
+            game.StorageNotice = "Saving is unavailable.";
+            screen.Refresh();
             screen.OpenDialog("menu");
             yield return Layout();
+            Check(screen.Q<Label>("clock-status").text == "PAUSED" && screen.Q<Label>("save-warning").resolvedStyle.display != DisplayStyle.None && screen.Dialogs.Q<Label>("save-status").text.Contains("Not saving"), "failed save is visible on chart and menu");
+            game.StorageNotice = "";
+            Check(screen.Dialogs.Q<Slider>(className: "aw-slider") == null, "pause keeps settings out of the main action list");
+            Press(screen.Dialogs, "Settings");
+            Check(screen.Dialogs.Kind == "settings" && game.ClockHeld, "settings keeps time held");
             Press(screen.Dialogs, "Sound On");
             Check(game.Settings.Muted, "sound toggle");
-            screen.Dialogs.Q<Slider>().value = 63;
+            screen.Dialogs.Q<Slider>(className: "aw-slider").value = 63;
             Check(Math.Abs(game.Settings.Volume - 63) < .01, "volume setting");
             Press(screen.Dialogs, "Reduced");
             Check(game.Settings.ReducedMotion && Kit.ReducedMotion, "reduced motion setting");
             Press(screen.Dialogs, "Shown");
             Check(!game.Settings.HideGoals, "menu restores first-run goals");
-            Press(screen.Dialogs, "GTC PLAYTEST LAB");
+            screen.HandleKey(KeyCode.Escape, false);
+            yield return Layout();
+            Check(screen.Dialogs.Kind == "menu" && game.ClockHeld && screen.panel.focusController.focusedElement == Find(screen.Dialogs, "Settings"), "Escape returns to the menu and restores focus");
+            Press(screen.Dialogs, "How to Play");
+            yield return Layout();
+            Check(SheetUI.Controls(screen.Dialogs).Contains(screen.Q<Button>("guide-keys-toggle")), "guide controls are keyboard accessible");
+            Press(screen.Dialogs, "Back to menu");
+            Press(screen.Dialogs, "Chronicle");
+            screen.HandleKey(KeyCode.Escape, false);
+            Check(screen.Dialogs.Kind == "menu" && game.ClockHeld, "help and chronicle return to pause");
+            Press(screen.Dialogs, "Export data");
             Check(screen.Dialogs.Kind == "playtest" && game.ClockHeld, "switching sheets preserves the hold");
+            // The screenshot session deliberately has no native save directory.
+            if (!Awakening.Platform.GameStorage.IsWeb)
+            {
+                var export = Find(screen.Dialogs, "Export Playtest Report");
+                ((Action)export.userData)();
+                Check(export.text.Contains("Export failed") && game.ClockHeld, "export failures are visible without leaving pause");
+            }
             screen.Dialogs.Close();
             Check(!game.ClockHeld, "one release after switching sheets");
 
@@ -280,7 +516,8 @@ namespace Awakening.UI
             Check(screen.Dialogs.Q<Label>("talent-seals-summary").text.Contains("0/5 SEALS OPEN") && screen.Dialogs.Q<Label>("talent-seals-summary").text.Contains("0 UNBROKEN"), "tree header reports 0 open seals");
             Check(screen.Dialogs.Q<Label>("talent-next-seal").text.Contains(Format.Date(24).ToUpperInvariant()), "tree header reports next seal calendar date");
             Check(screen.Dialogs.Q<Label>("talent-reason-swelling_flock") == null && screen.Dialogs.Q<Label>("talent-state-swelling_flock").text == "SEALED", "sealed root says SEALED once, without repeating the header's date");
-            Check(screen.Dialogs.Q<Label>("talent-effect-swelling_flock").text == Notes.TalentEffect("swelling_flock") && screen.Dialogs.Q("talent-node-swelling_flock").tooltip == Prose.TalentDescription("swelling_flock"), "talent card shows one plain line, full rule on hover");
+            var swellingFlock = treeState.God.Tree.Talents["swelling_flock"];
+            Check(screen.Dialogs.Q<Label>("talent-effect-swelling_flock").text == Notes.TalentEffect(swellingFlock) && screen.Dialogs.Q("talent-node-swelling_flock").tooltip == Prose.TalentDescription(swellingFlock), "talent card shows one plain line, full rule on hover");
             Check(screen.Dialogs.Q<Label>("talent-reason-open_worship").text == "Requires Swelling flock.", "tier 2 node explains root requirement");
             Check(screen.Dialogs.Q<Button>("take-swelling_flock") == null, "locked root has no Take button");
             screen.Dialogs.Close();
@@ -292,6 +529,7 @@ namespace Awakening.UI
             screen.Refresh();
             yield return Layout();
             yield return Layout();
+            Check(screen.Q<Button>("talents-button").text.Contains("Inf"), "a talent price names its currency");
             Check(screen.Q<Label>("talents-note").text == "1 SEAL UNBROKEN", "ledger shows unbroken seal notice");
             Check(screen.Query<Label>().ToList().Any(l => l.text.Contains("seals break across this chronicle")), "first-time talents note says how many seals open in this run");
             Check(game.HintSeen("talents"), "talents note marks talents hint seen");
@@ -388,8 +626,8 @@ namespace Awakening.UI
             Check(beginProc != null && beginProc.text.Contains("Great Procession") && beginProc.text.Contains("8 mo"), "Alignment button reflects 8-month Great Procession");
             ((Action)beginProc.userData)();
             yield return Layout();
-            Check(game.State.Status == "awakening" && game.State.RiteMonthsRequired == Balance.ProcessionRiteMonths, "starting Procession fixes 8-month rite");
-            Check(screen.Query<Label>().ToList().Any(l => l.text.Contains("0 / 8")), "active Procession displays Progress / 8");
+            Check(game.State.Status == "awakening" && game.State.Cthulhu().RiteMonthsRequired == Balance.ProcessionRiteMonths, "starting Procession fixes 8-month rite");
+            Check(screen.Q<Label>("sites-value")?.text == "0/8", "active Procession displays Progress / 8");
 
             screen.ShowPendingPage();
             yield return Layout();
@@ -470,17 +708,24 @@ namespace Awakening.UI
                 riteState.Regions[rid].Site = new Site { Invested = true, Progress = GameEngine.SiteMonths(riteState) };
             }
             foreach (string tid in new[] { "red_altars", "scapegoats", "dreams_of_rlyeh" }) { riteState.Talents.Add(tid); riteState.TalentYield[tid] = 0; }
-            riteState = GameEngine.StartAwakening(riteState).State;
-            riteState.FinalProgress = 2;
+            riteState = CthulhuRite.StartAwakening(riteState).State;
+            riteState.Cthulhu().FinalProgress = 2;
             riteState.Regions["oceania"].Threat = new Threat { Kind = "occult", Severity = 1, DueMonth = riteState.ElapsedMonths + 3 };
             game.State = riteState;
             game.ShowGame();
             yield return Layout();
             screen = (GameScreen)game.CurrentScreen;
-            Check(screen.Q("threat-scatter-halts-oceania") != null, "threat clipping highlights HALTS RITE on scatter during the final rite");
-            screen.Select("oceania");
+            Check(screen.Q("threat-card-oceania") != null, "dispatch row includes the threatened rite site");
+            screen.OpenDispatch("oceania", false);
             yield return Layout();
-            Check(screen.Panel.Q("response-rite-halt-scatter") != null, "case file threat card highlights rite-halting scatter warning");
+            var impact = Threats.Consequences(riteState, riteState.Regions["oceania"]);
+            var losses = screen.Panel.Q<Label>("threat-losses").text;
+            Check(screen.Panel.Q<Label>("threat-impact").text.Contains("Site cannot support the rite") &&
+                losses.Contains($"Site prep −{impact.PreparationLost} mo") &&
+                losses.Contains($"Exposure +{Js.Num(Math.Round(impact.ExposureAdded, 2))}") &&
+                losses.Contains($"−{Js.Fixed(impact.IncomeLost, 2)} Influence/mo"), "separate site risk from resource losses");
+            Check(Displayed(screen.Panel.Q("response-rite-halt-scatter")), "Threat displays the rite-halting scatter warning");
+            screen.Panel.OpenSection("region");
             screen.Panel.LayoutExplain("scatter");
             yield return Layout();
             var scatterWarn = screen.Panel.Q("detail-rite-halt-warning");
@@ -499,7 +744,7 @@ namespace Awakening.UI
             Check(dreamBanner != null && dreamBanner.Query<Label>().ToList().Any(l => l.text.Contains("ADVANCES RITE +1 MO")), "sacrifice detail shows Dreams of R'lyeh advance banner");
             game.Act("sacrifice", "africa");
             yield return Layout();
-            Check(game.State.FinalProgress == 3 && Math.Abs(game.State.Awareness - 42) < 0.01, "Dreams sacrifice advances rite progress and adds +2 awareness");
+            Check(game.State.Cthulhu().FinalProgress == 3 && Math.Abs(game.State.Awareness - 42) < 0.01, "Dreams sacrifice advances rite progress and adds +2 awareness");
             screen.OpenDialog("talents");
             yield return Layout();
             Check(screen.Dialogs.Q<Label>("talent-yield-dreams_of_rlyeh")?.text == "+10 Madness bled · 1 rite months dreamed forward", "Dreams of R'lyeh yield updates after advancing sacrifice: " + screen.Dialogs.Q<Label>("talent-yield-dreams_of_rlyeh")?.text);
@@ -550,6 +795,7 @@ namespace Awakening.UI
             actionState.Awareness = 42;
             Derived.Recruit(actionState.Regions["africa"], 340);
             Derived.Recruit(actionState.Regions["europe"], 100);
+            Derived.Recruit(actionState.Regions["north_america"], 100);
             actionState.Regions["africa"].Site = new Site { Invested = true, Progress = 14, Recoverable = 0 };
             game.State = actionState;
             game.ShowGame();
@@ -565,6 +811,10 @@ namespace Awakening.UI
             yield return Layout();
             Check(screen.Panel.Q<Label>("mysticism-note")?.text == Notes.MysticismShort("europe"), "RITES tab shows the short Mysticism line for Europe");
             screen.Panel.LayoutSetGroup("CULT");
+            screen.Select("north_america");
+            screen.Panel.LayoutExplain("bury");
+            yield return Layout();
+            Check(screen.Panel.Query<Label>().ToList().Any(l => l.text == "−7 WORLD AWARENESS"), "Bury detail includes the North America affinity");
             screen.Select("africa");
             yield return Layout();
             var buryRow = screen.Panel.Q<Button>("bury");
@@ -586,7 +836,7 @@ namespace Awakening.UI
             screen.Refresh();
             yield return Layout();
             restoreRow = screen.Panel.Q<Button>("restore");
-            Check(restoreRow.ClassListContains("aw-restore-ready") && restoreRow.Query<Label>().ToList().Any(l => l.text == "90 INF") && restoreRow.Query<Label>().ToList().Any(l => l.text == "+3 MO LOST"), "Restore row highlights with cost and months when Recoverable > 0");
+            Check(restoreRow.ClassListContains("aw-restore-ready") && restoreRow.Query<Label>().ToList().Any(l => l.text == "90 INF") && restoreRow.Query<Label>().ToList().Any(l => l.text == "+3 MO RESTORED"), "Restore row highlights with cost and months when Recoverable > 0");
             Check(screen.Panel.Q<Button>("site-restore-stamp") != null, "site card shows direct restore stamp when Recoverable > 0");
             screen.Panel.LayoutExplain("restore");
             yield return Layout();
@@ -613,41 +863,182 @@ namespace Awakening.UI
             screen = (GameScreen)game.CurrentScreen;
             var clipping = screen.Q("threat-card-africa");
             Check(clipping != null && clipping.Q("threat-cornered-africa") != null, "threat clipping shows CORNERED mark");
-            var clipTexts = clipping.Query<Label>().ToList().Select(l => l.text).ToList();
-            Check(clipTexts.Any(t => t.Contains("counter rests 9 more months")) && clipTexts.Any(t => t.Contains("need 40 Dread")), "threat clipping shows Threats.Options reasons on appearance");
             // A refresh that changes nothing on the clipping keeps the same cards on screen (no blink).
             screen.Refresh();
             Check(ReferenceEquals(screen.Q("threat-card-africa"), clipping), "unchanged refresh keeps the threat clipping");
-            // A refresh that does change it shows the new card at once, before the next layout pass.
+            string initialLoss = clipping.tooltip;
+            Derived.Recruit(corneredState.Regions["africa"], 100);
+            corneredState.Influence = 20;
+            screen.Refresh();
+            var updated = screen.Q("threat-card-africa");
+            Check(updated.tooltip != initialLoss && updated.tooltip.Contains(Prose.ThreatDescribe(corneredState, corneredState.Regions["africa"])),
+                "same deadline reflects changed losses after recruitment");
             corneredState.Regions["africa"].Threat.DueMonth = 86;
             screen.Refresh();
-            var rebuilt = screen.LayoutThreatCards.Where(c => c.name == "threat-card-africa").ToList();
-            Check(!ReferenceEquals(screen.Q("threat-card-africa"), clipping)
-                && rebuilt.Any(c => c.parent.style.visibility.value == Visibility.Visible), "changed threat clipping stays visible while it is rebuilt");
-            yield return Layout();
-            screen.Select("africa");
+            var rebuilt = screen.Q<Button>("threat-card-africa");
+            Check(rebuilt != null && !ReferenceEquals(rebuilt, clipping) && rebuilt.Query<Label>().ToList().Any(l => l.text == "6 mo"), "dispatch shows new deadline");
+            ((Action)rebuilt.userData)();
             yield return Layout();
             Check(screen.Panel.Q("panel-threat-cornered") != null, "case file threat card shows CORNERED mark");
             var fileThreatTexts = screen.Panel.Query<Label>().ToList().Select(l => l.text).ToList();
-            Check(fileThreatTexts.Any(t => t.Contains("counter rests 9 more months")) && fileThreatTexts.Any(t => t.Contains("need 40 Dread")), "case file threat card shows Threats.Options reasons");
+            Check(fileThreatTexts.Any(t => t.Contains("Obstruct rests 9 more months") && t.Contains("40 INF SHORT")) && fileThreatTexts.Any(t => t.Contains("need 40 Dread")), "case file threat card shows Threats.Options reasons");
             screen.Deselect();
-            // A distant threat arrives folded to its headline; clicking it unfolds the answers.
-            var foldState = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "fold-ui"), "africa").State;
-            foldState.ElapsedMonths = 80;
-            foldState.Influence = 200;
-            Derived.Recruit(foldState.Regions["africa"], 300);
-            foldState.Regions["africa"].Threat = new Threat { Kind = "raid", Severity = 1, DueMonth = 88 };
-            game.State = foldState;
+            // Spending Influence elsewhere leaves two legal Deep answers in South Asia.
+            var waking = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "diversion-ui"), "africa").State;
+            waking.ElapsedMonths = Balance.PreparationMonths;
+            waking.Status = "alignment";
+            waking.Influence = 60;
+            waking.Dread = 35;
+            foreach (string id in new[] { "africa", "latin_america", "oceania" })
+            {
+                var r = waking.Regions[id];
+                Derived.Recruit(r, Derived.SiteRequirement(r) + 60);
+                r.Site = new Site { Invested = true, Progress = GameEngine.SiteMonths(waking) };
+            }
+            Derived.Recruit(waking.Regions["south_asia"], 200);
+            waking.Regions["africa"].Threat = new Threat { Kind = "investigation", Severity = 1, DueMonth = waking.ElapsedMonths + 4 };
+            waking.Regions["south_asia"].Threat = new Threat { Kind = "raid", Severity = 2, DueMonth = waking.ElapsedMonths + 5 };
+            waking.InspectorRegion = "latin_america";
+            waking.InspectorDue = waking.ElapsedMonths + 10;
+            double beforeInfluence = waking.Influence, beforeDread = waking.Dread;
+            int obstruct = GameEngine.CounterCost(waking, waking.Regions["africa"]);
+            game.State = waking;
             game.ShowGame();
             yield return Layout();
             screen = (GameScreen)game.CurrentScreen;
-            var folded = screen.Q("threat-card-africa");
-            Check(folded?.Q("threat-fold-africa") != null && !folded.Query<Button>().ToList().Any(b => b.text.StartsWith("OBSTRUCT")), "a threat due in 8 months shows only its headline");
-            Check(folded.Q<Label>("threat-headline-africa").text.StartsWith("If ignored: claims"), "folded clipping names the worst it does");
-            screen.LayoutToggleThreat("africa");
+            screen.Dialogs.Close();
             yield return Layout();
-            Check(screen.Q("threat-card-africa").Query<Button>().ToList().Any(b => b.text.StartsWith("OBSTRUCT")), "clicking the clipping unfolds its answers");
-            Debug.Log("UI_CHECK: cornered threat and options");
+            Check(Prose.ForecastText("Funded sites need up to 1 more preparation months. ").Contains("1 more month."), "singular preparation forecast");
+            waking.Regions["latin_america"].Threat = new Threat { Kind = "raid", Severity = 2, DueMonth = waking.ElapsedMonths + 7 };
+            screen.HandleKey(KeyCode.G, false);
+            yield return Layout();
+            Check(game.ClockHeld && screen.Dialogs.Kind == "regions" &&
+                GameData.RegionIds.All(id => screen.Dialogs.Q<Button>("region-entry-" + id) != null), "G lists every region while time is held");
+            string regionalWarnings = Copy(screen.Dialogs.Q<Button>("region-entry-latin_america"));
+            Check(regionalWarnings.Contains("VALE · 10 MO") && regionalWarnings.Contains("RAID · 7 MO"), "both deadlines in one region");
+            var diversion = GameEngine.PreviewAction(waking, "prophecy", "latin_america");
+            Check(diversion.Ok && Prose.ActionRisk(waking, "prophecy", "latin_america", diversion).Contains("RAID in 7 months, Vale in 10 months"),
+                "false prophecy shows both deadlines before the diversion");
+            screen.HandleKey(KeyCode.Escape, false);
+            screen.Select("latin_america");
+            screen.Panel.LayoutSetGroup("DEEP");
+            screen.Panel.LayoutExplain("prophecy");
+            Check(Copy(screen.Panel).Contains("RAID in 7 months, Vale in 10 months"), "case file shows both diversion deadlines");
+            waking.ElapsedMonths++;
+            screen.Panel.Refresh();
+            Check(Copy(screen.Panel).Contains("RAID in 6 months, Vale in 9 months"), "open diversion updates both deadlines");
+            waking.ElapsedMonths--;
+            waking.Regions["latin_america"].Threat = null;
+            screen.Deselect();
+            screen.OpenDialog("menu");
+            Press(screen.Dialogs, "Regions");
+            yield return Layout();
+            screen.HandleKey(KeyCode.Escape, false);
+            yield return Layout();
+            Check(screen.Dialogs.Kind == "menu" && game.ClockHeld && screen.panel.focusController.focusedElement == Find(screen.Dialogs, "Regions"), "region directory returns to pause");
+            Press(screen.Dialogs, "Regions");
+            ((Action)screen.Dialogs.Q<Button>("region-entry-africa").userData)();
+            yield return Layout();
+            Check(screen.Selected == "africa" && !game.ClockHeld && game.State.Influence == beforeInfluence && game.State.Dread == beforeDread,
+                "directory inspects a region without giving orders");
+            screen.Deselect();
+            screen.HandleKey(KeyCode.F, false);
+            Check(screen.Dialogs.Kind == "alignment", "F reopens the final rite");
+            screen.HandleKey(KeyCode.Escape, false);
+            screen.HandleKey(KeyCode.A, false);
+            Check(screen.Dialogs.Kind == "deadlines", "A lists dispatches");
+            yield return Layout();
+            Check(screen.Dialogs.Q<Button>("dispatch-africa")?.text.Contains(Format.DateShort(waking.ElapsedMonths + 4)) == true,
+                "dispatch index shows the due date");
+            Check(screen.Dialogs.Q<Button>("dispatch-vale") != null, "Vale remains a separate dispatch");
+            Check(Copy(screen.Dialogs).Contains("12 Exposure") && Copy(screen.Dialogs).Contains("3 months of site preparation") &&
+                Copy(screen.Dialogs).Contains("trigger a local threat"),
+                "Vale dispatch explains the risk to exposure and preparation");
+            screen.HandleKey(KeyCode.Escape, false);
+            ((Action)screen.Q<Button>("threat-card-africa").userData)();
+            yield return Layout();
+            Check(screen.Q<Label>("rite-margin-line").text.Contains("65 more Dread"), "the calendar cannot start a rite without enough Dread");
+            screen.OpenDialog("menu");
+            Press(screen.Dialogs, "Settings");
+            game.SetUiScale(1.3f);
+            yield return Layout();
+            screen = (GameScreen)game.CurrentScreen;
+            Check(screen.Dialogs.Kind == "settings" && screen.Selected == "africa" && screen.Panel.Section == "threat", "resizing preserves an open threat and settings");
+            game.SetUiScale(1f);
+            yield return Layout();
+            screen = (GameScreen)game.CurrentScreen;
+            screen.HandleKey(KeyCode.Escape, false);
+            Check(screen.Dialogs.Kind == "menu" && game.ClockHeld, "resizing retains parent menu");
+            screen.HandleKey(KeyCode.Escape, false);
+            yield return Layout();
+            screen.HandleKey(KeyCode.DownArrow, false);
+            Check(screen.Panel.Section == "threat" && screen.Panel.Q<Button>("answer-counter").ClassListContains("aw-marked"), "Down selects Obstruct without leaving the threat");
+            screen.HandleKey(KeyCode.Return, false);
+            yield return Layout();
+            Check(game.State.Regions["africa"].Threat == null && game.State.Influence == beforeInfluence - obstruct, $"Obstruct spends Influence in the open file ({beforeInfluence} → {game.State.Influence})");
+            Check(Threats.Cornered(game.State, "south_asia") && !Notes.Cornered(game.State, "south_asia"), "basic responses exhausted but Deep can still answer");
+            var raid = screen.Q<Button>("threat-card-south_asia");
+            Check(raid != null && raid.Q("threat-cornered-south_asia") == null, "raid dispatch does not falsely claim CORNERED");
+            ((Action)raid.userData)();
+            yield return Layout();
+            Check(screen.Panel.Q("panel-threat-cornered") == null && screen.Panel.Q<Button>("answer-devour").enabledSelf &&
+                screen.Panel.Q<Button>("answer-prophecy").enabledSelf, "both legal powers appear in the threatened case file");
+            int due = game.State.Regions["south_asia"].Threat.DueMonth;
+            yield return ClickResponse(screen, "prophecy");
+            Check(screen.Dialogs.Kind == "power" && screen.Dialogs.Query<Label>().ToList().Any(l => l.text.Contains("raid to Oceania (ready site)")),
+                "confirmation warns about the ready altar");
+            Press(screen.Dialogs, "Withdraw");
+            yield return Layout();
+            Check(game.State.Dread == beforeDread && game.State.Regions["south_asia"].Threat != null, "withdraw leaves the raid and resources intact");
+            yield return ClickResponse(screen, "prophecy");
+            Press(screen.Dialogs, "Invoke · 30 DREAD");
+            yield return Layout();
+            Check(game.State.Dread == beforeDread - 30 && game.State.Regions["south_asia"].Threat == null &&
+                game.State.Regions["oceania"].Threat?.DueMonth == due && Displayed(screen.Q("threat-card-oceania")) &&
+                screen.Q("threat-card-south_asia") == null, "prophecy pays once, moves the deadline, and refreshes the dispatches");
+            ((Action)screen.Q<Button>("vale-dispatch").userData)();
+            yield return Layout();
+            Check(screen.Selected == game.State.InspectorRegion && screen.Panel.Q("answer-corrupt") != null, "Vale opens his own response page");
+            // A tap on a basic answer must reveal the price and require confirmation.
+            bool wasTouch = Kit.Touch;
+            Kit.Touch = true;
+            game.State = waking;
+            game.ShowGame();
+            yield return Layout();
+            screen = (GameScreen)game.CurrentScreen;
+            screen.Dialogs.Close();
+            yield return Layout();
+            var mapTest = waking.Clone();
+            mapTest.Regions["africa"].Opportunity = new Opportunity { Kind = "eclipse", ExpiresMonth = waking.ElapsedMonths + 5 };
+            game.State = mapTest;
+            screen.Refresh();
+            yield return Layout();
+            yield return MapInput(screen);
+            game.State = waking;
+            screen.Refresh();
+            screen.OpenDispatch("africa", false);
+            screen.Panel.style.height = 360;
+            screen.Panel.style.bottom = StyleKeyword.Auto;
+            yield return Layout();
+            yield return Layout();
+            var reportScroll = screen.Panel.Q<ScrollView>();
+            Check(Displayed(screen.Panel.Q("response-jump")), "short report offers a jump to responses");
+            Press(screen.Panel, "View responses");
+            yield return Layout();
+            Check(reportScroll.scrollOffset.y > 0 && reportScroll.contentViewport.worldBound.Contains(screen.Panel.Q<Button>("answer-counter").worldBound.center)
+                && game.State.Influence == beforeInfluence, "jump shows the first response without spending");
+            Press(screen.Panel, "Back to report");
+            yield return Layout();
+            Check(reportScroll.scrollOffset.y < 1 && game.State.Regions["africa"].Threat != null, "jump returns to report without acting");
+            screen.Panel.style.height = StyleKeyword.Null;
+            screen.Panel.style.bottom = screen.Bottom;
+            yield return Layout();
+            yield return ClickResponse(screen, "counter");
+            Check(game.State.Influence == beforeInfluence && game.State.Regions["africa"].Threat != null &&
+                screen.Panel.Query<Button>().ToList().Any(b => Displayed(b) && b.text != null && b.text.StartsWith($"Perform · {obstruct} inf")),
+                "touch opens the action detail before spending");
+            Kit.Touch = wasTouch;
+            Debug.Log("UI_CHECK: cornered threat, dispatch actions, diversion, and touch confirmation");
 
             // Madness UI (ledger Dread/mo, region panel MadnessText + quickened site + action previews), threat grace, and Easy 20-month sites.
             var madState = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("easy", "madness-ui"), "africa").State;
@@ -668,6 +1059,7 @@ namespace Awakening.UI
             screen.Select("africa");
             yield return Layout();
             Check(screen.Panel.Q<Label>("stat-madness-value")?.text == "60%", "region panel shows Madness percentage");
+            Check(!Prose.MadnessText(game.State, "europe").Contains("draws occultists"), "low Madness does not claim occultists");
             string expectedMadText = Prose.MadnessText(game.State, "africa");
             Check(screen.Panel.Q<Label>("madness-text")?.text.Contains(expectedMadText) == true, "region panel shows MadnessText: " + screen.Panel.Q<Label>("madness-text")?.text);
             Check(screen.Panel.Q<Label>("region-threat-grace")?.text == $"Hushed for {Format.Months(Balance.ThreatGraceMonths)}", "region panel shows threat grace when ThreatGraceLeft > 0");
@@ -683,6 +1075,22 @@ namespace Awakening.UI
             screen.Panel.LayoutExplain("sacrifice");
             yield return Layout();
             Check(screen.Panel.Query<Label>().ToList().Any(l => l.text.Contains("Madness here +10")), "sacrifice detail mentions Madness gain");
+            Check(screen.Map.ComparingSacrifice && screen.Map.Q<Label>("map-count-europe").text.Contains("100/325"), "chart previews the same sacrifice in Europe");
+            screen.HandleKey(KeyCode.G, false);
+            yield return Layout();
+            var europeOffer = screen.Dialogs.Q<Button>("region-entry-europe");
+            Check(europeOffer.Query<Label>().ToList().Any(l => l.text.Contains("100/325")), "G compares support in text");
+            ((Action)europeOffer.userData)();
+            yield return Layout();
+            screen.HandleKey(KeyCode.Return, false);
+            yield return Layout();
+            Check(screen.Dialogs.Kind == "power" && game.State.Regions["europe"].Population.Followers == 140, "inspection and Enter leave the faithful alive until confirmation");
+            Press(screen.Dialogs, "Withdraw");
+            screen.Panel.LayoutSetGroup("CULT");
+            yield return Layout();
+            Check(!screen.Map.ComparingSacrifice && screen.Map.Q<Label>("map-count-europe").text == "140", "leaving Rites restores counts");
+            screen.Select("africa");
+            yield return Layout();
             game.State.Regions["africa"].Site.Progress = 20;
             game.State.Regions["africa"].ThreatGraceUntil = 0;
             screen.Refresh();
@@ -702,28 +1110,38 @@ namespace Awakening.UI
             screen.Deselect();
             Debug.Log("UI_CHECK: madness, threat grace, and Easy site months");
             // A fresh configured round: Escape cancels without answering; Tab stays in the sheet.
-            game.Lab.Configure(GameController.ShotLabOptions());
+            game.Lab.Configure(DevelopmentScenarios.ShotLabOptions());
             game.State = null;
             game.ShowStart();
             yield return Layout();
             start = (StartScreen)game.CurrentScreen;
+            Check(Copy(start).Contains("clears unsent records"), "title explains the effect of stopping participation");
             start.AskParticipation();
             yield return Layout();
+            game.SetUiScale(1.3f);
+            yield return Layout();
+            start = (StartScreen)game.CurrentScreen;
+            Check(start.Q("participation-sheet") != null && !game.Lab.Answered(), "resizing leaves consent undecided");
+            game.SetUiScale(1f);
+            yield return Layout();
+            start = (StartScreen)game.CurrentScreen;
+            Check(start.panel.focusController.focusedElement == Find(start, "Play without sharing"), "no sharing is the default");
             start.HandleKey(KeyCode.Tab);
-            Check(start.panel.focusController.focusedElement == Find(start, "Play without sharing"), "participation Tab reaches skip");
+            Check(start.panel.focusController.focusedElement == Find(start, "Join the playtest & play"), "participation Tab reaches join");
             start.HandleKey(KeyCode.Tab);
-            Check(start.panel.focusController.focusedElement == Find(start, "Join the playtest & play"), "participation traps focus");
-            start.HandleKey(KeyCode.LeftArrow);
-            Check(start.panel.focusController.focusedElement == Find(start, "Play without sharing"), "participation left wraps");
+            Check(start.panel.focusController.focusedElement == Find(start, "Back"), "consent offers a way back");
+            start.HandleKey(KeyCode.Tab);
+            Check(start.panel.focusController.focusedElement == Find(start, "Play without sharing"), "participation traps focus");
             start.HandleKey(KeyCode.RightArrow);
-            Check(start.panel.focusController.focusedElement == Find(start, "Join the playtest & play"), "participation right wraps");
+            Check(start.panel.focusController.focusedElement == Find(start, "Join the playtest & play"), "participation right reaches join");
+            start.HandleKey(KeyCode.LeftArrow);
+            Check(start.panel.focusController.focusedElement == Find(start, "Play without sharing"), "participation left reaches skip");
             start.HandleKey(KeyCode.Escape);
             yield return Layout();
             Check(!game.Lab.Answered() && !game.Lab.Confirmed && start.Q("participation-sheet") == null, "Escape makes no participation choice");
             Check(start.panel.focusController.focusedElement == Find(start, "Begin"), "Escape restores form focus");
             start.AskParticipation();
             yield return Layout();
-            start.HandleKey(KeyCode.Tab);
             start.HandleKey(KeyCode.Return);
             Check(game.State != null && game.Lab.Answered() && !game.Lab.Confirmed, "skip starts a run and remembers decline");
 
@@ -731,23 +1149,52 @@ namespace Awakening.UI
             screen.OpenDialog("menu");
             Press(screen.Dialogs, "ABANDON THIS RUN");
             Check(game.State != null && screen.Dialogs.IsOpen, "abandon requires confirmation");
-            Press(screen.Dialogs, "CLICK AGAIN TO ABANDON");
+            yield return Layout();
+            screen.HandleKey(KeyCode.Return, false);
+            Check(screen.Dialogs.Kind == "menu" && game.State != null, "abandon defaults to cancel");
+            var retained = game.State;
+            Press(screen.Dialogs, "Return to title");
+            yield return Layout();
+            Check(game.CurrentScreen is StartScreen && game.State == retained && !game.ClockHeld, "return to title retains the run");
+            game.Blocked = false;
+            ((StartScreen)game.CurrentScreen).Begin();
+            yield return Layout();
+            Check(game.CurrentScreen.Q<Label>("run-warning").text.Contains("cannot undo"), "replacement explains permanent loss");
+            game.Session.Process(0, storageFailed: true);
+            yield return Layout();
+            Check(game.CurrentScreen.Q<Label>("run-warning").text.Contains("earlier save"), "open replacement follows storage failure");
+            ((StartScreen)game.CurrentScreen).HandleKey(KeyCode.Escape);
+            yield return Layout();
+            Check(game.CurrentScreen.Q<Label>("storage-notice")?.text.Contains("Saving is unavailable") == true, "late failure reaches the title without a rebuild");
+            Press(game.CurrentScreen, "Continue");
+            yield return Layout();
+            screen = (GameScreen)game.CurrentScreen;
+            Check(game.State == retained && screen.Q<Label>("clock-status").text == "FOUNDATION" && screen.Q<Label>("save-warning").resolvedStyle.display != DisplayStyle.None, "Continue preserves the run and the save warning");
+            screen.OpenDialog("menu");
+            game.Blocked = false;
+            Press(screen.Dialogs, "ABANDON THIS RUN");
+            Check(screen.Dialogs.Q<Label>("run-warning").text.Contains("cannot continue"), "abandon explains permanent loss");
+            game.Session.Process(0, storageFailed: true);
+            Check(screen.Dialogs.Q<Label>("run-warning").text.Contains("earlier save"), "open abandonment follows storage failure");
+            Press(screen.Dialogs, "CONFIRM ABANDON");
+            game.StorageNotice = "";
             Check(game.State == null && game.CurrentScreen is StartScreen && !game.ClockHeld, "abandon returns to start");
 
             game.Blocked = false;
             // The accepted branch is independent of the remembered decline.
-            game.Lab.Configure(GameController.ShotLabOptions());
+            game.Lab.Configure(DevelopmentScenarios.ShotLabOptions());
             game.ShowStart();
             yield return Layout();
             start = (StartScreen)game.CurrentScreen;
             start.AskParticipation();
             yield return Layout();
+            start.HandleKey(KeyCode.Tab);
             start.HandleKey(KeyCode.Return);
             Check(game.Lab.Confirmed && game.State != null, "join starts a run and records consent");
 
             foreach (string outcome in new[] { "won", "lost" })
             {
-                game.State = Awakening.Core.Dev.Playthrough.Play("early", outcome == "won" ? "measure-3" : "measure-7", Balance.Deadline);
+                game.State = Awakening.Core.Dev.Playthrough.Play("early", outcome == "won" ? "measure-3" : "measure-21", Balance.Deadline);
                 Check(game.State.Status == outcome, outcome + " harness seed ends as " + outcome);
                 game.Lab.StartRun(GameController.Capture(GameEngine.CreateGameState("normal", "ending")));
                 game.Lab.EmitEvent("run_finished", new Dictionary<string, object> { ["outcome"] = outcome, ["reason"] = outcome == "won" ? "awakened" : "deadline" }, GameController.Capture(game.State), "ended");
@@ -764,7 +1211,20 @@ namespace Awakening.UI
                 yield return TypeIntoField(comment);
                 int pending = game.Lab.PendingEvents();
                 comment.value = "A comment from the UI integration check.";
+                game.SetUiScale((float)game.Settings.UiScale);
+                yield return Layout();
+                screen = (GameScreen)game.CurrentScreen;
+                Check(screen.Dialogs.Q<TextField>().value == "A comment from the UI integration check.", "rebuilding preserves the comment draft");
+                ((Action)screen.Dialogs.Q<Button>("open-playtest").userData)();
+                yield return Layout();
+                Press(screen.Dialogs, "Back to results");
+                yield return Layout();
+                Check(screen.Dialogs.Q<TextField>().value == "A comment from the UI integration check." && game.Lab.PendingEvents() == pending,
+                    "exports preserve a private comment draft without queuing it");
                 Press(screen.Dialogs, "Queue Comment");
+                // The screenshot harness queues in memory but always rejects persistence.
+                Check(game.Blocked && screen.Dialogs.Q<TextField>().value == "A comment from the UI integration check." &&
+                    Copy(screen.Dialogs).Contains("Comment queued in memory only"), "save failure keeps the draft available for recovery");
                 Check(game.Lab.PendingEvents() == pending + 1, outcome + " queues the comment");
                 Press(screen.Dialogs, "Survey the Chart");
                 Check(!screen.Dialogs.IsOpen && !game.ClockHeld && game.State.Status == outcome, outcome + " keeps finished map");
@@ -800,6 +1260,72 @@ namespace Awakening.UI
             screen.Deselect();
             Debug.Log("UI_CHECK: conceal global cooldown stamp");
 
+            // Agenda (alignment-10): the next page is announced beside the threats, and its prices name every part.
+            var agendaState = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "agenda-ui"), "africa").State;
+            game.State = agendaState;
+            game.ShowGame();
+            yield return Layout();
+            screen = (GameScreen)game.CurrentScreen;
+            var heraldCard = screen.Q<Button>("herald-dispatch");
+            Check(heraldCard != null && heraldCard.Query<Label>().ToList().Any(l => l.text == Stories.PactTitle), "the first pact is announced from the first month");
+            Check(heraldCard.tooltip.Contains("45 Influence") && heraldCard.tooltip.Contains(GameData.Regions[agendaState.Cthulhu().PactRegion].Name), "the announcement names its price and its port");
+            ((Action)heraldCard.userData)();
+            yield return Layout();
+            Check(screen.Dialogs.Kind == "deadlines" && screen.Dialogs.Q("herald") != null, "the announcement opens the dispatches with its terms");
+            screen.Dialogs.Close();
+            game.State = agendaState = agendaState.Clone();
+            agendaState.ElapsedMonths = Balance.PactDeadline;
+            agendaState.Influence = 20;
+            screen.Refresh();
+            screen.ShowPendingPage();
+            yield return Layout();
+            Check(screen.Dialogs.Kind == "story" && screen.Q("herald-dispatch") == null, "the due page opens and its announcement leaves");
+            var claimButton = screen.Dialogs.Q<Button>("decision-claim_patron");
+            Check(claimButton.enabledSelf && claimButton.text.Contains("20 INF") && claimButton.text.Contains("50 faithful"), "a poor cult reads both parts of the price: " + claimButton.text);
+            Check(screen.Dialogs.Query<Label>().ToList().Any(l => l.text.Contains(Notes.PactRoute(agendaState)) && l.text.Contains("Altar support")), "steamer compares landing support and distance");
+            Press(screen.Dialogs, claimButton.text);
+            yield return Layout();
+            Check(!screen.Dialogs.IsOpen && Stories.Chosen(game.State, "claim_patron") && GameEngine.PreviewAction(game.State, "seed_shore", "africa").Ok == false, "one answer closes the other");
+            Debug.Log("UI_CHECK: agenda announcement and pact");
+
+            var censusState = game.State.Clone();
+            censusState.ActionCounts["nurse_ward"] = 1;
+            censusState.Cthulhu().PainterRegion = "africa";
+            censusState.Cthulhu().PainterReturn = 52;
+            censusState.ElapsedMonths = Balance.CensusMonth;
+            Derived.Recruit(censusState.Regions["africa"], 180);
+            Derived.Recruit(censusState.Regions["oceania"], 110);
+            censusState.Regions["oceania"].Site = new Site { Invested = true, Progress = 5 };
+            game.State = censusState;
+            screen.Refresh();
+            screen.ShowPendingPage();
+            yield return Layout();
+            Press(screen.Dialogs, "Compare lists");
+            yield return Layout();
+            Press(screen.Dialogs, "Oceania");
+            yield return Layout();
+            screen.HandleKey(KeyCode.Escape, false);
+            yield return Layout();
+            Check(screen.Dialogs.Kind == "census" && Stories.Current(game.State)?.Id == "census", "withdrawing does not spend the list");
+            Press(screen.Dialogs, "Oceania");
+            yield return Layout();
+            Press(screen.Dialogs, "Submit list · 40 faithful");
+            yield return Layout();
+            Check(screen.Selected == "oceania" && screen.Panel.Group == "RITES" && !Derived.Supported(game.State.Regions["oceania"])
+                && screen.Panel.Query<Label>().ToList().Any(l => l.text.Contains("Gave 40 names for Africa")), "the census opens the interrupted altar and records the favor");
+            var singleCell = censusState.Clone();
+            Derived.LoseFollowers(singleCell.Regions["oceania"], 51);
+            game.State = singleCell;
+            screen.Refresh();
+            screen.ShowPendingPage();
+            yield return Layout();
+            var direct = screen.Dialogs.Q<Button>("decision-yield_names");
+            Check(direct.text != "Compare lists" && direct.enabledSelf, "without an eligible alternative the original census remains one step");
+            Press(screen.Dialogs, direct.text);
+            yield return Layout();
+            Check(!screen.Dialogs.IsOpen && game.State.Cthulhu().CensusFrom == "", "an ordinary census creates no favor");
+            Debug.Log("UI_CHECK: census transfer, interrupted altar and ordinary census");
+
             // Rite margin strip: 3 sites, Dread/100, calendar dates, click-to-inspect detail, and negative-margin acceleration.
             var marginState = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "margin-ui"), "africa").State;
             marginState.ElapsedMonths = 185;
@@ -822,9 +1348,9 @@ namespace Awakening.UI
             Check(riteBanner != null && Kit.IsVisible(riteBanner), "rite margin strip appears when sites are funded");
             string marginLine = screen.Q<Label>("rite-margin-line").text;
             Check(marginLine.Contains("Rite can begin in 22 months") && marginLine.Contains("5 months to spare"), "rite margin line counts months from now: " + marginLine);
-            Check(screen.Q<Label>("rite-margin-dread").text == "DREAD 85/100", "rite margin strip displays Dread out of 100");
+            Check(screen.Q<Label>("rite-margin-dread").text == "RITE · 85/100 DREAD", "rite margin strip displays Dread out of 100");
             Check(!Kit.IsVisible(screen.Q("concede-button")), "concede button stays hidden while the rite fits");
-            Check(screen.LayoutCountdown == $"{Balance.PreparationMonths - 185} MONTHS TILL THE STARS ALIGN", "with three sites funded the top bar counts down to the alignment: " + screen.LayoutCountdown);
+            Check(screen.LayoutCountdown == "ALIGNMENT · " + Format.Date(Balance.PreparationMonths).ToUpperInvariant(), "with three sites funded the ledger dates the alignment: " + screen.LayoutCountdown);
             var siteChips = Enumerable.Range(0, 3).Select(i => screen.Q<Button>("rite-site-" + i)).ToList();
             Check(siteChips.All(c => c != null), "rite margin strip renders three site chips");
             Check(siteChips.Any(c => c.text.Contains("dispersed")), "site chip flags scattered flock");
@@ -855,7 +1381,7 @@ namespace Awakening.UI
             Debug.Log("UI_CHECK: rite margin strip and site details");
 
             // Doomed warning, concede button, confirmation dialog, and conceded ending with DatedFact.
-            game.State = GameController.DoomedState(200);
+            game.State = DevelopmentScenarios.DoomedState(200);
             Check(!Forecast.Margin(game.State).Fits && GameEngine.CanConcede(game.State), "doomed harness state cannot fit and can concede");
             game.ShowGame();
             yield return Layout();
@@ -883,7 +1409,7 @@ namespace Awakening.UI
             var endLabels = screen.Dialogs.Query<Label>().ToList().Select(l => l.text).ToList();
             Check(endLabels.Any(t => t.Contains("The Stars Passed Unanswered")), "conceded ending shows its own title");
             Check(endLabels.Any(t => t.Contains(concededEnding.Fact)), "conceded ending renders its dated fact");
-            var postCutoff = GameEngine.Concede(GameController.DoomedState(213));
+            var postCutoff = GameEngine.Concede(DevelopmentScenarios.DoomedState(213));
             Check(postCutoff.ResultCode == "conceded" && Notes.DatedFact(postCutoff).Contains(Format.Date(213)), "post-cutoff conceded run derives a dated fact");
             Debug.Log("UI_CHECK: doomed warning, concede confirmation, and conceded ending");
 
@@ -907,7 +1433,11 @@ namespace Awakening.UI
             Press(screen.Dialogs, "New Chronicle");
             yield return Layout();
             Check(game.State == null && game.CurrentScreen is StartScreen && !game.ClockHeld, "New World returns to start screen");
-            Debug.Log("UI_CHECKS_PASSED: start, difficulty rules, saved run, onboarding, goals, all sheets, clock, keyboard focus, participation, settings, talent tree, capstones, yields, world_forgets, rite halted, dreams, mysticism, bury, restore, cornered threat, abandon, endings, conceal stamp, rite margin, concede, retry");
+            yield return CheckWitness(game);
+            for (float waited = 0; !game.Music.Ready && waited < 20; waited += Time.unscaledDeltaTime) yield return null;
+            Check(game.Music.Ready && game.Music.Clips.Count == 30, "music: every layer was synthesised");
+            Debug.Log($"UI_CHECK: music synthesis {game.Music.RenderSeconds:0.00} s in all, longest frame {game.Music.RenderLongestFrame * 1000:0} ms");
+            Debug.Log("UI_CHECKS_PASSED: music, start, difficulty rules, saved run, onboarding, goals, all sheets, clock, keyboard focus, participation, settings, talent tree, capstones, yields, world_forgets, rite halted, dreams, mysticism, bury, restore, cornered threat, abandon, endings, conceal stamp, rite margin, concede, retry");
         }
     }
 }

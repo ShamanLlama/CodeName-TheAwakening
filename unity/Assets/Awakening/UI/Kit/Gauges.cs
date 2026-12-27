@@ -5,52 +5,29 @@ using UnityEngine.UIElements;
 
 namespace Awakening.UI
 {
-    /// <summary>A brass dial with a needle. Past 60% it reads in the red; at 100 the run is lost. Port of godot/ui/gauges.gd.</summary>
+    /// <summary>Ten divisions of world awareness, paired with the exact percentage.</summary>
     public sealed class AwarenessGauge : VisualElement
     {
         double _value;
-
-        public double Value
-        {
-            get => _value;
-            set
-            {
-                _value = value;
-                MarkDirtyRepaint();
-            }
-        }
+        public double Value { set { _value = value; MarkDirtyRepaint(); } }
 
         public AwarenessGauge()
         {
             pickingMode = PickingMode.Ignore;
-            style.width = 96;
-            style.height = 52;
+            style.width = Kit.Compact ? 88 : 102;
+            style.height = 12;
             style.flexShrink = 0;
-            generateVisualContent += Draw;
-        }
-
-        static Vector2 Point(Vector2 center, float radius, float percent) =>
-            center + Draw2D.FromAngle(Mathf.PI + Mathf.PI * percent / 100f) * radius;
-
-        void Draw(MeshGenerationContext context)
-        {
-            Painter2D p = context.painter2D;
-            Vector2 size = contentRect.size;
-            var center = new Vector2(size.x * 0.5f, size.y - 6);
-            float radius = Mathf.Min(size.x * 0.5f - 4, size.y - 10);
-            Draw2D.Arc(p, center, radius, Mathf.PI, Mathf.PI * 2, Palette.Alpha(Palette.Text, 0.7f), 1.5f);
-            Draw2D.Arc(p, center, radius - 4, Mathf.PI + Mathf.PI * 0.6f, Mathf.PI * 2, Palette.Alpha(Palette.Danger, 0.85f), 5f);
-            for (int i = 0; i <= 10; i++)
+            generateVisualContent += context =>
             {
-                Vector2 outer = Point(center, radius, i * 10f);
-                Vector2 inner = Point(center, radius - (i % 5 == 0 ? 7f : 4f), i * 10f);
-                Draw2D.Line(p, inner, outer, Palette.Alpha(Palette.Text, 0.75f), i % 5 == 0 ? 1.2f : 0.8f);
-            }
-            Vector2 tip = Point(center, radius - 3, Mathf.Clamp((float)_value, 0f, 100f));
-            Draw2D.Line(p, center, tip, Palette.Text, 2f);
-            Draw2D.Circle(p, center, 4.5f, Palette.Brass);
-            Draw2D.Ring(p, center, 4.5f, Palette.Text);
-            Draw2D.Line(p, new Vector2(center.x - radius - 2, center.y + 0.5f), new Vector2(center.x + radius + 2, center.y + 0.5f), Palette.Alpha(Palette.Text, 0.5f));
+                float step = contentRect.width / 10;
+                for (int i = 0; i < 10; i++)
+                {
+                    Rect cell = new Rect(i * step, 0, step - 2, contentRect.height);
+                    Draw2D.Rect(context.painter2D, cell, Palette.OceanLine);
+                    cell.width *= Mathf.Clamp01((float)_value / 10 - i);
+                    if (cell.width > 0) Draw2D.Rect(context.painter2D, cell, Palette.DangerBright);
+                }
+            };
         }
     }
 
@@ -117,17 +94,17 @@ namespace Awakening.UI
                 Vector2[] seal = Seal(c, 12f);
                 if (i >= sites.Count)
                 {
-                    for (int k = 0; k < seal.Length; k += 3) Draw2D.Line(p, seal[k], seal[(k + 1) % seal.Length], Palette.Faint, 1.2f);
+                    for (int k = 0; k < seal.Length; k += 3) Draw2D.Line(p, seal[k], seal[(k + 1) % seal.Length], Palette.LampDim, 1.2f);
                     continue;
                 }
                 RegionState r = sites[i];
                 string state = Notes.SiteState(_state, r);
                 bool ready = state == "ready";
-                Color color = state == "ready" ? Palette.Cult : state == "preparing" ? Palette.Omen : Palette.Danger;
+                Color color = state == "ready" ? Palette.CultBright : state == "preparing" ? Palette.OmenBright : Palette.DangerBright;
                 if (ready)
                 {
                     Draw2D.Polygon(p, seal, color);
-                    Star(p, c, 7f, Palette.PaperLight);
+                    Star(p, c, 7f, Palette.Desk);
                 }
                 else
                 {
@@ -141,8 +118,8 @@ namespace Awakening.UI
                 if (state == "dormant" || state == "unsupported")
                 {
                     // Struck through: stalled, readable without the colour.
-                    Draw2D.Line(p, c + new Vector2(-11, 11), c + new Vector2(11, -11), Palette.PaperLight, 4f);
-                    Draw2D.Line(p, c + new Vector2(-11, 11), c + new Vector2(11, -11), Palette.Danger, 2.2f);
+                    Draw2D.Line(p, c + new Vector2(-11, 11), c + new Vector2(11, -11), Palette.Desk, 4f);
+                    Draw2D.Line(p, c + new Vector2(-11, 11), c + new Vector2(11, -11), Palette.DangerBright, 2.2f);
                 }
             }
         }
@@ -176,24 +153,24 @@ namespace Awakening.UI
             float total = Balance.Deadline;
             float X(int month) => r.x + r.width * Mathf.Clamp01(month / total);
             var track = new Rect(r.x, r.y + 2, r.width, r.height - 4);
-            Draw2D.Rect(p, track, Palette.Alpha(Palette.Text, 0.10f));
+            Draw2D.Rect(p, track, Palette.Alpha(Palette.Lamp, 0.10f));
             void Span(int from, int to, Color color)
             {
                 if (to <= from) return;
                 Draw2D.Rect(p, new Rect(X(from), track.y, X(to) - X(from), track.height), color);
             }
-            Span(0, Now, Palette.Alpha(Palette.Text, 0.38f));
+            Span(0, Now, Palette.Alpha(Palette.Lamp, 0.38f));
             int prepFrom = Now;
             if (FundBy >= Now)
             {
-                Span(Now, FundBy, Late ? Palette.Danger : Palette.Cult);
+                Span(Now, FundBy, Late ? Palette.DangerBright : Palette.CultBright);
                 prepFrom = FundBy;
             }
-            Span(Mathf.Max(prepFrom, Now), Balance.PreparationMonths, Palette.Alpha(Palette.Warn, 0.55f));
-            Span(Mathf.Max(Balance.PreparationMonths, Now), Balance.Deadline, Palette.Alpha(Palette.Omen, 0.75f));
+            Span(Mathf.Max(prepFrom, Now), Balance.PreparationMonths, Palette.Alpha(Palette.WarnBright, 0.55f));
+            Span(Mathf.Max(Balance.PreparationMonths, Now), Balance.Deadline, Palette.Alpha(Palette.OmenBright, 0.75f));
             if (FundBy >= 0 && FundBy < Now)
-                Draw2D.Line(p, new Vector2(X(FundBy), r.y), new Vector2(X(FundBy), r.yMax), Palette.Danger, 2f);
-            Draw2D.Line(p, new Vector2(X(Now), r.y), new Vector2(X(Now), r.yMax), Palette.Text, 2.5f);
+                Draw2D.Line(p, new Vector2(X(FundBy), r.y), new Vector2(X(FundBy), r.yMax), Palette.DangerBright, 2f);
+            Draw2D.Line(p, new Vector2(X(Now), r.y), new Vector2(X(Now), r.yMax), Palette.Lamp, 2.5f);
         }
     }
 }

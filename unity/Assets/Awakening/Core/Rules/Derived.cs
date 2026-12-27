@@ -17,6 +17,7 @@ namespace Awakening.Core.Rules
             var p = r.Population;
             return p.Unaware + p.Deniers + p.Believers + p.Followers;
         }
+        public static bool Present(RegionState r) => r.Population.Followers > 0 && !r.Scattered;
         public static double Recruitable(RegionState r) => r.Population.Unaware + r.Population.Believers;
         public static double Capacity(RegionState r)
         {
@@ -37,7 +38,8 @@ namespace Awakening.Core.Rules
             foreach (string id in GameData.RegionIds) if (state.Regions[id].Public) sum += state.Regions[id].Population.Followers;
             return sum / GameData.WorldPopulation;
         }
-        public static double AwarenessDrag(GameState state) => Math.Max(0.0, 1.0 - state.Awareness / Balance.AwarenessDrag);
+        public static double AwarenessDrag(GameState state) => AwarenessDrag(state.Awareness);
+        static double AwarenessDrag(double awareness) => Math.Max(0.0, 1.0 - awareness / Balance.AwarenessDrag);
         public static int ReadySites(GameState state)
         {
             int count = 0;
@@ -52,14 +54,39 @@ namespace Awakening.Core.Rules
         public static double RegionIncome(RegionState r)
         {
             if (r.Population.Followers <= 0 || r.Scattered) return 0.0;
-            double celebrity = r.Figure != null && r.Figure.Kind == "celebrity" && !r.Figure.Revealed ? 0.6 : 0.0;
+            double celebrity = r.Figure != null && r.Figure.Kind == "celebrity" && !r.Figure.Revealed ? Balance.PatronInfluence : 0.0;
             return r.Population.Followers * Balance.InfluencePerFollower + celebrity;
         }
-        public static double InfluencePerMonth(GameState state)
+        public static double InfluencePerMonth(GameState state) => GrossIncome(state) * AwarenessDrag(state);
+        static double GrossIncome(GameState state)
         {
             double sum = 0.0;
             foreach (string id in GameData.RegionIds) sum += RegionIncome(state.Regions[id]);
-            return sum * AwarenessDrag(state);
+            return sum;
+        }
+
+        // Compare current rates, without advancing time or running the director.
+        public static double NetIncomeAfterLoss(GameState state, RegionState region, int cost, double awareness)
+        {
+            var after = region.Clone();
+            LoseFollowers(after, cost);
+            double gross = GrossIncome(state) - RegionIncome(region) + RegionIncome(after);
+            double upkeep = SiteUpkeep(state);
+            if (region.Site.Invested && !after.Site.Invested) upkeep -= Balance.SiteUpkeep;
+            return gross * AwarenessDrag(ClampPct(state.Awareness + awareness)) - upkeep;
+        }
+
+        public static string SupportAfterLoss(RegionState r, int cost, bool compact = false)
+        {
+            double left = Math.Max(0, r.Population.Followers - cost);
+            double need = SiteRequirement(r);
+            string count = Js.Num(Math.Floor(left)) + "/" + Js.Num(need);
+            if (left == 0) return compact ? "CELL LOST" : r.Site.Invested ? "Cell and altar destroyed." : "Cell destroyed.";
+            string status = r.Site.Invested && (r.Scattered || left < need) ? "STOP" : "";
+            if (compact) return count + (status == "" ? "" : " " + status);
+            return Js.Num(Math.Floor(r.Population.Followers)) + " → " + count + " faithful. "
+                + (status != "" ? "Altar lacks support." : !r.Site.Invested ? "Target for an altar."
+                    : r.Site.Dormant ? "Altar unpaid." : "Altar supported.");
         }
         /// <param name="without">A talent to leave out, to measure what it adds (GameState.TalentYield).</param>
         public static double RecruitmentPerMonth(GameState state, RegionState r, string without = null)
@@ -104,8 +131,15 @@ namespace Awakening.Core.Rules
             if (!Supported(r)) return "Interrupted · needs " + Js.Num(SiteRequirement(r)) + " followers";
             return r.Site.Progress >= siteMonths ? "Ritual prepared" : string.Format(CultureInfo.InvariantCulture, "Preparing · {0}/{1} months", r.Site.Progress, siteMonths);
         }
+        internal const int MaxLogEntries = 1_000_000;
         public static void AddLog(GameState state, string message)
         {
+            // Only edited saves reach this boundary. Keep the contiguous tail reloadable.
+            if (state.NextLogId > MaxLogEntries)
+            {
+                foreach (var entry in state.Log) entry.Id--;
+                state.NextLogId--;
+            }
             state.Log.Add(new LogEntry { Id = state.NextLogId, Month = state.ElapsedMonths, Message = message });
             state.NextLogId++;
             if (state.Log.Count > 100) state.Log = state.Log.GetRange(state.Log.Count - 100, 100);

@@ -86,8 +86,9 @@ namespace Awakening.Core.Json
         static void AppendString(StringBuilder builder, string text)
         {
             builder.Append('"');
-            foreach (char c in text)
+            for (int i = 0; i < text.Length; i++)
             {
+                char c = text[i];
                 switch (c)
                 {
                     case '"': builder.Append("\\\""); break;
@@ -98,7 +99,9 @@ namespace Awakening.Core.Json
                     case '\b': builder.Append("\\b"); break;
                     case '\f': builder.Append("\\f"); break;
                     default:
-                        if (c < 0x20) builder.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                        // UTF-8 cannot encode a lone surrogate. Preserve its code unit as an escape.
+                        if (char.IsHighSurrogate(c) && char.IsSurrogatePair(text, i)) builder.Append(c).Append(text[++i]);
+                        else if (c < 0x20 || char.IsSurrogate(c)) builder.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
                         else builder.Append(c);
                         break;
                 }

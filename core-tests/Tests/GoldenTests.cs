@@ -50,66 +50,18 @@ namespace Awakening.Core.Tests
             .Select(step => string.Join(";", ((List<object>)step["commands"]).Cast<Dictionary<string, object>>()
                 .Select(c => string.Join(",", new[] { "op", "region", "id", "choice" }.Where(c.ContainsKey).Select(k => (string)c[k])))) + "|" + Convert.ToString(step["months"], CultureInfo.InvariantCulture)).ToList();
 
-        // alignment-5 keeps the base rules of alignment-3 except where it says so. Until a trace reaches one of the known
-        // divergences, the current engine must still match the Godot oracle exactly in every state, log line, derived
-        // value, command result and every preview other than those of the changed actions. The divergences:
-        // concealing while its world effect rests (alignment-4), manifesting (Mysticism), choosing a doctrine (now a
-        // talent), an occult threat against a site on Easy (4 months, not 6) and the site hunt from month 200 (0.3, not 0.15).
-        // alignment-6 adds three more: threat pressure from month 100 (+0.05), the site hunt (0.6) and Easy's threat
-        // pressure (1.0, not 0.75), which can change any threat roll on Easy from the first one (month 4).
-        // alignment-7 adds Normal's and Hard's threat pressure (1.45 and 1.15), which change every roll there from the
-        // first; manifestations and sacrifices (Madness and its Dread); obstructing and silencing (the grace that follows
-        // changes later rolls); and Easy sites (20 months) and talents.
+        // Rules moved away from the Godot oracle one ruleset at a time. Since alignment-10 placing the first cell also draws
+        // and announces the pact, so only the state before it still matches: seed, regions, prices of unchanged actions
+        // and derived values. Later behaviour is held by this ruleset's own traces above.
         [Theory]
         [MemberData(nameof(GodotTraces))]
-        public void GodotTracesStillMatchUntilRulesDiverge(string file)
+        public void GodotTracesStillMatchBeforeTheFirstCell(string file)
         {
             var trace = GoldenTraces.LoadTrace(Path.Combine(GodotGoldenDirectory, file));
             var state = GameEngine.CreateGameState((string)trace["difficulty"], (string)trace["seed"]);
             RequireGodot((Dictionary<string, object>)trace["initial"], state, 1, file + " initial");
-            int logFrom = state.NextLogId, matched = 0;
-            foreach (Dictionary<string, object> step in (List<object>)trace["steps"])
-            {
-                var commands = ((List<object>)step["commands"]).Cast<Dictionary<string, object>>().ToList();
-                double months = Convert.ToDouble(step["months"], CultureInfo.InvariantCulture);
-                bool diverges = commands.Any(c => (string)c["op"] == "doctrine" || (string)c["op"] == "action" && Alignment7Actions.Contains((string)c["id"]))
-                    // Godot rolls in month 4 even on a step with no orders. Normal now first rolls in month 7.
-                    || state.Status != "placing" && state.ElapsedMonths + months >= Balance.ThreatRollMonths;
-                if (diverges)
-                {
-                    Assert.True(matched > 0, file + " diverged before its first step");
-                    return;
-                }
-                foreach (var command in commands)
-                {
-                    if ((string)command["op"] == "action" && (string)command["id"] == "conceal" && GameEngine.ConcealWorldCooldown(state) > 0 && state.Awareness > 0)
-                    {
-                        Assert.True(matched > 0, file + " diverged before its first step");
-                        return;
-                    }
-                    var result = (string)command["op"] switch
-                    {
-                        "place" => GameEngine.PlaceStartingFoothold(state, (string)command["region"]),
-                        "action" => GameEngine.PerformAction(state, (string)command["id"], (string)command["region"]),
-                        _ => GameEngine.StartAwakening(state),
-                    };
-                    Assert.True((bool)command["ok"] == result.Ok, file + " step " + matched + " " + command["op"]);
-                    state = result.State;
-                }
-                state = GameEngine.AdvanceSimulation(state, months);
-                if (state.Difficulty == "easy" && state.Regions.Values.Any(r => r.Site.Invested && (r.Threat?.Kind == "occult" || r.Site.Recoverable > 0)))
-                {
-                    Assert.True(matched > 0, file + " diverged before its first step");
-                    return;
-                }
-                RequireGodot((Dictionary<string, object>)step["after"], state, logFrom, file + " step " + matched);
-                logFrom = state.NextLogId;
-                matched++;
-            }
-            Assert.Equal(trace["final"], state.Status);
         }
-        static readonly string[] Alignment7Actions = { "manifest", "sacrifice", "counter", "silence", "prepare" };
-        static readonly string[] ChangedPreviews = { "conceal", "manifest", "bury", "restore", "sacrifice", "prepare", "counter", "silence" };
+        static readonly string[] ChangedPreviews = { "conceal", "manifest", "bury", "restore", "sacrifice", "prepare", "counter", "silence", "recruit" };
         static void RequireGodot(Dictionary<string, object> expected, GameState state, int logFrom, string where)
         {
             var actual = GoldenTraces.Snapshot(state, logFrom, expected.ContainsKey("previews"));
@@ -118,7 +70,7 @@ namespace Awakening.Core.Tests
             plain.Remove("resultCode");
             plain.Remove("talents");
             plain.Remove("buryUses");
-            foreach (string key in new[] { "talentYield", "capstonesUsed", "riteMonthsRequired", "riteSites", "dreamRiteMonths", "ward", "inspectorDue", "inspectorRegion", "painterRegion", "painterReturn" }) plain.Remove(key);
+            foreach (string key in new[] { "talentYield", "capstonesUsed", "riteMonthsRequired", "riteSites", "dreamRiteMonths", "ward", "inspectorDue", "inspectorRegion", "painterRegion", "painterReturn", "pactRegion", "patron", "agendaMonth" }) plain.Remove(key);
             var telemetry = (Dictionary<string, object>)plain["telemetry"];
             telemetry.Remove("madnessDread"); telemetry.Remove("quickenedMonths");
             plain["specialization"] = null;
@@ -152,7 +104,7 @@ namespace Awakening.Core.Tests
             GoldenTraces.RequireEqual(godot, actual, where);
         }
         static Dictionary<string, object> WithoutChanged(object previews) => ((Dictionary<string, object>)previews).ToDictionary(
-            region => region.Key, region => (object)((Dictionary<string, object>)region.Value).Where(a => !ChangedPreviews.Contains(a.Key) && !Deep.Powers.Contains(a.Key) && !Stories.IsChoice(a.Key)).ToDictionary(a => a.Key, a => a.Value));
+            region => region.Key, region => (object)((Dictionary<string, object>)region.Value).Where(a => !ChangedPreviews.Contains(a.Key) && OldGods.Cthulhu.Actions.TryGetValue(a.Key, out var action) && action.Rules.Kind == ActionKind.Common).ToDictionary(a => a.Key, a => a.Value));
         public static IEnumerable<object[]> PolicyRuns()
         {
             var endings = GoldenTraces.LoadTrace(Path.Combine(GoldenDirectory, "policy-endings.json.gz"));

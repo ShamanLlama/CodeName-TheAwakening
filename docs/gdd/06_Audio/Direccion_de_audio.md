@@ -1,13 +1,33 @@
 # Dirección de audio
 
-**Versión:** 0.3 · **Fecha:** 2026-11-25 · **Estado:** SFX procedurales temporales implementados; banda sonora y diseño sonoro contratados en Camino 2 (D06, D26).
+**Versión:** 0.4 · **Fecha:** 2026-12-17 · **Estado:** SFX y música adaptativa procedurales implementados (0.11.2); banda sonora y diseño sonoro contratados en Camino 2 (D06, D26).
 
 ## Base temporal actual
 
 El juego sintetiza efectos de sonido al iniciar en
 [Sfx.cs](../../../unity/Assets/Awakening/UI/Audio/Sfx.cs): clic, acción, rechazo, amenaza,
 presagio, sitio y final, sobre cuatro reproductores simultáneos. El menú permite silenciar y
-ajustar volumen. No hay música, ambientes ni voces en el prototipo actual.
+ajustar volumen, y controla también la música. No hay voces.
+
+Desde 0.11.2, [Music.cs](../../../unity/Assets/Awakening/UI/Audio/Music.cs) sintetiza también
+una música adaptativa de nueve capas, sin archivos de audio. Sus entradas son el mes,
+Awareness, la Madness regional más alta y la amenaza pendiente más próxima:
+
+| Capa | Responde a |
+| --- | --- |
+| Mar | Siempre presente; se retira al subir la tensión |
+| Bordón | Awareness lo aclara; Madness sobre 50 suma un tritono |
+| Armonio (re frigio) | El acorde cambia cada 9 s en el inicio, 7 s en calma, 5 s en tensión y 4 s en la alineación; Madness lo desafina |
+| Caja de música | Solo en calma; calla en la alineación |
+| Péndulo | Medio mes por golpe mientras corre el reloj; más fuerte al acercarse 1924 |
+| Campana | Cada enero; cada seis meses en la alineación y el rito |
+| Susurros | Madness desde 35 |
+| Ascenso (tono de Shepard) | Alineación y rito |
+| Alertas | Latido durante la gracia de una amenaza y golpe si vence sin respuesta |
+
+Amenaza, presagio, sitio listo y final bajan la música unos 10 dB (punto 1 de abajo). Es
+la base del Camino 1 y un brief audible para el ingeniero de audio del Camino 2. No
+reemplaza la banda sonora contratada.
 
 ## Plan de audio final (D06 y D26 — futuro)
 

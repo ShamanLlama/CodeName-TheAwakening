@@ -1,14 +1,20 @@
 # 09 — Problemas abiertos e ítems diferidos
 
-**Versión:** 0.5 · **Fecha:** 2026-11-25 · **Estado:** reorganizado sobre `alignment-7` (juego 0.9.0 beta pública / 0.9.1) y filosofía de balance D25.
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
-Este documento separa tres cosas: (1) qué observar ahora en la beta abierta, (2) qué ideas
-diferidas siguen sobre la mesa para decidir si entran al Camino 1, al Camino 2 o se descartan,
-y (3) qué problemas históricos ya quedaron cerrados.
+## Prueba pendiente de D28
 
----
+En Normal, presentar dos situaciones con África como mayor célula y Oceanía con altar financiado.
+Alternar 110 y 120 fieles en Oceanía. Antes de confirmar, pedir que el jugador señale qué altar
+seguirá activo, dónde quedará la evidencia y qué tasa de ingreso espera tras un sacrificio.
+Después, comprobar si recuerda quién presentó la lista sin consultar la crónica.
 
-## Pruebas pendientes de la rama local 0.11.0
+La [prueba propuesta para seis a ocho personas](02_Game_Design/Propuestas_de_diseno.md#prueba-con-jugadores)
+compara 0.14.1 y 0.15.0. Revisar el traslado si una región paga siempre, incluso cuando hacerlo
+interrumpe un altar imprescindible. Las propuestas de facciones, rasgos y sueños inciertos
+quedan abiertas y se pueden evaluar por separado.
+
+## Ritmo e investigaciones desde 0.11.0
 
 En Normal, observar si el jugador puede completar un plan de expansión entre avisos.
 Distinguir las interrupciones por tiradas aleatorias de las que provocan Vale o las acciones
@@ -18,18 +24,18 @@ Comprobar si el jugador entiende a tiempo cómo formar la protección de 48 mese
 anticipar la próxima visita de Vale. Observar si sacrifica una cuarta célula durante el rito,
 si detecta cuándo perdería el tercer altar y si cambia su expansión según la región de inicio.
 La estrategia de la Mano Oculta sigue ganando con frecuencia en la ruta fija del bot. Falta
-medir otras rutas y decisiones humanas. La beta pública mantiene sus reglas anteriores.
+medir otras rutas y decisiones humanas. La demo pública conserva las reglas de 0.11.0.
 
-## 1. Abiertos actuales para observar en beta abierta (`alignment-7`)
+## 1. Preguntas para las sesiones con jugadores
 
 Según D25, el ajuste fino de balance se deja para una fase tardía: hoy la prioridad es observar
 con personas reales si las opciones se entienden, se sienten divertidas y hacen sentir
 inteligente al jugador.
 
-1. **Sin datos de jugadores externos todavía.** Todas las partidas humanas de `0.6.0`–`0.8.0`
-   son de un solo jugador interno. La beta pública abierta en itch.io (`0.9.0`, `awakening-6`)
-   es la primera oportunidad de validar comprensión, duración real (objetivo 15–30 min con
-   pausas) y atractivo fuera del equipo.
+1. **Duración y comprensión.** Separar las sesiones de cada versión. La demo pública permite
+   estudiar la cadencia de investigaciones. La nueva prueba debe medir cuánto se tarda en
+   comparar riesgos y si la partida completa se mantiene entre 15 y 30 minutos con pausas.
+
 2. **Adopción y lectura de `Madness`.** Recién pasó de decorativa a recurso en `0.9.0`. Falta
    ver si los jugadores la buscan a propósito para acelerar sitios o generar Dread, y si las
    amenazas ocultistas desde 50 se perciben justas.
@@ -62,7 +68,7 @@ el diseño, los datos de la beta abierta y el camino de producción activo:
 
 | # | Futura feature / mejora | Qué aportaría | Nota de diseño |
 | --- | --- | --- | --- |
-| A | **Eventos escritos que pausan (D13)** | Capa principal de narrativa y horror lovecraftiano (1908–1926); quiebra la monotonía del medio juego | Hasta siete páginas en 0.10.0 local. Falta validar el ritmo y ampliar opciones |
+| A | **Eventos escritos que pausan (D13)** | Capa principal de narrativa y horror lovecraftiano (1908–1926); quiebra la monotonía del medio juego | Hasta diez páginas en 0.15.0. Falta validar el ritmo y ampliar opciones |
 | B | **Eventos de umbral de awareness (p. ej. 25 / 50 / 75)** | Hace sentir que el mundo escala su reacción a medida que descubre al culto | La emisión de radio se activa a 40 en 0.10.0 |
 | C | **Mejorar visibilidad y peso de oportunidades (`exploit` / `convert`)** | Aprovecha 3 de los 16 verbos ya programados que hoy pasan desapercibidos | Bajo coste en reglas y UI; evaluar tras datos de la beta pública |
 | D | **Investigador persistente que persigue tu región más fuerte** | Antagonista reconocible para la narrativa y tensión táctica continua | Vale sigue evidencia entre regiones en 0.10.0. Validar si se entiende su recorrido |

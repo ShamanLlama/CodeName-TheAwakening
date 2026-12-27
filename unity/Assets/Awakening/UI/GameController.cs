@@ -13,8 +13,7 @@ using UnityEngine.UIElements;
 namespace Awakening.UI
 {
     /// <summary>
-    /// Root of the game in Unity: storage, screens, sound, interface size, keys and the screenshot
-    /// harness. Port of godot/main.gd; the run, its commands, the save envelope, consent, playtest
+    /// Root of the game in Unity: storage, screens, sound, interface size, and keys. Port of godot/main.gd; the run, its commands, the save envelope, consent, playtest
     /// emission and the clock partition live in the engine-free <see cref="GameSession"/>, which is
     /// tested without Unity. Screens read <see cref="State"/> and call the command methods; every
     /// change raises <see cref="Changed"/>.
@@ -42,6 +41,8 @@ namespace Awakening.UI
         public string StorageNotice { get => Session.StorageNotice; set => Session.StorageNotice = value; }
         public PlaytestCapture Lab => Session.Lab;
         public Sfx Sfx;
+        /// <summary>The adaptive score; absent in screenshot runs, present in --check-ui runs so the checks exercise it.</summary>
+        public Music Music;
         public readonly GameStorage Storage = new GameStorage();
         PlaytestOutbox _outbox;
         bool _commanding;
@@ -72,7 +73,9 @@ namespace Awakening.UI
             Application.targetFrameRate = 60;
             // Development players would otherwise cover the ledger with Unity's error console.
             Debug.developerConsoleEnabled = false;
-            _shot = ShotArgs();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            _shot = DevelopmentScenarios.ShotArgs();
+#endif
             if (_shot.Count > 0) Application.runInBackground = true;
             if (_shot.Count > 0) QualitySettings.vSyncCount = 0;
             Kit.Touch = GameStorage.TouchScreen() || _shot.ContainsKey("touch");
@@ -82,6 +85,7 @@ namespace Awakening.UI
             camera.cullingMask = 0;
             camera.gameObject.AddComponent<AudioListener>();
             Sfx = gameObject.AddComponent<Sfx>();
+            if (_shot.Count == 0 || _shot.ContainsKey("check-ui")) Music = gameObject.AddComponent<Music>();
             BuildPanel();
             StartCoroutine(Initialize());
         }
@@ -112,7 +116,7 @@ namespace Awakening.UI
             {
                 // Screenshots never touch the real save or send anything. Like main.gd, which loads no
                 // save then, they start from its in-memory settings: sound on.
-                SaveEnvelope blank = SaveData.DefaultSave();
+                SaveEnvelope blank = NewSave();
                 blank.Settings.Muted = false;
                 Session = new GameSession(blank, new Dictionary<string, object>(), () => Storage.Now(), _ => -1, lab, blocked: true);
             }
@@ -125,7 +129,7 @@ namespace Awakening.UI
                     Storage.Poll();
                     yield return null;
                 }
-                (SaveEnvelope save, bool blocked, string notice) = LoadSave();
+                (SaveEnvelope save, bool blocked, string notice) = Storage.LoadSave(NewSave);
                 if (!Storage.Writable || !Storage.Ready)
                 {
                     blocked = true;
@@ -138,7 +142,7 @@ namespace Awakening.UI
                     () => Storage.VisibilityChanges().Select(v => new SessionVisibilityChange(v.At, v.Focused, v.Visible)),
                     () => _outbox?.Cancel(), NewSeed);
                 Session.StorageNotice = notice;
-                _outbox = new PlaytestOutbox(Session.Lab, new PlaytestStorageAdapter(Storage, () => Session.Commit()), new PlaytestTransportAdapter(Storage), () => Storage.Now());
+                _outbox = new PlaytestOutbox(Session.Lab, new PlaytestStorageAdapter(Storage, () => Session.Commit()), new PlaytestTransportAdapter(), () => Storage.Now());
             }
             Session.Changed += () => Changed?.Invoke();
             Session.Events += OnSessionEvents;
@@ -149,38 +153,24 @@ namespace Awakening.UI
             Kit.ReducedMotion = Settings.ReducedMotion;
             FitWindow();
             _ready = true;
-            if (_shot.Count > 0) StartCoroutine(StageShot());
-            else ShowStart();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (_shot.Count > 0)
+            {
+                StartCoroutine(DevelopmentScenarios.Run(this, _shot));
+                yield break;
+            }
+#endif
+            ShowStart();
         }
 
         /// <summary>Godot's "%08x" % randi(): an 8-digit hex seed when the player leaves it empty.</summary>
         static string NewSeed() => ((uint)UnityEngine.Random.Range(int.MinValue, int.MaxValue)).ToString("x8");
 
-        (SaveEnvelope save, bool blocked, string notice) LoadSave()
+        static SaveEnvelope NewSave()
         {
-            string raw;
-            try
-            {
-                raw = Storage.LoadRaw();
-            }
-            catch (Exception exception) when (exception is System.IO.IOException || exception is UnauthorizedAccessException)
-            {
-                return (SaveData.DefaultSave(), true, "Storage is unavailable. You can play, but this session will not save.");
-            }
-            if (raw == null) return (SaveData.DefaultSave(), false, "");
-            SaveEnvelope decoded = SaveData.DecodeSave(raw);
-            if (decoded == null)
-            {
-                // The web keeps an unreadable save and plays in memory; native builds keep a recovery
-                // copy when a new run starts.
-                return GameStorage.IsWeb
-                    ? (SaveData.DefaultSave(), true, "The browser save is unreadable. It has been retained; this session continues in memory.")
-                    : (SaveData.DefaultSave(), false, "This save could not be read. Starting fresh will retain a recovery copy.");
-            }
-            string notice = SaveData.TakeRetiredNotice(decoded);
-            // Keep the retired run aside before the next save replaces it.
-            if (notice != "") Storage.RetainCopy(".retired.json", raw);
-            return (decoded, false, notice);
+            var save = SaveData.DefaultSave();
+            if (Kit.Touch && GameStorage.ViewportShortSide() <= 540) save.Settings.UiScale = 1.6;
+            return save;
         }
 
         void OnApplicationFocus(bool focused)
@@ -205,6 +195,8 @@ namespace Awakening.UI
                 _lastHeight = Screen.height;
                 if (FitWindow()) RebuildScreen();
             }
+            bool inGame = Session.Screen == SessionScreen.Game;
+            if (Music != null) Music.Follow(State, inGame, inGame && Session.Holds == 0 && State != null && GameEngine.IsActive(State) && State.Speed > 0);
             if (_shot.Count > 0) return;
             Storage.Poll();
             _outbox?.Process();
@@ -258,7 +250,8 @@ namespace Awakening.UI
         {
             KeyCode.Space, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Keypad1, KeyCode.Keypad2, KeyCode.Escape, KeyCode.Tab, KeyCode.C,
             KeyCode.D, KeyCode.T, KeyCode.H, KeyCode.R, KeyCode.N, KeyCode.UpArrow, KeyCode.DownArrow, KeyCode.LeftArrow, KeyCode.RightArrow,
-            KeyCode.Return, KeyCode.KeypadEnter,
+            KeyCode.Return, KeyCode.KeypadEnter, KeyCode.A, KeyCode.G, KeyCode.F, KeyCode.Equals, KeyCode.Plus, KeyCode.Minus,
+            KeyCode.KeypadPlus, KeyCode.KeypadMinus, KeyCode.PageUp, KeyCode.PageDown,
         };
 
         // --- Screens ---------------------------------------------------------------------
@@ -363,19 +356,27 @@ namespace Awakening.UI
             {
                 string region = game.Selected;
                 string dialog = game.Dialogs.Kind;
+                string origin = game.Dialogs.Origin;
+                string group = game.Panel.Group, section = game.Panel.Section;
                 // The open dialog's hold on the clock goes with the old screen; the new one reopens it.
                 game.Dialogs.Close();
                 var next = new GameScreen(this);
                 Swap(next);
-                next.schedule.Execute(() =>
+                if (region != "")
                 {
-                    if (region != "") next.Select(region);
-                    if (!string.IsNullOrEmpty(dialog)) next.OpenDialog(dialog);
-                });
+                    next.Panel.Group = group;
+                    next.Map.CompareSacrifice(game.Map.ComparingSacrifice);
+                    next.Select(region);
+                    if (section != "region") next.Panel.OpenSection(section);
+                }
+                // A new screen can open its phase sheet automatically. Preserve the actual
+                // sheet, including its return path and any pending confirmation target.
+                next.Dialogs.Restore(game.Dialogs, dialog, origin);
             }
-            else
+            else if (_screen is StartScreen previous)
             {
                 ShowStart();
+                ((StartScreen)_screen).RestoreDraft(previous);
             }
         }
 
@@ -445,17 +446,10 @@ namespace Awakening.UI
 
         // --- Commands --------------------------------------------------------------------
 
-        public void Begin(string difficulty, string seed)
+        public void Begin(string difficulty, string seed, OldGod god)
         {
-            if (_shot.Count == 0 && !Blocked && !GameStorage.IsWeb)
-            {
-                // Copies an unreadable save aside before a new run overwrites it.
-                string raw = null;
-                try { raw = Storage.LoadRaw(); } catch (System.IO.IOException) { }
-                if (raw != null && SaveData.DecodeSave(raw) == null) Blocked = !Storage.RetainCopy(".recovery", raw);
-            }
             Detach();
-            Session.Begin(difficulty, seed);
+            Session.Begin(difficulty, seed, god);
             _lastStatus = State.Status;
             Swap(new GameScreen(this));
         }
@@ -506,7 +500,7 @@ namespace Awakening.UI
             {
                 _commanding = false;
             }
-            Sfx.Play(ReferenceEquals(before, State) ? "refuse" : "act");
+            Sfx.Play(ReferenceEquals(before, State) ? "refuse" : GameEngine.IsOver(State) ? "end" : "act");
             _lastStatus = State?.Status ?? "";
         }
 
@@ -525,10 +519,15 @@ namespace Awakening.UI
         {
             if (!_commanding && State != null)
             {
-                if (_lastStatus != State.Status && GameEngine.IsOver(State)) Sfx.Play("end");
-                else if (entries.Any(e => Classify(e.Message) == "threat")) Sfx.Play("threat");
-                else if (entries.Any(e => Classify(e.Message) == "site")) Sfx.Play("site");
-                else if (entries.Any(e => Classify(e.Message) == "omen")) Sfx.Play("omen");
+                string cue = _lastStatus != State.Status && GameEngine.IsOver(State) ? "end"
+                    : entries.Any(e => Classify(e.Message) == "threat") ? "threat"
+                    : entries.Any(e => Classify(e.Message) == "site") ? "site"
+                    : entries.Any(e => Classify(e.Message) == "omen") ? "omen" : null;
+                if (cue != null)
+                {
+                    Sfx.Play(cue);
+                    if (Music != null) Music.Duck();
+                }
                 _lastStatus = State.Status;
             }
             Events?.Invoke(entries);
@@ -551,6 +550,9 @@ namespace Awakening.UI
         {
             Sfx.Muted = Settings.Muted;
             Sfx.Volume = (float)(Settings.Volume / 100.0);
+            if (Music == null) return;
+            Music.Muted = Sfx.Muted;
+            Music.Volume = Sfx.Volume;
         }
 
         // --- Playtest ---------------------------------------------------------------------
@@ -564,20 +566,18 @@ namespace Awakening.UI
 
         public void DeclineParticipation() => Session.DeclineParticipation();
 
-        public string PlaytestStatus() => Session.PlaytestStatus(_outbox?.Notice ?? "");
+        public string PlaytestStatus() => Session.PlaytestStatus(_outbox?.Notice ?? "", Storage.SavedGeneration);
 
-        public bool SubmitPlaytestComment(string text) => Session.SubmitPlaytestComment(text);
 
-        public void ExportPlaytestRecord()
+        public bool ExportPlaytestRecord()
         {
             Session.LabTouch();
-            Storage.Download(SaveData.EncodeSave(Session.Envelope()), "awakening-local-playtest.json");
+            return Storage.Download(SaveData.EncodeSave(Session.Envelope()), "awakening-local-playtest.json") != null;
         }
 
-        public void ExportReport()
+        public bool ExportReport()
         {
-            if (State == null) return;
-            Storage.Download(ExportTelemetry(State), $"cthulhu-playtest-{State.Seed}-m{State.ElapsedMonths}.json");
+            return State != null && Storage.Download(ExportTelemetry(State), $"{State.God.Id}-playtest-{State.Seed}-m{State.ElapsedMonths}.json") != null;
         }
 
         /// <summary>The run summary export of godot/core/save_data.gd export_telemetry.</summary>
@@ -590,16 +590,22 @@ namespace Awakening.UI
                 var r = (Dictionary<string, object>)((Dictionary<string, object>)json["regions"])[id];
                 regions[id] = new Dictionary<string, object>
                 {
-                    ["population"] = r["population"], ["public"] = r["public"], ["exposure"] = r["exposure"], ["site"] = r["site"], ["threat"] = r["threat"],
+                    ["population"] = r["population"], ["public"] = r["public"], ["exposure"] = r["exposure"], ["threat"] = r["threat"],
                 };
+                if (state.God.Victory.UsesRite) ((Dictionary<string, object>)regions[id])["site"] = r["site"];
             }
             var report = new Dictionary<string, object>
             {
                 ["ruleset"] = state.Ruleset, ["seed"] = state.Seed, ["difficulty"] = state.Difficulty, ["month"] = state.ElapsedMonths,
                 ["status"] = state.Status, ["talents"] = string.Join(",", state.Talents), ["resultReason"] = state.ResultReason,
-                ["followers"] = Derived.TotalFollowers(state), ["readySites"] = Derived.ReadySites(state), ["finalProgress"] = state.FinalProgress,
+                ["followers"] = Derived.TotalFollowers(state), ["oldGod"] = state.God.Id, ["objective"] = state.God.Victory.Goal(state),
                 ["resources"] = new Dictionary<string, object> { ["influence"] = state.Influence, ["dread"] = state.Dread }, ["awareness"] = state.Awareness,
             };
+            if (state.God.Victory.UsesRite)
+            {
+                report["readySites"] = Derived.ReadySites(state);
+                report["finalProgress"] = state.Cthulhu().FinalProgress;
+            }
             foreach (var pair in (Dictionary<string, object>)json["telemetry"]) report[pair.Key] = pair.Value;
             var log = (List<object>)json["log"];
             report["logCoverage"] = new Dictionary<string, object>
@@ -614,13 +620,6 @@ namespace Awakening.UI
             return JsonWriter.Write(report);
         }
 
-        static Dictionary<string, object> Spent(GameState before, GameState after) => new Dictionary<string, object>
-        {
-            ["influence"] = Math.Max(0, after.Telemetry.InfluenceSpent - before.Telemetry.InfluenceSpent),
-            ["dread"] = Math.Max(0, after.Telemetry.DreadSpent - before.Telemetry.DreadSpent),
-            ["followers"] = Math.Max(0, after.Telemetry.Sacrificed - before.Telemetry.Sacrificed),
-        };
-
         /// <summary>Sorts world-event log lines for toasts and sound. Matches the engine's fixed message text.</summary>
         public static string Classify(string message)
         {
@@ -629,6 +628,7 @@ namespace Awakening.UI
             if (message.Contains(" loses ") && message.Contains(" followers to ")) return "loss";
             foreach (string name in GameData.OpportunityNames.Values)
                 if (message.StartsWith(name, StringComparison.Ordinal)) return message.Contains(" passes in ") ? "faded" : "omen";
+            if (message.StartsWith("Two mortals have heard you", StringComparison.Ordinal)) return "omen";
             if (message.Contains("is prepared")) return "site";
             if (message.Contains("lies dormant") || message.StartsWith("The world senses the coming alignment", StringComparison.Ordinal)) return "threat";
             if (message.StartsWith("The stars align", StringComparison.Ordinal)
@@ -638,331 +638,6 @@ namespace Awakening.UI
             if (message.StartsWith("Three surviving", StringComparison.Ordinal) || message.StartsWith("The world knows", StringComparison.Ordinal)
                 || message.StartsWith("The alignment has passed", StringComparison.Ordinal) || message.StartsWith("The cult lets the stars pass", StringComparison.Ordinal)) return "end";
             return "info";
-        }
-
-        // --- Screenshot harness (development builds) -------------------------------------
-        // the-awakening.x86_64 -shot /tmp/a.png -scenario mid [-select europe] [-dialog menu]
-
-        static Dictionary<string, string> ShotArgs()
-        {
-            var parsed = new Dictionary<string, string>();
-            string[] args = Environment.GetCommandLineArgs();
-            for (int i = 0; i + 1 < args.Length; i++)
-                if (args[i].StartsWith("--", StringComparison.Ordinal) && args[i].Length > 2) parsed[args[i].Substring(2)] = args[i + 1];
-            return (parsed.ContainsKey("shot") || parsed.ContainsKey("layout-check")) && (Debug.isDebugBuild || Application.isEditor) ? parsed : new Dictionary<string, string>();
-        }
-
-        internal static GameState DoomedState(int month = 200)
-        {
-            var s = Awakening.Core.Dev.Playthrough.Play("early", "measure-7", month);
-            if (s.Status == "awakening") { s.Status = "alignment"; s.FinalProgress = 0; s.RiteSites.Clear(); s.RiteMonthsRequired = Balance.FinalMonths; }
-            if (!GameEngine.CanConcede(s))
-            {
-                var funded = GameData.RegionIds.Select(id => s.Regions[id]).Where(r => r.Site.Invested).ToList();
-                for (int i = 2; i < funded.Count; i++) funded[i].Site = new Site();
-                foreach (var r in s.Regions.Values) { r.Opportunity = null; if (r.Figure != null) r.Figure.Revealed = true; }
-            }
-            return s;
-        }
-
-        internal static Dictionary<string, object> ShotLabOptions() => new Dictionary<string, object>
-        {
-            ["enabled"] = true, ["endpoint"] = "https://playtest.example.invalid/api/playtests/v1/batches/",
-            ["collection_id"] = "10000000-0000-4000-8000-000000000001", ["build_id"] = "10000000-0000-4000-8000-000000000002",
-            ["round_id"] = "10000000-0000-4000-8000-000000000003",
-        };
-
-        System.Collections.IEnumerator StageShot()
-        {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (_shot.ContainsKey("check-ui"))
-            {
-                yield return UiChecks.Run(this);
-                yield return new WaitForEndOfFrame();
-                ScreenCapture.CaptureScreenshot(_shot["shot"]);
-                yield return null;
-                yield return null;
-                Application.Quit();
-                yield break;
-            }
-#endif
-            string scenario = _shot.TryGetValue("scenario", out string s) ? s : "start";
-            TutorialComplete = scenario != "guide";
-            Settings.Hints = _shot.ContainsKey("hints") ? new List<string>() : new List<string> { "first_cell", "spread", "threat", "omen", "sites", "doctrine", "talents", "awareness", "unsupported", "sacrifice", "madness", Notes.TabsHintId };
-            switch (scenario)
-            {
-                case "start":
-                    ShowStart();
-                    break;
-                case "consent":
-                    Lab.Configure(ShotLabOptions());
-                    Blocked = false;
-                    ShowStart();
-                    ((StartScreen)_screen).schedule.Execute(() => ((StartScreen)_screen).Begin());
-                    break;
-                case "continue":
-                    State = Awakening.Core.Dev.Playthrough.Play("early", "rlyeh", 96);
-                    ShowStart();
-                    break;
-                case "retired":
-                    var retired = SaveData.DefaultSave();
-                    retired.State = GameEngine.CreateGameState("normal", "retired");
-                    retired.State.Ruleset = "alignment-2";
-                    var decoded = SaveData.DecodeSave(SaveData.EncodeSave(retired));
-                    StorageNotice = SaveData.TakeRetiredNotice(decoded);
-                    State = decoded.State;
-                    LastResult = decoded.LastResult;
-                    ShowStart();
-                    break;
-                case "placing":
-                case "guide":
-                    State = GameEngine.CreateGameState("normal", "omen");
-                    ShowGame();
-                    break;
-                case "early":
-                    State = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "omen"), "africa").State;
-                    State = GameEngine.PerformAction(State, "recruit", "africa").State;
-                    State = GameEngine.AdvanceSimulation(State, 14);
-                    ShowGame();
-                    break;
-                case "painter":
-                    State = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "ineZ"), "latin_america").State;
-                    State = GameEngine.AdvanceSimulation(State, 24);
-                    ShowGame();
-                    ((GameScreen)_screen).OpenDialog("story");
-                    break;
-                case "awakening":
-                    // This seed's run reaches the final rite; month 206 is six months into it.
-                    State = Awakening.Core.Dev.Playthrough.Play("early", "measure-3", 206);
-                    ShowGame();
-                    break;
-                case "tight":
-                    // Alignment opens with a small 2-month rite margin on this seed.
-                    State = Awakening.Core.Dev.Playthrough.Play("early", "measure-781", 200);
-                    ShowGame();
-                    break;
-                case "doomed":
-                    // Alignment opens with the final rite no longer able to fit (CanConcede is true).
-                    State = DoomedState(200);
-                    ShowGame();
-                    break;
-                case "conceded":
-                    State = GameEngine.Concede(DoomedState(200));
-                    ShowGame();
-                    break;
-                case "talents-empty":
-                    State = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "seals"), "africa").State;
-                    State.ElapsedMonths = 12;
-                    State.Influence = 60;
-                    ShowGame();
-                    break;
-                case "talents-seal":
-                    State = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "seals"), "africa").State;
-                    State.ElapsedMonths = 28;
-                    State.Influence = 120;
-                    ShowGame();
-                    break;
-                case "talents-branch":
-                    State = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "seals"), "africa").State;
-                    State.ElapsedMonths = 108;
-                    State.Influence = 260;
-                    State = GameEngine.TakeTalent(State, "swelling_flock").State;
-                    State = GameEngine.TakeTalent(State, "open_worship").State;
-                    ShowGame();
-                    break;
-                case "restore":
-                    State = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "restore-shot"), "africa").State;
-                    State.ElapsedMonths = 96;
-                    State.Influence = 220;
-                    State.Awareness = 46;
-                    Derived.Recruit(State.Regions["africa"], 360);
-                    State.Regions["africa"].Exposure = 45;
-                    State.Regions["africa"].Site = new Site { Invested = true, Progress = 14, Recoverable = 6 };
-                    ShowGame();
-                    break;
-                case "cornered":
-                    State = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "cornered-shot"), "africa").State;
-                    State.ElapsedMonths = 96;
-                    State.Influence = 160;
-                    State.Dread = 18;
-                    Derived.Recruit(State.Regions["africa"], 340);
-                    State.Regions["africa"].Site = new Site { Invested = true, Progress = 16 };
-                    State.Regions["africa"].Cooldowns["counter"] = 105;
-                    State.Regions["africa"].Threat = new Threat { Kind = "occult", Severity = 2, DueMonth = 101 };
-                    ShowGame();
-                    break;
-                case "capstones":
-                    // Show all three branches with taken talents, live yields, Procession condition met, and world_forgets invocable.
-                    State = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("easy", "capstones-shot"), "africa").State;
-                    State.ElapsedMonths = 190;
-                    State.Influence = 320;
-                    State.Awareness = 68;
-                    foreach (string rid in new[] { "africa", "latin_america", "middle_east", "oceania", "south_asia" })
-                    {
-                        Derived.Recruit(State.Regions[rid], 140);
-                        State.Regions[rid].Public = true;
-                        State.Regions[rid].Revealed = true;
-                    }
-                    State.Regions["europe"].Threat = new Threat { Kind = "investigation", Severity = 2, DueMonth = 194 };
-                    State.Regions["africa"].Threat = new Threat { Kind = "raid", Severity = 2, DueMonth = 195 };
-                    foreach (string tid in new[] { "swelling_flock", "open_worship", "great_procession", "quiet_friends", "sleeper_cells", "world_forgets" })
-                        State.Talents.Add(tid);
-                    State.TalentYield["swelling_flock"] = 184;
-                    State.TalentYield["open_worship"] = 37;
-                    State.TalentYield["great_procession"] = 0;
-                    State.TalentYield["quiet_friends"] = 120;
-                    State.TalentYield["sleeper_cells"] = 6;
-                    State.TalentYield["world_forgets"] = 0;
-                    ShowGame();
-                    break;
-                case "world-forgets":
-                    State = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "forgets-shot"), "africa").State;
-                    State.ElapsedMonths = 180;
-                    State.Influence = 240;
-                    State.Awareness = 74;
-                    foreach (string rid in new[] { "africa", "latin_america", "oceania" }) Derived.Recruit(State.Regions[rid], 240);
-                    State.Regions["africa"].Threat = new Threat { Kind = "raid", Severity = 2, DueMonth = 183 };
-                    State.Regions["latin_america"].Threat = new Threat { Kind = "occult", Severity = 2, DueMonth = 184 };
-                    foreach (string tid in new[] { "quiet_friends", "sleeper_cells", "world_forgets" })
-                    {
-                        State.Talents.Add(tid);
-                        State.TalentYield[tid] = tid == "quiet_friends" ? 90 : tid == "sleeper_cells" ? 3 : 0;
-                    }
-                    ShowGame();
-                    break;
-                case "rite-halted":
-                    State = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "halted-shot"), "africa").State;
-                    State.ElapsedMonths = Balance.PreparationMonths;
-                    State.Status = "alignment";
-                    State.Influence = 260;
-                    State.Dread = 180;
-                    foreach (string rid in new[] { "latin_america", "middle_east", "oceania" })
-                    {
-                        var r = State.Regions[rid];
-                        Derived.Recruit(r, Derived.SiteRequirement(r) + 60);
-                        r.Site = new Site { Invested = true, Progress = GameEngine.SiteMonths(State) };
-                    }
-                    State = GameEngine.StartAwakening(State).State;
-                    State.FinalProgress = 4;
-                    State.ElapsedMonths = Balance.PreparationMonths + 5;
-                    State.Regions["latin_america"].Scattered = true;
-                    State.Regions["latin_america"].ScatteredUntil = State.ElapsedMonths + 5;
-                    Derived.LoseFollowers(State.Regions["middle_east"], State.Regions["middle_east"].Population.Followers - (Derived.SiteRequirement(State.Regions["middle_east"]) - 18));
-                    State.Regions["oceania"].Site.Dormant = true;
-                    ShowGame();
-                    break;
-                case "dreams-rite":
-                    State = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "dreams-shot"), "africa").State;
-                    State.ElapsedMonths = Balance.PreparationMonths;
-                    State.Status = "alignment";
-                    State.Influence = 240;
-                    State.Dread = 160;
-                    State.Awareness = 52;
-                    Derived.Recruit(State.Regions["africa"], 340);
-                    State.Regions["africa"].Madness = 45;
-                    foreach (string rid in new[] { "latin_america", "middle_east", "oceania" })
-                    {
-                        var r = State.Regions[rid];
-                        Derived.Recruit(r, Derived.SiteRequirement(r) + 60);
-                        r.Site = new Site { Invested = true, Progress = GameEngine.SiteMonths(State) };
-                    }
-                    foreach (string tid in new[] { "red_altars", "scapegoats", "dreams_of_rlyeh" })
-                    {
-                        State.Talents.Add(tid);
-                        State.TalentYield[tid] = tid == "red_altars" ? 65 : tid == "scapegoats" ? 4 : 36;
-                    }
-                    State.DreamRiteMonths = 2;
-                    State = GameEngine.StartAwakening(State).State;
-                    State.FinalProgress = 3;
-                    State.ElapsedMonths = Balance.PreparationMonths + 2;
-                    ShowGame();
-                    break;
-                case "madness":
-                    State = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "madness-shot"), "africa").State;
-                    State.ElapsedMonths = 112;
-                    State.Influence = 210;
-                    State.Dread = 95;
-                    State.Awareness = 38;
-                    Derived.Recruit(State.Regions["africa"], 380);
-                    State.Regions["africa"].Madness = 60;
-                    State.Regions["africa"].Exposure = 45;
-                    State.Regions["africa"].Site = new Site { Invested = true, Progress = 12 };
-                    State.Regions["africa"].ThreatGraceUntil = State.ElapsedMonths + 4;
-                    Derived.Recruit(State.Regions["latin_america"], 340);
-                    State.Regions["latin_america"].Madness = 35;
-                    State.Regions["latin_america"].Exposure = 40;
-                    State.Regions["latin_america"].Site = new Site { Invested = true, Progress = 10 };
-                    Derived.Recruit(State.Regions["europe"], 180);
-                    State.Regions["europe"].Madness = 20;
-                    Derived.Recruit(State.Regions["oceania"], 100);
-                    State.Regions["oceania"].Site = new Site { Invested = true, Progress = GameEngine.SiteMonths(State) };
-                    foreach (string tid in new[] { "red_altars", "mute_witnesses", "dreams_of_rlyeh" })
-                    {
-                        State.Talents.Add(tid);
-                        State.TalentYield[tid] = tid == "red_altars" ? 50 : tid == "mute_witnesses" ? 3 : 24;
-                    }
-                    ShowGame();
-                    break;
-                default:
-                    var months = new Dictionary<string, int> { ["mid"] = 96, ["late"] = 170, ["alignment"] = 200, ["won"] = Balance.Deadline, ["lost"] = Balance.Deadline };
-                    // With alignment-9, "measure-3" awakens Cthulhu (8-month Procession) and "measure-7" loses at the deadline (month 224).
-                    string seed = scenario == "won" ? "measure-3" : scenario == "lost" ? "measure-7" : "rlyeh";
-                    State = Awakening.Core.Dev.Playthrough.Play("early", seed, months.TryGetValue(scenario, out int m) ? m : 96);
-                    ShowGame();
-                    break;
-            }
-            if (_shot.ContainsKey("comment") && State != null && GameEngine.IsOver(State))
-            {
-                Lab.Configure(ShotLabOptions());
-                Lab.Accept();
-                Lab.StartRun(Capture(GameEngine.CreateGameState("normal", State.Seed)));
-                Lab.EmitEvent("run_finished", new Dictionary<string, object>
-                {
-                    ["outcome"] = State.Status, ["reason"] = State.ResultCode ?? (State.Status == "won" ? "awakened" : "deadline"),
-                }, Capture(State), "ended");
-                ((GameScreen)_screen).OpenDialog("end");
-            }
-            yield return null;
-            if (_screen is GameScreen game)
-            {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                if (_shot.ContainsKey("crowd") && !_shot.ContainsKey("layout-check"))
-                    yield return LayoutCheck.Crowd(this, game);
-#endif
-                if (_shot.TryGetValue("select", out string region)) game.Select(region);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                if (_shot.TryGetValue("choose", out string action) && game.Selected != "")
-                {
-                    foreach (var group in RegionPanel.Groups)
-                        if (group.actions.Contains(action)) game.Panel.LayoutSetGroup(group.name);
-                    game.Panel.LayoutExplain(action);
-                }
-#endif
-                if (_shot.TryGetValue("dialog", out string dialog))
-                {
-                    // --dialog none shows the screen without the dialog a phase opens by itself.
-                    if (dialog == "none") game.Dialogs.Close();
-                    else if (dialog.StartsWith("invoke-", StringComparison.Ordinal)) game.Dialogs.OpenInvoke(dialog.Substring("invoke-".Length));
-                    else game.OpenDialog(dialog);
-                }
-            }
-            for (int frame = 0; frame < 20; frame++) yield return null;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (_shot.ContainsKey("layout-check"))
-            {
-                yield return LayoutCheck.Run(this, _shot.ContainsKey("crowd"));
-                yield break;
-            }
-#endif
-            if (_shot.ContainsKey("layout"))
-                _screen.Query<Label>().ForEach(label => Debug.Log($"UI_LAYOUT {label.text} rect={label.worldBound} font={label.resolvedStyle.fontSize}"));
-            float wait = _shot.TryGetValue("wait", out string w) ? float.Parse(w, System.Globalization.CultureInfo.InvariantCulture) : 0.6f;
-            yield return new WaitForSecondsRealtime(wait);
-            yield return new WaitForEndOfFrame();
-            ScreenCapture.CaptureScreenshot(_shot["shot"]);
-            yield return null;
-            yield return null;
-            Application.Quit();
         }
     }
 }

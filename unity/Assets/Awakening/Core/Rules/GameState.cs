@@ -7,6 +7,15 @@ namespace Awakening.Core.Rules
 {
     public sealed class GameState
     {
+        public OldGod God { get; }
+        public GodProgress Progress { get; private set; }
+
+        internal GameState(OldGod god, GodProgress progress)
+        {
+            God = god ?? throw new ArgumentNullException(nameof(god));
+            Progress = progress;
+        }
+
         public int Version = 2;
         public string Ruleset;
         public string Status;
@@ -24,21 +33,10 @@ namespace Awakening.Core.Rules
         public int BuryUses;
         public string InspectorRegion = "";
         public int InspectorDue;
-        public string PainterRegion = "";
-        public int PainterReturn;
-        public int Ward;
-
         /// <summary>What each taken talent has given this run (alignment-6), in the unit GameEngine.TalentYieldText names.</summary>
         public Dictionary<string, double> TalentYield = new Dictionary<string, double>();
         /// <summary>Invokable capstones already spent this run.</summary>
         public List<string> CapstonesUsed = new List<string>();
-        /// <summary>Months the final rite needs: Balance.FinalMonths, or fewer with The Great Procession. Fixed when the rite begins.</summary>
-        public int RiteMonthsRequired = Balance.FinalMonths;
-        /// <summary>Regions whose prepared sites carried the final rite when it began (empty before), so a destroyed one can still be named.</summary>
-        public List<string> RiteSites = new List<string>();
-        public int FinalProgress;
-        /// <summary>Rite months Dreams of R'lyeh carried forward by sacrifice (alignment-7; its TalentYield counts the Madness it spread).</summary>
-        public int DreamRiteMonths;
         public RegionMap Regions = new RegionMap();
         public List<LogEntry> Log = new List<LogEntry>();
         public int NextLogId;
@@ -47,17 +45,20 @@ namespace Awakening.Core.Rules
         public int WorldConcealReadyAt;
         /// <summary>Null while the run is active; then "awakened", "world_awareness", "deadline" or "conceded".</summary>
         public string ResultCode;
+        /// <summary>Run history, including choices used to resolve the agenda, independent of playtest capture.</summary>
+        public Dictionary<string, int> ActionCounts = new Dictionary<string, int>();
         public Telemetry Telemetry = new Telemetry();
 
         public GameState Clone()
         {
             var copy = (GameState)MemberwiseClone();
+            copy.Progress = Progress?.Clone();
             copy.Regions = Regions?.Clone();
             copy.Log = Log.Select(entry => entry.Clone()).ToList();
             copy.Talents = new List<string>(Talents);
             copy.TalentYield = new Dictionary<string, double>(TalentYield);
             copy.CapstonesUsed = new List<string>(CapstonesUsed);
-            copy.RiteSites = new List<string>(RiteSites);
+            copy.ActionCounts = new Dictionary<string, int>(ActionCounts);
             copy.Telemetry = Telemetry?.Clone();
             return copy;
         }
@@ -178,7 +179,6 @@ namespace Awakening.Core.Rules
 
     public sealed class Telemetry
     {
-        public Dictionary<string, int> Actions = new Dictionary<string, int>();
         public double Sacrificed;
         public double RaidLosses;
         public double InfluenceEarned;
@@ -196,7 +196,6 @@ namespace Awakening.Core.Rules
         public Telemetry Clone()
         {
             var copy = (Telemetry)MemberwiseClone();
-            copy.Actions = new Dictionary<string, int>(Actions);
             copy.Revelations = new Dictionary<string, int>(Revelations);
             return copy;
         }
@@ -242,8 +241,11 @@ namespace Awakening.Core.Rules
         public bool Ok;
         public string Reason;
         public int Influence, Dread, Followers;
+        public int GraceMonths;
         public double Awareness;
-        public string Effect, Risk;
+        public string Effect, OtherRisk = "", RiteWarning = "";
+        public bool HaltsRite => RiteWarning.Length != 0;
+        public string Risk => HaltsRite ? (OtherRisk + " " + RiteWarning).TrimStart() : OtherRisk;
     }
     public sealed class ThreatConsequences
     {
@@ -276,7 +278,7 @@ namespace Awakening.Core.Rules
     public sealed class RiteStatus
     {
         public bool Started;
-        /// <summary>Months of the rite completed (GameState.FinalProgress).</summary>
+        /// <summary>Months of the rite completed (CthulhuProgress.Cthulhu().FinalProgress).</summary>
         public int Progress;
         /// <summary>Months the rite needs: fixed once it begins; before that, what it would need if begun now.</summary>
         public int Required;
@@ -288,7 +290,7 @@ namespace Awakening.Core.Rules
     /// <summary>Whether the final rite still fits before the deadline, derived from the current sites.</summary>
     public sealed class RiteMargin
     {
-        /// <summary>Last month the final rite can begin and still finish (Balance.LatestRiteStart).</summary>
+        /// <summary>Last month the final rite can begin and still finish (CthulhuRite.LatestStart).</summary>
         public int LatestStart;
         /// <summary>First month the rite could begin with the funded sites if each keeps progressing; -1 with fewer than three funded sites.</summary>
         public int EarliestStart;
@@ -296,6 +298,9 @@ namespace Awakening.Core.Rules
         public int Margin;
         /// <summary>The rite can still be completed before Balance.Deadline, counting accelerations available now (or, once started, the months left).</summary>
         public bool Fits;
+        /// <summary>Null if the procession is unnecessary or unavailable. Zero if it can save the run this month.</summary>
+        public int? ProcessionInfluenceShortfall;
+        public bool NeedsProcession => ProcessionInfluenceShortfall == 0;
         public bool Started;
         /// <summary>The funded sites, fewest months left first.</summary>
         public List<SiteMargin> Sites = new List<SiteMargin>();

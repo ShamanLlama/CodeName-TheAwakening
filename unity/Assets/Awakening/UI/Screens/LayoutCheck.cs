@@ -46,6 +46,10 @@ namespace Awakening.UI
         void Overlays(GameScreen screen, string id)
         {
             if (!screen.Map.LayoutGeometryValid) Fail("map has unresolved viewport or projection geometry");
+            if (id == "" && !screen.Map.IsFreeView && screen.Map.LayoutMissingNames.Any())
+                Fail("full chart missing " + string.Join(", ", screen.Map.LayoutMissingNames));
+            if (id == "" && !screen.Map.LayoutNorthSouthValid()) Fail("Europe and Africa labels out of geographic order");
+            if (!screen.Map.LayoutPicksValid()) Fail($"visible map labels or markers select the wrong region or section (file {id})");
             var shown = new List<(VisualElement node, string name)>();
             foreach (var pair in screen.LayoutOverlaysToCheck)
             {
@@ -59,11 +63,13 @@ namespace Awakening.UI
                 for (int j = i + 1; j < shown.Count; j++)
                     if (shown[i].node.worldBound.Overlaps(shown[j].node.worldBound))
                         Fail($"{shown[i].name} covers {shown[j].name}{(id == "" ? "" : $" (file of {id} open)")}: {shown[i].node.worldBound} / {shown[j].node.worldBound}");
-            if (screen.LayoutThreatScroll.worldBound.yMax > _bounds.yMax - screen.Bottom + 1)
-                Fail("threat clippings reach the ledger");
-            Rect clip = ((ScrollView)screen.LayoutThreatScroll).contentViewport.worldBound;
-            foreach (var card in screen.LayoutThreatCards)
-                if (Visible(card) && !Contains(clip, card.worldBound)) Fail($"threat card clipped by its container: {card.worldBound} / {clip}");
+            _ledgerBounds = screen.LayoutDispatches.worldBound;
+            LedgerText(screen.LayoutDispatches);
+            foreach (var card in screen.LayoutDispatches.Query<Button>(className: "aw-dispatch").ToList())
+                foreach (var label in card.Query<Label>().ToList())
+                    if (Visible(label) && !Contains(card.worldBound, label.worldBound)) Fail($"dispatch text leaves its card: {label.text}, {label.worldBound} / {card.worldBound}");
+            if (_ledgerBounds.yMax > screen.Map.worldBound.yMin + 1)
+                Fail("dispatches cover the chart");
             foreach (var label in screen.Map.LayoutLabels)
             {
                 if (!Visible(label)) continue;
@@ -141,29 +147,6 @@ namespace Awakening.UI
             yield return Frames(8);
         }
 
-        IEnumerator ThreatRecovery(GameScreen screen)
-        {
-            float[] heights = screen.LayoutThreatHeights;
-            var targets = new[] { heights[0] + 20, (heights[0] + heights[1]) / 2,
-                (heights[1] + heights[2]) / 2, (heights[0] + heights[1]) / 2, heights[0] + 20 };
-            var expected = new[] { 0, 1, 2, 1, 0 };
-            for (int step = 0; step < targets.Length; step++)
-            {
-                // Change the real canvas height, rather than forcing the selected detail level.
-                screen.style.height = screen.contentRect.height + targets[step] - screen.LayoutThreatAvailableHeight;
-                yield return Frames(12);
-                if (screen.LayoutThreatOption != expected[step]) Fail($"threat recovery step {step}: expected {expected[step]}, got {screen.LayoutThreatOption}");
-                for (int frame = 0; frame < 12; frame++)
-                {
-                    yield return null;
-                    if (screen.LayoutThreatOption != expected[step]) Fail($"threat layout oscillates at recovery step {step}");
-                }
-                Debug.Log($"LAYOUT_THREAT_RECOVERY: step {step}, option {screen.LayoutThreatOption}, available {screen.LayoutThreatAvailableHeight}, full2/full1/brief heights {string.Join(",", screen.LayoutThreatHeights)}");
-            }
-            screen.style.height = StyleKeyword.Null;
-            yield return Frames(12);
-        }
-
         public static IEnumerator Run(GameController game, bool crowded) => new LayoutCheck().Walk(game, crowded);
 
         IEnumerator Walk(GameController game, bool crowded)
@@ -190,29 +173,66 @@ namespace Awakening.UI
                 {
                     screen.LayoutSetTicker(longest);
                     yield return Frames();
-                    if (!screen.LayoutTicker.parent.tooltip.Contains(Prose.Chronicle(longest.Message))) Fail("ticker tooltip lost the full chronicle entry");
+                    if (!screen.LayoutTicker.parent.tooltip.Contains(Prose.Chronicle(game.State.God, longest.Message))) Fail("ticker tooltip lost the full chronicle entry");
                     Debug.Log($"LAYOUT_CHRONICLE_LONGEST: {longest.Message.Length} characters: {longest.Message}");
                 }
                 _ledgerBounds = screen.LayoutLedgerBar.worldBound;
                 var ledgerSlot = new Rect(_bounds.x, _bounds.yMax - screen.Bottom, _bounds.width, screen.Bottom);
                 if (!Contains(ledgerSlot, _ledgerBounds)) Fail($"ledger outside its reserved bar: {_ledgerBounds} / {ledgerSlot}");
-                foreach (var item in screen.LayoutLedger)
+                LedgerText(screen.LayoutLedgerBar);
+                _ledgerBounds = screen.LayoutTopBar.worldBound;
+                Within(screen.LayoutTopBar, "top bar");
+                LedgerText(screen.LayoutTopBar);
+                if (Kit.Touch)
                 {
-                    Within(item, $"ledger item {item.name}");
-                    LedgerText(item);
+                    float pixels = Screen.width / _bounds.width;
+                    float last = float.NegativeInfinity;
+                    foreach (var button in screen.LayoutTopBar.Query<IconButton>().ToList())
+                    {
+                        Rect rect = button.worldBound;
+                        float gap = (rect.xMin - last) * pixels;
+                        Debug.Log($"TOUCH_TARGET {button.name}: {rect.width * pixels:F1} x {rect.height * pixels:F1} px, gap {gap:F1}");
+                        if (gap < 2 || rect.width < 42 || rect.height < 44)
+                            Fail($"touch target cramped: {button.name} {rect} gap {gap}");
+                        if (Screen.width == 844 && Screen.height == 390 && Kit.Compact &&
+                            (rect.width * pixels < 44 || rect.height * pixels < 44))
+                            Fail($"compact touch target below 44 px: {button.name}");
+                        last = rect.xMax;
+                    }
                 }
+                if (Kit.Compact)
+                {
+                    if (!Visible(screen.Q<Label>("awareness-value"))) Fail("compact chart hides awareness");
+                    if (game.State.God.Victory.UsesRite && !Visible(screen.Q<Label>("sites-value"))) Fail("compact chart hides site count");
+                    var chip = screen.Q<Button>("rite-site-0");
+                    if (Visible(chip) && chip.resolvedStyle.fontSize < 16) Fail("compact rite chip below 16");
+                }
+                var firstDispatch = screen.LayoutDispatches.Q<Button>(className: "aw-dispatch");
+                int dispatchCount = screen.LayoutDispatches.Query<Button>(className: "aw-dispatch").ToList().Count;
                 Overlays(screen, "");
                 foreach (string id in GameData.RegionIds)
                 {
                     screen.Select(id);
                     yield return Frames(2);
                     Overlays(screen, id);
+                    if (game.State.Regions[id].Threat != null)
+                    {
+                        screen.Panel.OpenSection("threat");
+                        yield return Frames(2);
+                        if (screen.Panel.LayoutContentWidth > screen.Panel.Width + 1) Fail($"threat answers clipped in {id}");
+                    }
+                    if (game.State.InspectorRegion == id)
+                    {
+                        screen.Panel.OpenSection("vale");
+                        yield return Frames(2);
+                        if (screen.Panel.LayoutContentWidth > screen.Panel.Width + 1) Fail($"Vale answers clipped in {id}");
+                    }
                     if (game.State.Status == "placing")
                     {
                         Within(screen.Panel, $"file {id}");
                         continue;
                     }
-                    foreach (var group in RegionPanel.Groups)
+                    foreach (var group in screen.Panel.Groups)
                     {
                         screen.Panel.LayoutSetGroup(group.name);
                         yield return Frames(2);
@@ -229,11 +249,13 @@ namespace Awakening.UI
                 }
                 screen.Deselect();
                 yield return Frames(8);
-                if (crowded && !Kit.Compact && screen.LayoutThreatHeights.Length == 3
-                    && game.State.Regions.Values.Count(region => region.Threat != null) >= 2)
-                    yield return ThreatRecovery(screen);
-                var kinds = new List<string> { "menu", "talents", "chronicle", "guide" };
-                if (GameData.InvokableTalentIds.Any(id => GameEngine.HasTalent(game.State, id) && GameEngine.InvokeReason(game.State, id) == ""))
+                // Restoring chart width must bring back the same deadlines, without dropping the nearest one.
+                if (screen.LayoutDispatches.Q<Button>(className: "aw-dispatch")?.name != firstDispatch?.name ||
+                    screen.LayoutDispatches.Query<Button>(className: "aw-dispatch").ToList().Count != dispatchCount)
+                    Fail("dispatch row failed to recover after closing a case file");
+                var kinds = new List<string> { "menu", "regions", "settings", "abandon", "playtest", "talents", "chronicle", "guide" };
+                if (firstDispatch != null) kinds.Add("deadlines");
+                if (game.State.God.Tree.InvokableTalentIds.Any(id => GameEngine.HasTalent(game.State, id) && GameEngine.InvokeReason(game.State, id) == ""))
                     kinds.Add("invoke");
                 if (game.State.Status == "alignment") kinds.Add("alignment");
                 if (GameEngine.CanConcede(game.State)) kinds.Add("concede");
@@ -243,10 +265,21 @@ namespace Awakening.UI
                     screen.OpenDialog(kind);
                     yield return Frames(6);
                     Within(screen.Dialogs.LayoutBox, $"dialog {kind}");
+                    if (kind == "regions")
+                        foreach (string id in GameData.RegionIds)
+                        {
+                            Button entry = screen.Dialogs.Q<Button>("region-entry-" + id);
+                            if (entry == null || !Contains(screen.Dialogs.LayoutBox.worldBound, entry.worldBound) || entry.isElided)
+                                Fail($"region index clips {id}");
+                            if (entry == null) continue;
+                            foreach (var label in entry.Query<Label>().ToList())
+                                if (!Contains(entry.worldBound, label.worldBound) || label.isElided)
+                                    Fail($"region index clips {id} / {label.text}");
+                        }
                     if (Visible(screen.LayoutBanner)) Fail($"timetable visible over open modal {kind}");
                     if (kind == "talents" && Kit.Compact)
                     {
-                        foreach (string branchId in GameData.BranchIds)
+                        foreach (string branchId in game.State.God.Tree.BranchIds)
                         {
                             screen.Dialogs.LayoutSelectTalentBranch(branchId);
                             yield return Frames(2);

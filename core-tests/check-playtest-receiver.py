@@ -53,6 +53,8 @@ from apps.playtests.configuration import create_game, set_collection  # noqa: E4
 from apps.playtests.models import PlaytestBuild, PlaytestRound, PlaytestRun  # noqa: E402
 
 call_command("migrate", verbosity=0)
+# The lab refuses uploads until its retention maintenance has run once.
+call_command("playtest_maintenance", "--once", stdout=open(os.devnull, "w"))
 
 # Exported traces reuse deterministic test UUIDs; give each trace (one run) fresh ones.
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")

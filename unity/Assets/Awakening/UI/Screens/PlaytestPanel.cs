@@ -6,13 +6,14 @@ namespace Awakening.UI
     /// <summary>Optional participation and the durable local record, as in playtest_panel.gd.</summary>
     public sealed class PlaytestPanel : Stack
     {
-        public const string Notice = "Share choices (including difficulty and world seed), resource spending, progress and session times with GTC. Random ID per round; no name or email. Detailed records are kept for six months. Keep personal details out of your seed. You can play without sharing.";
+        public const string Notice = "Share your difficulty, world seed, story options shown and which you can afford, choices, resources, progress and session times with GTC. Random ID per round; no name or email. Detailed records are kept for six months. Keep personal details out of your seed. You can play without sharing.";
 
         public PlaytestPanel(GameController game, bool small = false) : base(false, 8)
         {
             Add(SheetUI.Caption("GTC Playtest Lab · optional"));
             Add(SheetUI.Body(Notice, small ? 14 : 16, Palette.Muted));
-            if (!small) Add(SheetUI.Body("Your choice is remembered on this device until you change it here. Stop clears unsent records on this device; it does not erase records already received. Contact the GTC operator to manage those records. Local exports stay under your control.", 15, Palette.Muted));
+            Add(SheetUI.Body("Stop clears unsent records from the active save. Old backups, recovery copies and exports may retain records. "
+                + (small ? "GTC keeps records already received." : "Contact the GTC operator to manage records already received."), 15, Palette.Muted));
             var choice = new Toggle { text = "I agree to share this playtest with GTC", name = "PlaytestParticipation", value = game.Lab.Confirmed };
             choice.AddToClassList("aw-check");
             choice.AddToClassList("aw-participation");
@@ -39,14 +40,16 @@ namespace Awakening.UI
             Add(status);
             if (!small || game.Lab.Corrupt)
             {
-                Add(SheetUI.Button("Export Local Save & Playtest Record", game.ExportPlaytestRecord, height: 0));
-                Add(SheetUI.Button("Stop & Clear Unsent Records", () =>
+                Add(SheetUI.Export("Export Local Save & Playtest Record", game.ExportPlaytestRecord));
+                var stop = SheetUI.Button("Stop & Clear Unsent Records", () =>
                 {
                     game.SetParticipation(false);
                     choice.SetValueWithoutNotify(false);
                     checkmark.MarkDirtyRepaint();
                     SheetUI.SetBodyText(status, game.PlaytestStatus());
-                }, height: 0));
+                }, height: 0);
+                stop.SetEnabled(!game.Blocked || game.Lab.Confirmed);
+                Add(stop);
             }
             schedule.Execute(() => SheetUI.SetBodyText(status, game.PlaytestStatus())).Every(1000);
         }

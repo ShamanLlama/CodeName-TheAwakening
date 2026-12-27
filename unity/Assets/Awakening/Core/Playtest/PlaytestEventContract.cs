@@ -3,14 +3,17 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using static Awakening.Core.Playtest.PlaytestJson;
+using static Awakening.Core.Playtest.PlaytestCapture;
 
 namespace Awakening.Core.Playtest
 {
-    // Event-level awakening-7 schema and semantics. Batch/stream ordering is checked by GTC.
+    // Event-level awakening-8 schema and semantics. Batch/stream ordering is checked by GTC.
     internal static class PlaytestEventContract
     {
+        static readonly string[] ClockKeys = { "elapsed_ms", "simulation_ms", "planning_ms", "background_ms", "excluded_ms" };
         static readonly string[] Regions = { "north_america", "latin_america", "europe", "africa", "middle_east", "south_asia", "east_asia", "oceania" };
-        static readonly string[] Actions = Rules.GameData.ActionIds;
+        // awakening-8 describes Cthulhu only. Adding a god must not silently broaden the receiver contract.
+        static readonly string[] Actions = Rules.OldGods.Cthulhu.Actions.Keys.ToArray();
         static readonly string[] Responses = { "counter", "scatter", "silence" };
         static readonly Regex TalentId = new Regex("^[a-z][a-z0-9_]{0,63}$", RegexOptions.CultureInvariant);
         static bool In(object value, params string[] options) => value is string text && Array.IndexOf(options, text) >= 0;
@@ -23,21 +26,40 @@ namespace Awakening.Core.Playtest
         static bool Required(object value) => Integer(value, 12) && (Convert.ToDouble(value) == 8 || Convert.ToDouble(value) == 12);
         static bool Blocker(object value) => value is Dictionary<string, object> map && Keys(map, "region", "reason") && In(Get(map, "region"), Regions) && In(Get(map, "reason"), "scattered", "unsupported", "dormant", "destroyed", "unprepared");
 
-        internal static bool Valid(Dictionary<string, object> entry)
+        internal static bool ValidEvent(object value, string adapter, bool stored = true)
+        {
+            if (!(value is Dictionary<string, object> entry) || !ValidId(Get(entry, "event_id")) || !Integer(Get(entry, "sequence"), MaxSequence) || Num(entry, "sequence") < 1 || !Integer(Get(entry, "game_month"), 224)) return false;
+            if (!In(Get(entry, "phase"), "placing", "playing", "alignment", "awakening", "ended") || !(Get(entry, "data") is Dictionary<string, object>) || !(Get(entry, "clock") is Dictionary<string, object> clock)) return false;
+            if (!In(Get(entry, "type"), "run_started", "capture_started", "session_started", "starting_region_selected", "action_performed", "doctrine_selected", "talent_taken", "awakening_started", "phase_changed", "checkpoint_reached", "time_checkpoint", "capture_gap", "run_finished", "run_abandoned", "threat_spawned", "threat_resolved", "month_snapshot", "speed_changed", "capstone_invoked", "rite_month", "page_opened")) return false;
+            return ValidClock(clock) && (adapter != Adapter || ValidPayload(entry, stored));
+        }
+        internal static bool ValidClock(Dictionary<string, object> clock)
+        {
+            double sum = 0;
+            foreach (string key in ClockKeys)
+            {
+                if (!Integer(Get(clock, key), MaxClockMs)) return false;
+                if (key != "elapsed_ms") sum += Num(clock, key);
+            }
+            return sum == Num(clock, "elapsed_ms");
+        }
+
+        static bool ValidPayload(Dictionary<string, object> entry, bool stored)
         {
             if (!Keys(entry, "event_id", "sequence", "type", "phase", "game_month", "clock", "data")) return false;
             try { if (Bytes(entry) > 2048) return false; }
             catch (ArgumentException) { return false; } // Non-finite numbers cannot be JSON.
             var data = Obj(entry, "data");
             var clock = Obj(entry, "clock");
-            if (!Keys(clock, PlaytestCapture.ClockKeys)) return false;
+            if (clock.Count != ClockKeys.Length) return false;
             string kind = Str(entry, "type"), phase = Str(entry, "phase");
             double month = Num(entry, "game_month");
             bool playing = In(phase, "playing", "alignment", "awakening");
             switch (kind)
             {
                 case "run_started": case "capture_started":
-                    return Keys(data, "difficulty", "seed", "ruleset") && In(Get(data, "difficulty"), "easy", "normal", "hard") && Get(data, "seed") is string seed && Characters(seed) >= 1 && Characters(seed) <= 64 && In(Get(data, "ruleset"), "alignment-8", Rules.Balance.Ruleset)
+                    return Keys(data, "difficulty", "seed", "ruleset") && In(Get(data, "difficulty"), "easy", "normal", "hard") && Get(data, "seed") is string seed && ValidText(seed, 64)
+                        && (Equals(data["ruleset"], Rules.Balance.Ruleset) || stored && In(data["ruleset"], "alignment-10", "alignment-11", "alignment-12"))
                         && Num(entry, "sequence") == 1 && Num(clock, "elapsed_ms") == 0 && (kind != "run_started" || phase == "placing" && month == 0);
                 case "session_started":
                     return Keys(data, "mode") && In(Get(data, "mode"), "new", "resume", "partial") && Num(clock, "elapsed_ms") == 0;
@@ -80,6 +102,10 @@ namespace Awakening.Core.Playtest
                     return playing && Keys(data, "talent", "awareness_before", "awareness_after", "threats_cancelled") && Get(data, "talent") is string capstone && TalentId.IsMatch(capstone) && Number(Get(data, "awareness_before"), 100) && Number(Get(data, "awareness_after"), 100) && Integer(Get(data, "threats_cancelled"), 8);
                 case "rite_month":
                     return phase == "awakening" && month > 0 && Keys(data, "progress", "required", "advancing", "blockers") && Required(Get(data, "required")) && Integer(Get(data, "progress"), 12) && Num(data, "progress") <= Num(data, "required") && Get(data, "advancing") is bool && Get(data, "blockers") is List<object> blockers && blockers.Count <= 8 && blockers.All(Blocker) && blockers.Cast<Dictionary<string, object>>().Select(b => b["region"]).Distinct().Count() == blockers.Count;
+                case "page_opened":
+                    return In(phase, "playing", "awakening") && Keys(data, "page", "region", "influence", "choices", "legal") && In(Get(data, "page"), Rules.Stories.PageIds) && In(Get(data, "region"), Regions) && Number(Get(data, "influence"), 1e9)
+                        && Get(data, "choices") is List<object> choices && choices.Count >= 2 && choices.Count <= 3 && choices.Distinct().Count() == choices.Count && choices.All(v => v is string choice && Rules.OldGods.Cthulhu.Actions.TryGetValue(choice, out var action) && action.Rules.Kind == Rules.ActionKind.Choice)
+                        && Get(data, "legal") is List<object> legal && legal.Distinct().Count() == legal.Count && legal.All(choices.Contains);
                 case "speed_changed":
                     return Keys(data, "previous", "new") && Integer(Get(data, "previous"), 2) && Integer(Get(data, "new"), 2) && Num(data, "previous") != Num(data, "new");
                 default: return false;

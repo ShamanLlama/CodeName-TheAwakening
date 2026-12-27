@@ -1,6 +1,6 @@
 # Decisiones pendientes
 
-**Versión:** 1.1 · **Fecha:** 2026-11-25 · **Estado:** D01–D06, D08–D26 confirmadas (todo lo implementado hasta `0.9.0` queda ratificado en el GDD); D07 parcial (cierre de tienda/idiomas aplazado al tramo final); mejoras y expansiones registradas como futuras features.
+**Versión 1.2 · 2026-12-27.** D28 está implementada en el prototipo local y pendiente de prueba con jugadores. D07 sigue parcial.
 
 Este registro distingue las decisiones confirmadas de las preguntas abiertas y separa lo ya
 implementado de lo planeado para etapas futuras.
@@ -36,8 +36,8 @@ implementado de lo planeado para etapas futuras.
      - realizar campaña en redes con contenido orgánico y asistir a **gamescom latam 2027**
        (22–25 abr 2027, ~$2.150 USD) y **gamescom Alemania 2027** (23–29 ago 2027, ~$3.950 USD
        como asistente Business, +$3.670 opcional si Indie Arena Booth);
-     - registrar el juego en Ecuador (≤$1.000 USD) y Estados Unidos / LLC en EE. UU. (~$2.500
-       USD) para cobrar en Steam y cubrir Steam Direct ($100).
+     - registrar la marca del juego en Ecuador (≤$1.000 USD) y Estados Unidos (~$3.780 USD)
+       y cubrir Steam Direct ($100); Steam paga directamente a Shaman Llama SAS.
    - **Pre-Grant (nov 2026 – feb 2027):** el estudio continúa trabajando y recogiendo feedback
      de la beta pública en itch.io; la contratación del equipo creativo y la producción a escala
      dependen de obtener el financiamiento.
@@ -136,7 +136,7 @@ se tratará como mejora futura (bajo D25):
 | D10 | Economía y registro de versiones | Confirmada | Mantenimiento de sitios, ocultar según awareness y caza de sitios (`alignment-2`); registro en `versiones.md` — 2026-11-02 | Game Design, balance y playtesting |
 | D11 | Minuto a minuto | Confirmada | Sin automatizar acciones del jugador; reclutar manual; el juego opone resistencia (`alignment-3`) — 2026-11-12 | Game Design, balance y UI/UX |
 | D12 | Motor y plataformas | Confirmada | Unity 6.3 LTS; beta pública web en itch.io; Steam como salida de escritorio en Camino 2 — 2026-11-18 / 2026-11-25 | Visión, base técnica y público |
-| D13 | Eventos escritos y pausa | Confirmada (futura feature) | Los eventos escritos pausan el juego; quedan como futura feature a diseñar e implementar — 2026-11-21 / 2026-11-25 | Narrativa, UI/UX y alcance |
+| D13 | Eventos escritos y pausa | Confirmada; primera agenda en D27 | La agenda y las decisiones del rito pausan el juego. Queda por validar el ritmo y ampliar el repertorio | Narrativa, UI/UX y alcance |
 | D14 | Cierre voluntario | Confirmada e implementada | Cerrar como derrota (`conceded`) cuando el rito ya no cabe (`alignment-4`, 0.6.0) — 2026-11-21 | Game Design, rituales y UI/UX |
 | D15 | Mysticism | Confirmada e implementada | Cambia awareness y conversiones de `manifest` según región (`alignment-5`, 0.7.0) — 2026-11-21 | Población, regiones y balance |
 | D16 | Dificultad Easy | Confirmada | No debe ganarse a la primera necesariamente, pero no debe abrumar — 2026-11-21 | Balance y playtesting |
@@ -149,7 +149,9 @@ se tratará como mejora futura (bajo D25):
 | D23 | Respiro tras responder (`0.9.0`) | Implementada y ratificada | 5 meses sin amenazas tras obstruir/silenciar; presión Normal ×1,45 y Hard ×1,15 — 2026-11-23 / 2026-11-25 | Oposición y balance |
 | D24 | Easy y precio de talentos (`0.9.0`) | Implementada y ratificada | Easy: sitios de 20 meses y talentos `30 + 20n`; Normal/Hard: paso +25 — 2026-11-23 / 2026-11-25 | Balance y rituales |
 | D25 | Filosofía de balance | Confirmada | Balance fino en fase tardía; en single-player importa que se sienta bien, dé opciones y haga sentir inteligente al jugador — 2026-11-25 | Game Design, balance y alcance |
-| D26 | Dos caminos de producción | Confirmada | Camino 1: solo Cthulhu, completo en itch.io (posible gratis). Camino 2: con Unity Grant $50k y equipo en Ecuador → arte/UI, audio/música, +1–2 Old Gods, eventos/redes, registro EC/US, LLC y Steam — 2026-11-25 | Visión, arte, audio, producción y negocio |
+| D26 | Dos caminos de producción | Confirmada | Camino 1: solo Cthulhu, completo en itch.io (posible gratis). Camino 2: con Unity Grant $50k y equipo en Ecuador → arte/UI, audio/música, +1–2 Old Gods, eventos/redes, registro EC/US y Steam — 2026-11-25 | Visión, arte, audio, producción y negocio |
+| D27 | Agenda de eventos (`0.12.0`) | Confirmada e implementada (local) | Eventos anunciados por mes y recursos; el primero elige entre un mecenas (45) o una célula lejana y una opción excluye la otra. Amenazas y presagios los dirige el juego, con algo de azar. Etapa 2 después de una prueba con personas — 2026-12-22 | Game Design, narrativa y balance |
+| D28 | Elegir dónde pagar (`0.15.0`) | Implementada en el prototipo local, pendiente de playtest | [Previsión, comparación y censo](../02_Game_Design/Experiencia_y_loops.md#quién-paga-el-costo). Verificar si el apoyo cambia la elección y si se recuerda quién pagó. | [Seis propuestas](../02_Game_Design/Propuestas_de_diseno.md), mapa, narrativa, economía e interfaz |
 
 Los problemas observados y los ítems diferidos siguen en [09 — Open problems](../09-open-problems.md).
 

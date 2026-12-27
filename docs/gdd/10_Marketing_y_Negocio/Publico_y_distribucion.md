@@ -1,13 +1,14 @@
 # Público, distribución y negocio
 
-**Versión:** 0.4 · **Fecha:** 2026-11-25 · **Estado:** beta pública abierta en itch.io (`v0.9.1`); dos caminos de publicación y negocio definidos (D26).
+**27 de diciembre de 2026 · Demo pública 0.11.0 · Prototipo local 0.15.0**
 
 ## Estado actual de distribución
 
-Desde el 2026-11-24 la página en itch.io (`https://shamanllamagames.itch.io/the-awakening-of-cthulhu`)
-está abierta como demo público gratuito en inglés (`v0.9.1` desde el 2026-11-25), con aviso de
-participación opcional en GTC Playtest Lab ([itch-page.md](../../playtests/itch-page.md)).
-Sirve como canal de beta testing abierto durante los próximos meses.
+La [demo gratuita en inglés](https://shamanllamagames.itch.io/the-awakening-of-cthulhu)
+está abierta desde el 24 de noviembre de 2026. La participación en GTC Playtest Lab
+es opcional. La [versión publicada](../../playtests/versiones.md) conserva las reglas
+`alignment-9`. La comparación de sacrificios y el traslado del censo pertenecen a la
+versión local. Los escenarios de D26 que siguen corresponden a la planificación de noviembre.
 
 ## Dos caminos de publicación y negocio (D26)
 
@@ -27,8 +28,9 @@ Sirve como canal de beta testing abierto durante los próximos meses.
        facturados del proyecto (usando NIC 20 si cruza de año fiscal), con ~$1.500 reservados
        para SWIFT ($25–$60), IVA local no recuperable y margen de ISD;
      - registro del juego e IP en Ecuador (≤$1.000 USD);
-     - registro en EE. UU. y apertura de LLC en EE. UU. (~$2.500 USD) para cobrar en Steam, más
-       Steam Direct ($100).
+     - registro de la marca en EE. UU. ante la USPTO, con abogado estadounidense (~$3.780 USD),
+       revisión legal de contratos (~$500 USD) y Steam Direct ($100); Steam paga directamente a
+       Shaman Llama SAS.
    - **Promoción y eventos:** campaña orgánica en redes, Steam Next Fest, gamescom latam 2027
      (22–25 abr. 2027, ~$2.150 USD) y gamescom Alemania 2027 (23–29 ago. 2027, ~$3.950 USD como
      asistente Business; +$3.670 opcional si Indie Arena Booth).

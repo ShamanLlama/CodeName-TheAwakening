@@ -1,8 +1,8 @@
 # 04. Visibilidad, exposición y awareness
 
-**Estado:** consolidado sobre `alignment-7` (Unity `0.9.0` / `0.9.1`). Fuente de verdad en código: `Balance.cs`, `Derived.cs`, `GameEngine.cs`.
+**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
 
-El juego separa dos medidores distintos. Confundirlos es el error de lectura más frecuente:
+Cada orden puede dejar evidencia en una región, aumentar el conocimiento mundial o hacer ambas cosas.
 
 | | **Exposure (Exposición)** | **Awareness (Conocimiento global)** |
 | --- | --- | --- |
@@ -15,9 +15,13 @@ El juego separa dos medidores distintos. Confundirlos es el error de lectura má
 
 ## Exposición regional (`Exposure`)
 
-Sube con tus acciones en la región (reclutar poco, enterrar +8, silenciar +6, restaurar +10,
-sacrificar +12, manifestar/hacerse público/sitios y revelar figuras mucho) y deriva cada mes:
-las células públicas acumulan exposición; las ocultas la pierden lentamente hasta su **piso**.
+Reclutar deja 10 de exposición, sacrificar 12, silenciar 6, enterrar 8 y restaurar 10.
+Cada mes una célula pública gana 0,6 y una oculta pierde 0,36 hasta su piso de evidencia.
+
+En el censo, falsificar deja 8 de exposición en la región investigada. Entregar los nombres
+allí no añade exposición. Si otra célula paga, solo esa célula recibe 8, hasta el tope de 100.
+Ninguna de las dos entregas eleva directamente la Awareness mundial. Callar programa la visita
+de Vale a la región investigada.
 
 **Pisos de evidencia:** una célula clandestina sin sitio puede bajar hasta 0; el culto público
 impone un piso intermedio y un **sitio ritual financiado impone un piso alto permanente** (un

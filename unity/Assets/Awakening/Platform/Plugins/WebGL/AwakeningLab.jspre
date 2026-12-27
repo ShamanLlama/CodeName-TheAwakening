@@ -8,7 +8,7 @@
   globalThis.AwakeningLab = {
     ready: false, writable: false, failed: false, saved: 0, raw: null,
     visibility: [], responses: [], request: null, db: null, release: null,
-    pending: null, writing: false,
+    pending: null, writing: false, closing: false,
     now: () => Math.floor(performance.now()),
     status() { return JSON.stringify({ready:this.ready,writable:this.writable,failed:this.failed,saved:this.saved}); },
     load() { return this.raw; },
@@ -26,23 +26,28 @@
       document.addEventListener('visibilitychange', record); record();
       if (!navigator.locks || !globalThis.indexedDB) { this.failed=true; this.ready=true; return; }
       navigator.locks.request('lucid-awakening:' + key, {ifAvailable:true}, async lock => {
-        if (!lock) { this.ready=true; return; }
+        if (!lock || this.closing) { this.ready=true; return; }
         try {
           this.db = await new Promise((resolve,reject) => {
             const req=indexedDB.open('lucid-awakening-save-v1',1);
             req.onupgradeneeded=()=>req.result.createObjectStore('snapshots');
-            req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+            req.onsuccess=()=>this.failed ? req.result.close() : resolve(req.result);
+            req.onerror=()=>reject(req.error);
             req.onblocked=()=>reject(new Error('Storage blocked'));
           });
-          this.db.onversionchange=()=>{this.failed=true;this.writable=false;this.db.close();};
+          if (this.closing) { this.db.close(); return; }
+          this.db.onversionchange=()=>this.storageFailed();
+          this.db.onclose=()=>this.storageFailed();
           this.raw = await new Promise((resolve,reject)=>{
             const tx=this.db.transaction('snapshots','readonly');
             const req=tx.objectStore('snapshots').get(key);
-            req.onsuccess=()=>resolve(req.result ?? null); req.onerror=()=>reject(req.error);
+            tx.oncomplete=()=>resolve(req.result ?? null);
+            tx.onabort=()=>reject(tx.error);
           });
-          this.writable=true;
         } catch { this.failed=true; }
         this.ready=true;
+        if (this.failed || this.closing) { this.db?.close(); return; }
+        this.writable=true;
         await new Promise(resolve=>this.release=resolve);
       }).catch(()=>{this.failed=true;this.ready=true;});
     },
@@ -56,12 +61,26 @@
       try {
         const tx=this.db.transaction('snapshots','readwrite');
         tx.objectStore('snapshots').put(entry.raw,this.key);
-        tx.oncomplete=()=>{this.saved=entry.generation;this.raw=entry.raw;this.writing=false;this.flush();};
-        tx.onabort=tx.onerror=()=>{this.failed=true;this.writable=false;this.writing=false;};
-      } catch { this.failed=true;this.writable=false;this.writing=false; }
+        tx.oncomplete=()=>{this.saved=entry.generation;this.raw=entry.raw;this.finishWrite(true);};
+        tx.onabort=()=>this.finishWrite(false);
+      } catch { this.finishWrite(false); }
+    },
+    storageFailed() {
+      // A closed database cannot flush a pending snapshot. Yield the lock once
+      // any in-flight transaction settles, including during a schema change.
+      this.failed=true; this.pending=null; this.dispose();
+    },
+    finishWrite(ok) {
+      this.writing=false;
+      if (!ok) this.storageFailed();
+      else if (this.pending) this.flush();
+      else if (this.closing) this.dispose();
     },
     send(id,url,body) {
       const controller=new AbortController(); this.request=controller;
+      const respond=(status,body,retry_after)=>{
+        if(this.request===controller)this.responses.push({id,status,body,retry_after});
+      };
       const timeout=setTimeout(()=>controller.abort(),10000);
       fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body,
         credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal})
@@ -72,12 +91,17 @@
             size+=chunk.value.byteLength; if(size>16384) {await reader.cancel();throw new Error('Response too large');}
             text+=decoder.decode(chunk.value,{stream:true});
           } text+=decoder.decode(); }
-          this.responses.push({id,status:response.status,body:text,retry_after:response.headers.get('Retry-After') ?? ''});
-        }).catch(()=>this.responses.push({id,status:0,body:'',retry_after:''}))
+          respond(response.status,text,response.headers.get('Retry-After') ?? '');
+        }).catch(()=>respond(0,'',''))
         .finally(()=>{clearTimeout(timeout);if(this.request===controller)this.request=null;});
     },
     cancel() { this.request?.abort(); this.request=null;this.responses=[]; },
-    dispose() { this.cancel();this.release?.();this.release=null;this.writable=false;this.db?.close(); },
+    dispose() {
+      this.cancel(); this.writable=false; this.closing=true;
+      // A withdrawal may be queued behind another write. Keep the Web Lock until both finish.
+      if (this.writing) return;
+      this.db?.close(); this.release?.(); this.release=null;
+    },
     download(text, filename, type) {
       const url = URL.createObjectURL(new Blob([text], {type}));
       const link = document.createElement('a');

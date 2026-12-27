@@ -16,15 +16,9 @@ namespace Awakening.UI
     /// </summary>
     public sealed class RegionPanel : VisualElement
     {
-        public static readonly (string name, string[] actions)[] Groups =
-        {
-            ("CULT", new[] { "recruit", "expand", "reveal", "hide", "conceal", "bury", "counter", "scatter", "silence" }),
-            ("RITES", new[] { "sacrifice", "manifest", "prepare", "restore", "consume" }),
-            ("DEEP", Deep.Powers.Where(id => id != "consume").ToArray()),
-            ("OMENS", new[] { "exploit", "convert", "reveal_figure" }),
-        };
+        public readonly (string name, string[] actions)[] Groups;
 
-        public readonly float Width = Kit.Compact ? 372f : 392f;
+        public readonly float Width = Kit.Compact ? 372f : 462f;
         public string Region = "";
         public string Group = "CULT";
 
@@ -32,6 +26,8 @@ namespace Awakening.UI
         readonly GameScreen _screen;
         readonly ScrollView _scroll;
         readonly Label _scrollHint;
+        readonly Button _responseJump;
+        readonly VisualElement _headingRule;
         readonly Stack _body;
         readonly Label _file, _name, _stance, _grace;
         readonly VisualElement _stats;
@@ -50,21 +46,34 @@ namespace Awakening.UI
         string _detailShown = "";
         bool _tabGuideOpen;
         readonly Label _brief;
+        readonly Stack _sections, _dispatch, _orders;
+        readonly Button _threatTab, _regionTab, _valeTab;
+        readonly List<(string id, Button stamp)> _answers = new List<(string, Button)>();
+        string _answerId = "";
+        string _section = "region";
+        public string Section => _section;
         bool _markingTabs;
 
         public RegionPanel(GameController game, GameScreen screen)
         {
             _game = game;
+            var god = game.State.God;
+            Groups = new (string name, string[] actions)[]
+            {
+                ("CULT", new[] { "recruit", "expand", "reveal", "hide", "conceal", "bury", "counter", "scatter", "silence" }),
+                ("RITES", new[] { "sacrifice", "manifest", "prepare", "restore", "consume" }.Where(god.Actions.ContainsKey).ToArray()),
+                ("DEEP", god.Powers.Where(id => id != "consume").ToArray()),
+                ("OMENS", new[] { "exploit", "convert", "reveal_figure" }.Where(god.Actions.ContainsKey).ToArray()),
+            }.Where(group => group.actions.Length > 0).ToArray();
             _screen = screen;
             name = "region-panel";
             Kit.Box(this, Palette.Paper, Palette.DeskEdge, 1, Vector4.zero);
             Kit.AddGrain(this, 0.14f);
-            float gap = Kit.Compact ? 10 : 14;
             style.position = Position.Absolute;
-            style.right = gap;
+            style.right = 0;
             style.width = Width;
-            style.top = screen.Top + gap;
-            style.bottom = screen.Bottom + gap;
+            style.top = screen.Top;
+            style.bottom = screen.Bottom;
 
             _scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             _scroll.AddToClassList("aw-scroll");
@@ -78,13 +87,13 @@ namespace Awakening.UI
             _scrollHint.style.height = 22;
             _scrollHint.style.flexShrink = 0;
             Add(_scrollHint);
-            void ScrollHint()
-            {
-                bool overflow = _scroll.contentContainer.layout.height > _scroll.contentViewport.layout.height + 1;
-                _scrollHint.style.visibility = overflow ? Visibility.Visible : Visibility.Hidden;
-                _scrollHint.text = _scroll.scrollOffset.y >= _scroll.verticalScroller.highValue - 2
-                    ? "Scroll up · actions and case notes" : "Scroll down · more case notes";
-            }
+            _responseJump = Kit.Button("View responses", JumpInReport);
+            _responseJump.name = "response-jump";
+            _responseJump.userData = (Action)JumpInReport;
+            _responseJump.style.height = 44;
+            _responseJump.style.flexShrink = 0;
+            Kit.SetVisible(_responseJump, false);
+            Add(_responseJump);
             _scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => ScrollHint());
             _scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => ScrollHint());
             _scroll.verticalScroller.valueChanged += _ => ScrollHint();
@@ -97,9 +106,10 @@ namespace Awakening.UI
             head.style.alignItems = Align.FlexStart;
             Stack titles = Kit.VBox(0);
             titles.style.flexGrow = 1;
+            titles.style.flexShrink = 1;
             _file = Kit.Caption("", Palette.Faint);
             _name = Kit.Label("", Kit.Compact ? 32 : 36, Palette.Text, Fonts.Display);
-            _stance = Kit.Caption("");
+            _stance = Kit.Body("", 13, Palette.Cult, Fonts.TypeBold);
             _grace = Kit.Body("", 12, Palette.Cult, Fonts.TypeBold);
             _grace.name = "region-threat-grace";
             _grace.tooltip = "Having stifled or silenced a threat here, waking hunters pass this realm over while the hush endures.";
@@ -111,7 +121,8 @@ namespace Awakening.UI
             head.Add(titles);
             head.Add(new IconButton("close", "Close  (Esc)", () => _screen.Deselect(), true));
             _body.Add(head);
-            _body.Add(Kit.Rule());
+            _headingRule = Kit.Rule();
+            _body.Add(_headingRule);
 
             _stats = new VisualElement();
             _stats.style.flexDirection = FlexDirection.Row;
@@ -124,16 +135,45 @@ namespace Awakening.UI
             _legend = new Flow(6, 4);
             _people.pickingMode = PickingMode.Position;
 
+            _sections = Kit.HBox(4);
+            Button Section(string id, string title)
+            {
+                var button = new Button { name = "section-" + id, text = title, focusable = false };
+                button.AddToClassList("aw-tab");
+                if (Kit.Compact)
+                {
+                    button.style.fontSize = 16;
+                    button.style.letterSpacing = 0;
+                    button.style.paddingLeft = button.style.paddingRight = 3;
+                }
+                if (Kit.Touch) button.style.minHeight = 44;
+                Tap(button, () => OpenSection(id));
+                _sections.Add(button);
+                return button;
+            }
+            _threatTab = Section("threat", "Threat");
+            _regionTab = Section("region", "Region");
+            _valeTab = Section("vale", "Vale");
+            _body.Add(_sections);
+            _dispatch = Kit.VBox(7);
+            _body.Add(_dispatch);
+            _orders = Kit.VBox(8);
+            _body.Add(_orders);
             _cards = Kit.VBox(10);
             _profile = Kit.VBox(10);
             _tabs = Kit.HBox(3);
             _tabs.style.alignItems = Align.Stretch;
+            string TabHint(string group) => god.Victory.UsesRite || group == "CULT" ? Notes.TabDescriptions[group]
+                : group == "RITES" ? "Offer followers for Dread and use manifestations to draw converts."
+                : group == "OMENS" ? "Claim nightmares and people of note." : $"Invoke the powers of {god.Name}.";
             foreach (var group in Groups)
             {
                 string groupName = group.name;
-                var tab = new Button(() => SetGroup(groupName)) { text = Capitalize(groupName), focusable = false, name = groupName };
+                var tab = new Button { text = Capitalize(groupName), focusable = false, name = groupName };
                 tab.AddToClassList("aw-tab");
-                if (Notes.TabDescriptions.TryGetValue(groupName, out string tabTip)) tab.tooltip = tabTip;
+                if (Kit.Touch) tab.style.minHeight = 44;
+                Tap(tab, () => SetGroup(groupName));
+                tab.tooltip = TabHint(groupName);
                 _tabs.Add(tab);
             }
             _tabGuide = Kit.Panel(Palette.PaperLight, Palette.Cult, new Vector4(12, 8, 12, 9), 0.08f, 4);
@@ -148,36 +188,29 @@ namespace Awakening.UI
             Tap(guideOk, DismissTabGuide);
             guideHead.Add(guideOk);
             _tabGuide.Add(guideHead);
-            _tabGuide.Add(Kit.Body(Notes.TabsHintText, 14, Palette.Text));
+            string guide = god.Victory.UsesRite ? Notes.TabsHintText : string.Join(" ", Groups.Select(g => g.name + " · " + TabHint(g.name)));
+            _tabGuide.Add(Kit.Body(guide, 14, Palette.Text));
             Kit.SetVisible(_tabGuide, false);
             _actions = Kit.VBox(0);
             _detail = Kit.VBox(6);
             _mysticism = Kit.VBox(4);
             _mysticism.name = "mysticism-panel";
 
-            // Actions and their explanation come first; statistics follow. On short screens the
-            // cards (threat, omen, figure, site) also wait below the actions, so a larger interface
-            // never pushes what the player can do out of view.
-            if (!Kit.Compact)
-            {
-                _body.Add(_cards);
-                _body.Add(_profile);
-            }
+            // Site and omen reports can fill a short file by themselves. Keep the orders
+            // above them, with pending deadlines on the tabs.
             _brief = Kit.Body("", 14, Palette.Omen);
-            _body.Add(_brief);
-            _body.Add(_tabs);
-            _body.Add(_tabGuide);
-            _body.Add(_actions);
+            _orders.Add(_tabs);
+            if (!Kit.Compact) _orders.Add(_tabGuide);
+            _orders.Add(_actions);
             _noCell = Kit.Body("", 15, Palette.Muted);
             _noCell.name = "no-cell-note";
-            _body.Add(_noCell);
-            _body.Add(_detail);
-            _body.Add(_mysticism);
-            if (Kit.Compact)
-            {
-                _body.Add(_cards);
-                _body.Add(_profile);
-            }
+            _orders.Add(_noCell);
+            _orders.Add(_detail);
+            _orders.Add(_brief);
+            _orders.Add(_profile);
+            if (Kit.Compact) _orders.Add(_tabGuide);
+            _orders.Add(_cards);
+            _orders.Add(_mysticism);
             if (Kit.Compact)
             {
                 _body.Add(_stats);
@@ -238,18 +271,61 @@ namespace Awakening.UI
 
         public bool Shown => !string.IsNullOrEmpty(Region);
 
+        // The footer stays outside the ScrollView. A second tap can return to the report,
+        // but never lands on a newly revealed response.
+        float ResponseOffset => Mathf.Clamp(_answers[0].stamp.worldBound.yMin
+            - _scroll.contentContainer.worldBound.yMin - 6, 0, _scroll.verticalScroller.highValue);
+
+        void ScrollHint()
+        {
+            bool overflow = _scroll.contentContainer.layout.height > _scroll.contentViewport.layout.height + 1;
+            bool jump = Kit.Touch && overflow && _section != "region" && _answers.Count > 0;
+            Kit.SetVisible(_responseJump, jump);
+            Kit.SetVisible(_scrollHint, !jump);
+            if (jump)
+                _responseJump.text = _scroll.scrollOffset.y > 0 && _scroll.scrollOffset.y >= ResponseOffset - 1
+                    ? "Back to report" : "View responses";
+            _scrollHint.style.visibility = overflow ? Visibility.Visible : Visibility.Hidden;
+            _scrollHint.text = _scroll.scrollOffset.y >= _scroll.verticalScroller.highValue - 2
+                ? "Scroll up · return to tabs" : _section == "region" ? "Scroll down · more case notes" : "Scroll down · responses";
+        }
+
+        void JumpInReport()
+        {
+            if (_section == "region" || _answers.Count == 0) return;
+            _answerId = "";
+            foreach (var answer in _answers) MarkAnswer(answer.stamp, false);
+            float target = ResponseOffset;
+            _scroll.scrollOffset = _scroll.scrollOffset.y >= target - 1 ? Vector2.zero : new Vector2(0, target);
+            ScrollHint();
+        }
+
         public void ShowRegion(string id)
         {
+            bool compare = _screen.Map.ComparingSacrifice && Group == "RITES";
             Region = id ?? "";
+            _section = "region";
+            _answerId = "";
+            _scroll.scrollOffset = Vector2.zero;
             Kit.SetVisible(this, Shown);
-            _detailId = "";
+            _detailId = compare && Shown ? "sacrifice" : "";
             if (!Shown)
             {
+                _screen.Map.CompareSacrifice(false);
                 _tabGuideOpen = false;
                 Kit.SetVisible(_tabGuide, false);
                 return;
             }
             BuildRows();
+            Refresh();
+        }
+
+        public void OpenSection(string section)
+        {
+            _section = section;
+            _answerId = "";
+            _detailId = "";
+            _scroll.scrollOffset = Vector2.zero;
             Refresh();
         }
 
@@ -262,8 +338,11 @@ namespace Awakening.UI
 
         void SetGroup(string groupName)
         {
+            _section = "region";
+            _answerId = "";
             Group = groupName;
             _detailId = "";
+            _scroll.scrollOffset = Vector2.zero;
             BuildRows();
             Refresh();
         }
@@ -289,9 +368,20 @@ namespace Awakening.UI
 
         void Perform(string action)
         {
-            if (Deep.Powers.Contains(action) && GameEngine.PreviewAction(_game.State, action, Region).Ok)
+            if ((action == "sacrifice" || _game.State.God.Powers.Contains(action)) && GameEngine.PreviewAction(_game.State, action, Region).Ok)
                 _screen.Dialogs.OpenPower(action, Region);
             else _game.Act(action, Region);
+        }
+
+        // Card shortcuts must not bypass the touch preview that the same action has in its tab.
+        void OrderShortcut(string action)
+        {
+            if (!Kit.Touch) Perform(action);
+            else
+            {
+                SetGroup(Groups.First(g => g.actions.Contains(action)).name);
+                Choose(action);
+            }
         }
 
         void BuildRows()
@@ -299,7 +389,7 @@ namespace Awakening.UI
             if (_detail.parent == _actions)
             {
                 _actions.Remove(_detail);
-                _body.Insert(_body.IndexOf(_actions) + 1, _detail);
+                _orders.Insert(_orders.IndexOf(_actions) + 1, _detail);
             }
             _actions.Clear();
             _rows.Clear();
@@ -352,7 +442,10 @@ namespace Awakening.UI
             RegionState r = s.Regions[Region];
             bool placing = s.Status == "placing";
             bool over = GameEngine.IsOver(s);
-            _file.text = "DOSSIER No. " + (Array.IndexOf(GameData.RegionIds, Region) + 1);
+            _file.text = !over && r.Opportunity != null
+                ? $"OMENS · {r.Opportunity.ExpiresMonth - s.ElapsedMonths} MO LEFT"
+                : "DOSSIER No. " + (Array.IndexOf(GameData.RegionIds, Region) + 1);
+            _file.style.color = !over && r.Opportunity != null ? Palette.Omen : Palette.Faint;
             _name.text = GameData.Regions[Region].Name;
             string stance = "UNTOUCHED REALM";
             Color stanceColor = Palette.Muted;
@@ -367,21 +460,59 @@ namespace Awakening.UI
                 stanceColor = Palette.Warn;
             }
             if (r.BacklashUntil > s.ElapsedMonths) stance += $"  ·  SCANDAL {r.BacklashUntil - s.ElapsedMonths} MO";
+            if (s.God.Victory.UsesRite)
+            {
+                string support = (Kit.Compact && r.Site.Invested ? "SUPPORT " : "SITE SUPPORT ")
+                    + $"{Format.Count(r.Population.Followers)}/{Derived.SiteRequirement(r)}";
+                if (placing) stance = $"SITE NEEDS {Derived.SiteRequirement(r)} FOLLOWERS";
+                else if (r.Site.Invested)
+                {
+                    stance += $" · {Notes.SiteState(s, r).ToUpperInvariant()}\n{support} · {r.Site.Progress}/{GameEngine.SiteMonths(s)} MO";
+                    if (Notes.IsStalled(s, r)) stanceColor = Palette.Danger;
+                }
+                else stance += (Kit.Compact ? "\n" : " · ") + support;
+            }
             _stance.text = stance;
             _stance.style.color = stanceColor;
             int grace = !placing && !over ? GameEngine.ThreatGraceLeft(s, Region) : 0;
             Kit.SetVisible(_grace, grace > 0);
             if (grace > 0) _grace.text = $"Hushed for {Format.Months(grace)}";
-            _brief.text = Deep.Affinity(Region);
-            if (s.InspectorRegion == Region)
-                _brief.text += $"\n{Inspector.Report(s)}. Buy him off under Deep or disperse before he seizes up to 3 altar months.";
-            if (!placing && (Group == "DEEP" || Group == "RITES"))
-                _brief.text += $"\n{Derived.ReadySites(s)} ready · Ward {s.Ward}/{Deep.WardMonths}. " +
+            _brief.text = s.God.Affinity(Region);
+            if (s.Progress is CthulhuProgress history && history.CensusFrom == Region)
+                _brief.text += $"\nCensus · Gave {Balance.CensusFollowers} names for {GameData.Regions[history.CensusFor].Name}.";
+            bool threat = !over && r.Threat != null;
+            bool vale = !over && s.InspectorRegion == Region;
+            if ((_section == "vale" && !vale) || (_section == "threat" && !threat))
+            {
+                _section = "region";
+                _answerId = "";
+                _scroll.scrollOffset = Vector2.zero;
+            }
+            // In a short dispatch, leave the region summary on the Region tab so the player
+            // sees the danger and can reach the first response without scrolling past it.
+            bool shortReport = Kit.Compact && _section != "region";
+            Kit.SetVisible(_file, !shortReport);
+            Kit.SetVisible(_stance, !shortReport);
+            Kit.SetVisible(_headingRule, !shortReport);
+            _sections.style.marginTop = shortReport ? 2 : _body.Gap;
+            Kit.SetVisible(_sections, threat || vale);
+            Kit.SetVisible(_threatTab, threat);
+            Kit.SetVisible(_valeTab, vale);
+            if (threat) _threatTab.text = $"Threat {r.Threat.DueMonth - s.ElapsedMonths} mo";
+            if (vale) _valeTab.text = $"Vale {s.InspectorDue - s.ElapsedMonths} mo";
+            _threatTab.EnableInClassList("aw-on", _section == "threat");
+            _valeTab.EnableInClassList("aw-on", _section == "vale");
+            _regionTab.EnableInClassList("aw-on", _section == "region");
+            Kit.SetVisible(_dispatch, _section != "region");
+            Kit.SetVisible(_orders, _section == "region");
+            if (!placing && s.God == OldGods.Cthulhu && (Group == "DEEP" || Group == "RITES"))
+                _brief.text += $"\n{Derived.ReadySites(s)} ready · Ward {s.Cthulhu().Ward}/{Deep.WardMonths}. " +
                     (Group == "DEEP" ? "One altar sends dreams, two link cells, three turn inquiries aside." : "Each month with a ready altar before alignment weaves the ward.");
             FillStats(s, r);
             _population.Population = r.Population;
             FillLegend(r);
             FillCards(s, r);
+            ScrollHint();
             Kit.SetVisible(_profile, placing);
             Kit.SetVisible(_stats, !placing);
             Kit.SetVisible(_tabs, !placing);
@@ -397,7 +528,8 @@ namespace Awakening.UI
             }
             FillMysticism();
             string goalAction = !over && !_game.Settings.HideGoals ? Notes.ActiveGoal(s)?.Action ?? "" : "";
-            if (!over && !_tabGuideOpen && !_game.HintSeen(Notes.TabsHintId))
+            if (goalAction == "prepare" && r.Site.Invested) goalAction = "";
+            if (!over && _section == "region" && !_tabGuideOpen && !_game.HintSeen(Notes.TabsHintId))
             {
                 _tabGuideOpen = true;
                 _markingTabs = true;
@@ -406,9 +538,16 @@ namespace Awakening.UI
             }
             Kit.SetVisible(_tabGuide, !over && _tabGuideOpen);
             Kit.SetVisible(_noCell, Group != "DEEP" && r.Population.Followers <= 0);
-            _noCell.text = Group == "CULT"
-                ? "No faithful gather here yet. Seed a cell first to unlock further designs."
-                : "No faithful gather here yet. Seed a cell from the Cult tab first.";
+            if (r.Population.Followers <= 0 && Group != "DEEP")
+            {
+                string[] neighbors = GameData.Regions[Region].Adjacent;
+                bool isolated = Derived.TotalFollowers(s) > 0 && !neighbors.Any(id => s.Regions[id].Population.Followers > 0);
+                _noCell.text = isolated
+                    ? "Reach this realm through a neighboring cell in " + string.Join(" or ", neighbors.Select(id => GameData.Regions[id].Name)) + "."
+                    : Group == "CULT" ? "Seed a hidden cell here to unlock local orders." : "Open Cult and seed a hidden cell here first.";
+                if (isolated && s.God.Powers.Contains("whisper") && GameEngine.PreviewAction(s, "whisper", Region).Ok)
+                    _noCell.text += " Or use Abyssal whispers in Deep to cross the distance.";
+            }
             foreach (var pair in _rows)
             {
                 string id = pair.Key;
@@ -423,13 +562,14 @@ namespace Awakening.UI
                     || Notes.Responses.Contains(id) && r.Threat == null
                     || id == "consume" && Stories.Phase(s) != 3
                     || id == "corrupt" && s.InspectorRegion != Region
-                    || id != "expand" && id != "whisper" && r.Population.Followers <= 0;
+                    || id != "expand" && id != "whisper" && r.Population.Followers <= 0 && !preview.Ok;
                 Kit.SetVisible(row.button, !hidden);
+                if (hidden && _detailId == id) _detailId = "";
                 int restoreMonths = id == "restore" ? GameEngine.RestoreMonths(s, Region) : 0;
                 bool restoreHighlight = id == "restore" && r.Site.Invested && r.Site.Recoverable > 0 && restoreMonths > 0;
-                bool haltsRite = preview.Ok && Notes.RiskHaltsRite(preview);
-                bool dreamsActive = id == "sacrifice" && s.Status == "awakening" && GameEngine.HasTalent(s, "dreams_of_rlyeh") && s.FinalProgress < s.RiteMonthsRequired;
-                int dreamMonths = dreamsActive && preview.Ok ? GameEngine.DreamMonths(s, Region) : 0;
+                bool haltsRite = preview.Ok && preview.HaltsRite;
+                bool dreamsActive = id == "sacrifice" && s.Status == "awakening" && GameEngine.HasTalent(s, "dreams_of_rlyeh") && s.Cthulhu().FinalProgress < s.Cthulhu().RiteMonthsRequired;
+                int dreamMonths = dreamsActive && preview.Ok ? CthulhuRite.DreamMonths(s, Region) : 0;
                 bool dreamAdvances = dreamMonths > 0;
                 row.button.EnableInClassList("aw-restore-ready", restoreHighlight);
                 row.button.EnableInClassList("aw-dream-ready", dreamAdvances);
@@ -459,7 +599,10 @@ namespace Awakening.UI
                     row.button.style.backgroundColor = StyleKeyword.Null;
                 }
                 var blocked = Notes.Blocker(s, id, Region, preview);
-                row.button.tooltip = blocked.longText;
+                // A short file can put the explanation below the fold, especially with large text.
+                row.button.tooltip = preview.Ok && !Kit.Touch
+                    ? (Prose.ActionEffect(s, id, Region, preview) + "\n" + Prose.ActionRisk(s, id, Region, preview)).TrimEnd()
+                    : blocked.longText;
                 // Every name in the same roman; an unavailable row fades and says only what is missing.
                 // Its other effects (Madness, the conceal rest) wait in the explanation below.
                 bool marked = !haltsRite && !dreamAdvances && !restoreHighlight && goalAction == id;
@@ -470,15 +613,15 @@ namespace Awakening.UI
                     row.button.style.backgroundColor = (StyleColor)Palette.CultWash;
                 }
                 row.button.EnableInClassList("aw-goal", marked);
-                row.title.text = Prose.ActionName(id);
+                row.title.text = Prose.ActionName(_game.State.God, id);
                 Fonts.Apply(row.title, Fonts.Body);
                 row.title.style.color = haltsRite ? Palette.Danger : dreamAdvances ? Palette.Omen : restoreHighlight || marked ? Palette.Cult : preview.Ok ? Palette.Text : Palette.Muted;
-                row.cost.text = preview.Ok ? CostText(preview) : Shortfall(s, preview, blocked.shortText);
+                row.cost.text = preview.Ok ? OrderCost(id, preview) : Shortfall(s, preview, blocked.shortText);
                 bool showAware = preview.Ok && preview.Awareness > 0;
                 bool showBuryGain = id == "bury" && preview.Ok;
                 string subText = showAware ? AwarenessText(preview)
-                    : showBuryGain ? $"−{Deep.Burial(Region)} AWARENESS"
-                    : restoreHighlight ? $"+{restoreMonths} MO LOST"
+                    : showBuryGain ? $"−{BurialGain(s)} AWARENESS"
+                    : restoreHighlight ? $"+{restoreMonths} MO RESTORED"
                     : "";
                 row.aware.text = subText;
                 row.aware.style.color = showAware ? Palette.Danger : Palette.Cult;
@@ -504,9 +647,8 @@ namespace Awakening.UI
         void FillStats(GameState s, RegionState r)
         {
             _stats.Clear();
-            // Three readings always; Madness and the site's needs only when they apply.
+            // Support and its threshold are already paired in the heading.
             bool madness = r.Madness > 0 && r.Population.Followers > 0;
-            bool siteNeeds = r.Site.Invested || Group == "RITES";
             var items = new List<(string name, string value, Color color)>
             {
                 ("Followers", Format.Count(r.Population.Followers), Palette.Cult),
@@ -514,20 +656,22 @@ namespace Awakening.UI
                 ("Exposure", (int)Math.Round(r.Exposure, MidpointRounding.AwayFromZero) + "%", r.Exposure >= 60 ? Palette.Danger : r.Exposure >= 30 ? Palette.Warn : Palette.Text),
             };
             if (madness) items.Add(("Madness", (int)Math.Round(r.Madness, MidpointRounding.AwayFromZero) + "%", Palette.Omen));
-            if (siteNeeds) items.Add(("Site needs", Format.Count(Derived.SiteRequirement(r)), Derived.Supported(r) ? Palette.Text : Palette.Muted));
             var hints = new Dictionary<string, string>
             {
                 ["Followers"] = $"Sworn devotees in this realm. They yield {Format.Rate(Derived.RegionIncome(r))} Influence each month.",
-                ["Exposure"] = "Rumors, clippings, and physical traces here. Deepens threat severity. Open worship holds it above 20%, a ritual site above 40%.",
-                ["Madness"] = $"Raised by manifestations (+{Js.Num(Balance.ManifestMadness)}) and sacrifices (+{Js.Num(Balance.SacrificeMadness)}, ×{Js.Num(Balance.DreamsSacrificeMadness)} with Dreams of R'lyeh); ebbs {Js.Num(Balance.MadnessDecay)}/month.\nDistills Madness/{Js.Num(Balance.MadnessDreadDivisor)} Dread/month and fevers a consecrating altar by Madness%.\nRaises threat pressure; at {Js.Num(Balance.MadnessHigh)}%+ draws occultists and +{Js.Num(Balance.MadnessAwareness)} world awareness/month.",
-                ["Site needs"] = "Devotees required to sustain an altar here: a quarter of the realm's souls.",
+                ["Exposure"] = "Rumors, clippings, and physical traces here. Deepens threat severity. Open worship holds it above 20%"
+                    + (s.God.Victory.UsesRite ? ", a ritual site above 40%." : "."),
+                ["Madness"] = !s.God.Victory.UsesRite
+                    ? $"Manifestations and sacrifices raise Madness. It ebbs {Js.Num(Balance.MadnessDecay)}/month and yields Madness/{Js.Num(Balance.MadnessDreadDivisor)} Dread/month. At {Js.Num(Balance.MadnessHigh)}% it draws occultists."
+                    : $"Raised by manifestations (+{Js.Num(Balance.ManifestMadness)}) and sacrifices (+{Js.Num(Balance.SacrificeMadness)}, ×{Js.Num(Balance.DreamsSacrificeMadness)} with Dreams of R'lyeh); ebbs {Js.Num(Balance.MadnessDecay)}/month.\nDistills Madness/{Js.Num(Balance.MadnessDreadDivisor)} Dread/month and fevers a consecrating altar by Madness%.\nRaises threat pressure; at {Js.Num(Balance.MadnessHigh)}%+ draws occultists and +{Js.Num(Balance.MadnessAwareness)} world awareness/month.",
                 ["Recruits"] = "Automatic recruitment each month.",
             };
             for (int i = 0; i < items.Count; i++)
             {
                 Stack cell = Kit.VBox(0);
-                cell.style.width = Length.Percent(33.33f);
-                if (i >= 3) cell.style.marginTop = 6;
+                int columns = Kit.Compact && madness ? 2 : items.Count;
+                cell.style.width = Length.Percent(100f / columns);
+                if (i >= columns) cell.style.marginTop = 6;
                 cell.tooltip = hints.TryGetValue(items[i].name, out string hint) ? hint : "";
                 if (items[i].name == "Madness") cell.name = "stat-madness";
                 cell.Add(Kit.Caption(items[i].name));
@@ -579,18 +723,32 @@ namespace Awakening.UI
         void FillCards(GameState s, RegionState r)
         {
             _cards.Clear();
+            _dispatch.Clear();
+            _answers.Clear();
             if (GameEngine.IsOver(s)) return;
-            if (r.Threat != null)
+            if (_section == "vale")
+            {
+                _dispatch.Add(Kit.Body("Inspector Vale · Due " + Format.DateShort(s.InspectorDue), 21, Palette.Danger, Fonts.Display));
+                _dispatch.Add(Kit.Body(Prose.ValeRisk(s), 16));
+                _dispatch.Add(Kit.Body("A dispersed cell or a local truce protects you if it lasts until he arrives.", 15, Palette.Muted));
+                if (s.God == OldGods.Cthulhu)
+                {
+                    PowerResponse(s, "corrupt");
+                    if (Derived.ReadySites(s) >= Deep.Tier("prophecy")) PowerResponse(s, "prophecy");
+                }
+            }
+            else if (_section == "threat" && r.Threat != null)
             {
                 Threat threat = r.Threat;
-                bool cornered = Threats.Cornered(s, Region);
-                Stack box = Card(Palette.Danger);
+                bool cornered = Notes.Cornered(s, Region);
+                Stack box = _dispatch;
                 Stack head = Kit.HBox(8);
-                Label title = Kit.Body(Prose.ThreatName(threat.Kind), 21, Palette.Danger, Fonts.DisplaySc);
+                Label title = Kit.Body(Notes.ThreatTag[threat.Kind], 23, Palette.Danger, Fonts.DisplaySc);
+                head.tooltip = Prose.ThreatName(threat.Kind);
                 title.style.flexGrow = 1;
                 title.style.flexShrink = 1;
                 head.Add(title);
-                head.Add(Kit.Label(Format.Months(threat.DueMonth - s.ElapsedMonths), 15, Palette.Danger, Fonts.TypeBold));
+                head.Add(Kit.Label("Due " + Format.DateShort(threat.DueMonth), 15, Palette.Danger, Fonts.TypeBold));
                 box.Add(head);
                 if (cornered)
                 {
@@ -601,12 +759,16 @@ namespace Awakening.UI
                     badge.style.borderTopColor = badge.style.borderBottomColor = badge.style.borderLeftColor = badge.style.borderRightColor = Palette.Alpha(Palette.Danger, 0.65f);
                     badge.style.paddingLeft = badge.style.paddingRight = 7;
                     badge.style.paddingTop = badge.style.paddingBottom = 3;
-                    badge.tooltip = "Neither obstruction nor silencing is available now. Only scattering the flock or enduring the strike remains.";
+                    badge.tooltip = badge.text;
                     box.Add(badge);
                 }
-                box.Add(Kit.Body("If ignored: " + Prose.ThreatDescribe(s, r), 15, Palette.Text, Fonts.Italic));
+                box.Add(ThreatImpact(s, r));
                 foreach (ThreatOption opt in Threats.Options(s, Region)) box.Add(Response(s, r, opt));
+                if (s.God == OldGods.Cthulhu)
+                    foreach (string power in Notes.DeepAnswers)
+                        if (Derived.ReadySites(s) >= Deep.Tier(power)) PowerResponse(s, power);
             }
+            if (_section != "region") return;
             if (r.Opportunity != null)
             {
                 Opportunity omen = r.Opportunity;
@@ -621,8 +783,9 @@ namespace Awakening.UI
                 string action = omen.Kind == "nightmare" || omen.Kind == "eclipse" ? "exploit" : "convert";
                 ActionPreview preview = GameEngine.PreviewAction(s, action, Region);
                 string effectCopy = Prose.ActionEffect(s, action, Region, preview);
-                Button button = Kit.Stamp(Prose.ActionName(action).ToUpperInvariant() + " · " + preview.Influence, null, Accent.Omen);
-                Tap(button, () => Perform(action));
+                Button button = Kit.Stamp(Prose.ActionName(_game.State.God, action).ToUpperInvariant() + " · " + CostText(preview), null, Accent.Omen);
+                button.name = "omen-" + action;
+                Tap(button, () => OrderShortcut(action));
                 button.SetEnabled(preview.Ok);
                 button.tooltip = effectCopy + (!preview.Ok ? "\n" + Prose.BlockerLong(preview.Reason) : "");
                 box.Add(Kit.Body(effectCopy, 15, Palette.Text, Fonts.Italic));
@@ -639,7 +802,7 @@ namespace Awakening.UI
                 else
                 {
                     box.Add(Kit.Label("Hidden " + who, 20, Palette.Omen, Fonts.DisplaySc));
-                    box.Add(Kit.Body(who == "artist" ? "+0.6 Influence each month from salons and patronage." : "Approaching inquiries are delayed by 2 months.", 15, Palette.Text, Fonts.Italic));
+                    box.Add(Kit.Body(who == "artist" ? $"+{Js.Num(Balance.PatronInfluence)} Influence each month from salons and patronage." : "Approaching inquiries are delayed by 2 months.", 15, Palette.Text, Fonts.Italic));
                 }
             }
             if (r.Site.Invested)
@@ -685,7 +848,7 @@ namespace Awakening.UI
                     box.Add(Kit.Body($"{Format.Months(r.Site.Recoverable)} scarred away by occultists; {Format.Months(recoverable)} may yet be restored.", 14, Palette.Warn, Fonts.Italic));
                     Button restoreBtn = Kit.Stamp($"RESTORE · +{recoverable} MO · {restorePreview.Influence} INF", null, Accent.Cult);
                     restoreBtn.name = "site-restore-stamp";
-                    Tap(restoreBtn, () => _game.Act("restore", Region));
+                    Tap(restoreBtn, () => OrderShortcut("restore"));
                     restoreBtn.SetEnabled(restorePreview.Ok);
                     string rEff = Prose.ActionEffect(s, "restore", Region, restorePreview);
                     string rRisk = Prose.ActionRisk(s, "restore", Region, restorePreview);
@@ -697,29 +860,90 @@ namespace Awakening.UI
             }
         }
 
-        /// <summary>One answer to this region's threat from Threats.Options: its stamp, cost, and why it cannot be used now.</summary>
+        // Keep the risk to the cell or rite above the figures, even on a narrow report.
+        static Stack ThreatImpact(GameState s, RegionState r)
+        {
+            ThreatConsequences loss = Threats.Consequences(s, r);
+            string headline = "If ignored";
+            if (loss.DestroysCell) headline += r.Site.Invested ? " · Cell and site destroyed" : " · Cell destroyed";
+            else if (loss.InterruptsSite) headline += " · Site cannot support the rite";
+
+            var report = Kit.VBox(2);
+            var title = Kit.Body(headline, 15, loss.DestroysCell || loss.InterruptsSite ? Palette.Danger : Palette.Text, Fonts.BodyBold);
+            title.name = "threat-impact";
+            report.Add(title);
+
+            double followers = Math.Ceiling(loss.Followers);
+            string costs = $"−{Format.Count(followers)} {(followers == 1 ? "follower" : "followers")} · −{Js.Fixed(loss.IncomeLost, 2)} Influence/mo";
+            var local = new List<string>();
+            if (loss.PreparationLost > 0) local.Add($"Site prep −{loss.PreparationLost} mo");
+            if (loss.ExposureAdded > 0) local.Add("Exposure +" + Js.Num(Math.Round(loss.ExposureAdded, 2)));
+            if (local.Count > 0) costs += "\n" + string.Join(" · ", local);
+            var figures = Kit.Body(costs, 15, Palette.Text);
+            figures.name = "threat-losses";
+            report.Add(figures);
+            return report;
+        }
+
+        void RegisterAnswer(Button stamp, string id)
+        {
+            stamp.name = "answer-" + id;
+            _answers.Add((id, stamp));
+            MarkAnswer(stamp, id == _answerId);
+        }
+
+        static void MarkAnswer(Button stamp, bool selected)
+        {
+            stamp.EnableInClassList("aw-marked", selected);
+            stamp.style.borderLeftWidth = selected ? 7 : StyleKeyword.Null;
+            stamp.style.backgroundColor = selected ? (StyleColor)Palette.PaperShade : StyleKeyword.Null;
+        }
+
+        void PowerResponse(GameState s, string id)
+        {
+            if (!s.God.Powers.Contains(id)) return;
+            var p = GameEngine.PreviewAction(s, id, Region);
+            var stamp = Kit.Stamp(Prose.ActionName(_game.State.God, id).ToUpperInvariant() + " · " + CostText(p), null, Accent.Omen);
+            RegisterAnswer(stamp, id);
+            stamp.style.alignSelf = Align.FlexStart;
+            stamp.style.whiteSpace = WhiteSpace.Normal;
+            stamp.style.height = StyleKeyword.Auto;
+            stamp.style.minHeight = Kit.Touch ? 44 : 32;
+            stamp.SetEnabled(p.Ok);
+            Tap(stamp, () => Perform(id));
+            _dispatch.Add(stamp);
+            string effect = Prose.ActionEffect(s, id, Region, p);
+            string risk = Prose.ActionRisk(s, id, Region, p);
+            string missing = !p.Ok && p.Reason.StartsWith("Need ", StringComparison.Ordinal) ? PriceShortfall(s, p) : "";
+            if (p.Ok || missing != "")
+                _dispatch.Add(Kit.Body((effect + " " + risk).TrimEnd(), 16, Palette.Omen));
+            if (!p.Ok)
+                _dispatch.Add(Kit.Body(missing == "" ? p.Reason : missing, 13, Palette.Warn, Fonts.TypeBold));
+        }
+
         VisualElement Response(GameState s, RegionState r, ThreatOption opt)
         {
             ActionPreview preview = GameEngine.PreviewAction(s, opt.Response, Region);
             Button stamp = Kit.Stamp(Notes.ResponseStamp(s, preview, opt.Response), null, Accent.Danger);
-            Tap(stamp, () => _game.Act(opt.Response, Region));
+            RegisterAnswer(stamp, opt.Response);
+            Tap(stamp, () => OrderShortcut(opt.Response));
             stamp.SetEnabled(opt.Ok);
             string pEff = Prose.ActionEffect(s, opt.Response, Region, preview);
             string pRisk = Prose.ActionRisk(s, opt.Response, Region, preview);
             stamp.tooltip = !opt.Ok ? Prose.BlockerLong(opt.Reason) + " (" + opt.Cost + ")" : opt.Cost + "\n" + pEff + "\n" + pRisk;
             stamp.style.alignSelf = Align.FlexStart;
-            if (Kit.Touch) stamp.style.minHeight = 40;
+            if (Kit.Touch) stamp.style.minHeight = 44;
             Stack column = Kit.VBox(2);
             column.Add(stamp);
             if (opt.Ok)
             {
                 string detail = opt.Response == "silence"
-                    ? opt.Cost + " · +" + Js.Num(Balance.SilenceExposure) + " Exposure · hushed " + Balance.ThreatGraceMonths + " mo"
-                    : opt.Cost + " · " + Notes.ResponseNote(r, preview, opt.Response);
-                column.Add(Kit.Body(detail, Kit.Compact ? 12 : 14, opt.Response == "silence" ? Palette.Danger : Palette.Muted, Fonts.Italic));
-                if (Notes.RiskHaltsRite(preview))
+                    ? $"Dread {Format.Count(s.Dread)} → {Format.Count(s.Dread - preview.Dread)} · +{Js.Num(preview.Awareness)} awareness · +" + Js.Num(Balance.SilenceExposure) + " Exposure · hushed " + preview.GraceMonths + " mo"
+                    : Notes.ResponseNote(r, preview, opt.Response);
+                column.Add(Kit.Body(detail, 15, opt.Response == "silence" ? Palette.Danger : Palette.Muted));
+                if (preview.HaltsRite)
                 {
-                    var (_, halt) = Notes.SplitRiteHaltRisk(pRisk);
+                    string halt = Prose.RiteWarning(preview);
                     var warn = Kit.VBox(1);
                     warn.name = "response-rite-halt-" + opt.Response;
                     warn.style.backgroundColor = Palette.Alpha(Palette.Danger, 0.12f);
@@ -733,7 +957,9 @@ namespace Awakening.UI
             }
             else
             {
-                column.Add(Kit.Body(Notes.ThreatOptionReason(opt) + " · " + opt.Cost, 12, Palette.Warn, Fonts.TypeBold));
+                string reason = Notes.ThreatOptionReason(opt);
+                string missing = PriceShortfall(s, preview);
+                column.Add(Kit.Body(reason + (missing == "" ? "" : " · " + missing), 13, Palette.Warn, Fonts.TypeBold));
             }
             return column;
         }
@@ -770,7 +996,7 @@ namespace Awakening.UI
         static VisualElement WithReason(Button stamp, string reason)
         {
             stamp.style.alignSelf = Align.FlexStart;
-            if (Kit.Touch) stamp.style.minHeight = 40;
+            if (Kit.Touch) stamp.style.minHeight = 44;
             if (reason == "") return stamp;
             Stack column = Kit.VBox(4);
             column.Add(stamp);
@@ -781,6 +1007,11 @@ namespace Awakening.UI
         void FillProfile(GameState s)
         {
             _profile.Clear();
+            Button start = Kit.Primary("Plant the First Cell");
+            start.tooltip = "Enter";
+            Tap(start, () => _game.Place(Region));
+            start.SetEnabled(s.Status == "placing");
+            _profile.Add(start);
             RegionDefinition def = GameData.Regions[Region];
             var facts = new (string name, double value, string hint)[]
             {
@@ -810,11 +1041,6 @@ namespace Awakening.UI
             }
             var borders = def.Adjacent.Select(other => GameData.Regions[other].Name);
             _profile.Add(Kit.Body("Whispers carry to " + string.Join(", ", borders) + ".", 16, Palette.Muted, Fonts.Italic));
-            Button start = Kit.Primary("Plant the First Cell");
-            start.tooltip = "Enter";
-            Tap(start, () => _game.Place(Region));
-            start.SetEnabled(s.Status == "placing");
-            _profile.Add(start);
         }
 
         /// <summary>Every resource an action takes: "40 INF · 60 DREAD", or "" when it is free.</summary>
@@ -828,6 +1054,12 @@ namespace Awakening.UI
         }
 
         static string AwarenessText(ActionPreview preview) => "+" + Js.Num(preview.Awareness) + " AWARENESS";
+
+        string BurialGain(GameState s) => Js.Fixed(Math.Min(s.God.Burial(Region), s.Awareness), 0);
+
+        string OrderCost(string id, ActionPreview preview) =>
+            id == "scatter" ? $"{GameEngine.ScatterMonths(_game.State)} MO DISPERSED"
+            : id == "consume" ? "ALL FOLLOWERS HERE" : CostText(preview);
 
         static string CostText(ActionPreview preview)
         {
@@ -846,17 +1078,18 @@ namespace Awakening.UI
         static string Shortfall(GameState s, ActionPreview preview, string blocker)
         {
             string reason = preview.Reason ?? "";
-            if (reason.StartsWith("Need ", StringComparison.Ordinal) && reason.EndsWith(" Influence.", StringComparison.Ordinal))
-            {
-                int missing = preview.Influence - (int)Math.Floor(s.Influence);
-                if (missing > 0) return missing + " INF SHORT";
-            }
-            if (reason.StartsWith("Need ", StringComparison.Ordinal) && reason.EndsWith(" Dread.", StringComparison.Ordinal))
-            {
-                int missing = preview.Dread - (int)Math.Floor(s.Dread);
-                if (missing > 0) return missing + " DREAD SHORT";
-            }
-            return blocker;
+            // Notes.Blocker prioritizes missing prerequisites over a price the player can't pay yet.
+            return reason.StartsWith("Need ", StringComparison.Ordinal) && blocker == Notes.ShortReason(preview)
+                ? PriceShortfall(s, preview, blocker) : blocker;
+        }
+
+        static string PriceShortfall(GameState s, ActionPreview preview, string fallback = "")
+        {
+            int inf = preview.Influence - (int)Math.Floor(s.Influence);
+            int dread = preview.Dread - (int)Math.Floor(s.Dread);
+            if (inf > 0) return inf + " INF SHORT";
+            if (dread > 0) return dread + " DREAD SHORT";
+            return fallback;
         }
 
         /// <summary>Touch: a tap opens the explanation right under the chosen action; tapping it again closes it.</summary>
@@ -894,16 +1127,25 @@ namespace Awakening.UI
                 }
                 return false;
             }
-            var names = Groups.Select(g => g.name).ToList();
             switch (key)
             {
                 case KeyCode.UpArrow:
                 case KeyCode.DownArrow:
                 {
+                    int step = key == KeyCode.DownArrow ? 1 : -1;
+                    if (_section != "region")
+                    {
+                        if (_answers.Count == 0) return true;
+                        int current = _answers.FindIndex(answer => answer.id == _answerId);
+                        int next = current < 0 ? (step > 0 ? 0 : _answers.Count - 1) : (current + step + _answers.Count) % _answers.Count;
+                        _answerId = _answers[next].id;
+                        foreach (var answer in _answers) MarkAnswer(answer.stamp, answer.id == _answerId);
+                        ScrollTo(_answers[next].stamp);
+                        return true;
+                    }
                     var ids = Groups.First(g => g.name == Group).actions.Where(id => _rows.ContainsKey(id) && Kit.IsVisible(_rows[id].button)).ToList();
                     if (ids.Count == 0) return true;
                     int at = ids.IndexOf(_detailId);
-                    int step = key == KeyCode.DownArrow ? 1 : -1;
                     _detailId = at >= 0 ? ids[((at + step) % ids.Count + ids.Count) % ids.Count] : ids[step > 0 ? 0 : ids.Count - 1];
                     RefreshDetail();
                     ScrollTo(_rows[_detailId].button);
@@ -912,13 +1154,24 @@ namespace Awakening.UI
                 case KeyCode.LeftArrow:
                 case KeyCode.RightArrow:
                 {
-                    int next = names.IndexOf(Group) + (key == KeyCode.RightArrow ? 1 : -1);
-                    SetGroup(names[(next % names.Count + names.Count) % names.Count]);
+                    var names = Groups.Select(g => g.name).ToList();
+                    if (Kit.IsVisible(_threatTab)) names.Insert(0, "threat");
+                    if (Kit.IsVisible(_valeTab)) names.Add("vale");
+                    int next = names.IndexOf(_section == "region" ? Group : _section) + (key == KeyCode.RightArrow ? 1 : -1);
+                    string tab = names[(next + names.Count) % names.Count];
+                    if (tab == "threat" || tab == "vale") OpenSection(tab);
+                    else SetGroup(tab);
                     return true;
                 }
                 case KeyCode.Return:
                 case KeyCode.KeypadEnter:
-                    if (_detailId != "" && _rows.ContainsKey(_detailId)) Perform(_detailId);
+                    if (_section != "region")
+                    {
+                        if (_answerId == "" && Kit.IsVisible(_responseJump)) JumpInReport();
+                        else if (_answers.Any(answer => answer.id == _answerId && answer.stamp.enabledSelf)) Perform(_answerId);
+                    }
+                    else if (_detailId != "" && _rows.ContainsKey(_detailId) && GameEngine.PreviewAction(_game.State, _detailId, Region).Ok)
+                        Perform(_detailId);
                     return true;
             }
             return false;
@@ -926,6 +1179,7 @@ namespace Awakening.UI
 
         void RefreshDetail()
         {
+            _screen.Map.CompareSacrifice(_detailId == "sacrifice" && _section == "region" && GameEngine.IsActive(_game.State));
             foreach (var pair in _rows)
             {
                 pair.Value.button.EnableInClassList("aw-on", Kit.Touch && pair.Key == _detailId);
@@ -939,14 +1193,17 @@ namespace Awakening.UI
             int worldConcealCd = _detailId == "conceal" && _game.State != null ? GameEngine.ConcealWorldCooldown(_game.State) : 0;
             int recoverableMonths = _detailId == "restore" && _game.State != null ? GameEngine.RestoreMonths(_game.State, Region) : 0;
             int buryUses = _detailId == "bury" && _game.State != null ? _game.State.BuryUses : 0;
-            bool hasDreams = _detailId == "sacrifice" && _game.State != null && GameEngine.HasTalent(_game.State, "dreams_of_rlyeh");
-            int dreamMonths = hasDreams ? GameEngine.DreamMonths(_game.State, Region) : 0;
+            bool hasDreams = _detailId == "sacrifice" && _game.State?.God == OldGods.Cthulhu && GameEngine.HasTalent(_game.State, "dreams_of_rlyeh");
+            int dreamMonths = hasDreams ? CthulhuRite.DreamMonths(_game.State, Region) : 0;
             bool dreamAdvances = dreamMonths > 0;
             int regMadness = _game.State != null && _game.State.Regions.ContainsKey(Region) ? (int)Math.Round(_game.State.Regions[Region].Madness, MidpointRounding.AwayFromZero) : 0;
             double sacMadness = _game.State != null ? GameEngine.SacrificeMadness(_game.State) : Balance.SacrificeMadness;
+            string effectText = preview == null ? "" : Prose.ActionEffect(_game.State, _detailId, Region, preview);
+            string riskText = preview == null ? "" : Prose.OtherRisk(_game.State, _detailId, Region, preview);
             string shown = preview == null ? "" : string.Join("|", _detailId, Region, preview.Ok, preview.Reason, preview.Influence, preview.Dread,
-                preview.Followers, preview.Awareness, preview.Effect, preview.Risk, worldConcealCd, recoverableMonths, buryUses,
-                _game.State.Status, _game.State.FinalProgress, _game.State.RiteMonthsRequired, hasDreams, dreamMonths, regMadness, sacMadness);
+                preview.Followers, preview.Awareness, effectText, riskText, preview.HaltsRite, worldConcealCd, recoverableMonths, buryUses,
+                _detailId == "bury" ? BurialGain(_game.State) : "",
+                _game.State.Status, hasDreams ? _game.State.Cthulhu().FinalProgress : 0, hasDreams ? _game.State.Cthulhu().RiteMonthsRequired : 0, hasDreams, dreamMonths, regMadness, sacMadness);
             if (shown == _detailShown && _detail.childCount > 0) return;
             _detailShown = shown;
             _detail.Clear();
@@ -967,7 +1224,7 @@ namespace Awakening.UI
             else
             {
                 _detail.Add(Kit.Rule());
-                _detail.Add(Kit.Label(Prose.ActionName(_detailId), 21, Palette.Text, Fonts.DisplaySc));
+                _detail.Add(Kit.Label(Prose.ActionName(_game.State.God, _detailId), 21, Palette.Text, Fonts.DisplaySc));
             }
             // The full price stays in view even when something else blocks the action.
             string price = PriceText(preview);
@@ -975,11 +1232,17 @@ namespace Awakening.UI
             // World awareness is a price too; it gets its own line so a long price never widens the file.
             if (preview.Awareness > 0) _detail.Add(Kit.Label(AwarenessText(preview).Replace("AWARENESS", "WORLD AWARENESS"), 13, Palette.Danger, Fonts.TypeBold));
             if (_detailId == "manifest") _detail.Add(Kit.Label($"+{Js.Num(Balance.ManifestMadness)} MADNESS", 13, Palette.Omen, Fonts.TypeBold));
-            if (_detailId == "sacrifice") _detail.Add(Kit.Label($"+{Js.Num(sacMadness)} MADNESS", 13, Palette.Omen, Fonts.TypeBold));
-            if (_detailId == "bury" && preview.Ok) _detail.Add(Kit.Label($"−{GameEngine.BuryAwareness(_game.State)} WORLD AWARENESS", 13, Palette.Cult, Fonts.TypeBold));
+            if (_detailId == "sacrifice")
+            {
+                var compare = Kit.Button("Compare on chart · Regions (G)", null);
+                Tap(compare, () => _screen.OpenDialog("regions"));
+                _detail.Add(compare);
+                _detail.Add(Kit.Body("Chart shows remaining faithful / altar target. STOP means no support.", 14, Palette.Muted));
+            }
+            if (_detailId == "bury" && preview.Ok) _detail.Add(Kit.Label($"−{BurialGain(_game.State)} WORLD AWARENESS", 13, Palette.Cult, Fonts.TypeBold));
             if (_detailId == "restore" && recoverableMonths > 0) _detail.Add(Kit.Label($"+{recoverableMonths} PREPARATION MONTHS", 13, Palette.Cult, Fonts.TypeBold));
             if (_detailId == "conceal" && worldConcealCd > 0) _detail.Add(Kit.Label(Notes.ConcealGlobalStamp(_game.State), 13, Palette.Warn, Fonts.TypeBold));
-            if (hasDreams && _game.State.Status == "awakening" && _game.State.FinalProgress < _game.State.RiteMonthsRequired)
+            if (hasDreams && _game.State.Status == "awakening" && _game.State.Cthulhu().FinalProgress < _game.State.Cthulhu().RiteMonthsRequired)
             {
                 Color accent = dreamAdvances ? Palette.Omen : Palette.Warn;
                 var dreamBox = Kit.VBox(2);
@@ -993,44 +1256,34 @@ namespace Awakening.UI
                 dreamBox.Add(Kit.Label(dreamAdvances ? $"DREAMS OF R'LYEH · ADVANCES RITE +{dreamMonths} MO" : "DREAMS OF R'LYEH · DOES NOT ADVANCE", 12, accent, Fonts.TypeBold));
                 dreamBox.Add(Kit.Body(
                     dreamAdvances
-                        ? $"Carries the final rite to {_game.State.FinalProgress + dreamMonths}/{_game.State.RiteMonthsRequired} months (+{Js.Num(Balance.DreamsAwareness)} world awareness)."
+                        ? $"Carries the final rite to {_game.State.Cthulhu().FinalProgress + dreamMonths}/{_game.State.Cthulhu().RiteMonthsRequired} months (+{Js.Num(Balance.DreamsAwareness)} world awareness)."
                         : "Three supported sites must stand after this sacrifice for the dream to carry the rite.",
                     14, Palette.Text, dreamAdvances ? Fonts.BodyBold : Fonts.Italic));
                 _detail.Add(dreamBox);
             }
-            string effectText = Prose.ActionEffect(_game.State, _detailId, Region, preview);
             _detail.Add(Kit.Body(effectText, 15, Palette.Text));
-            string riskText = Prose.ActionRisk(_game.State, _detailId, Region, preview);
-            if (!string.IsNullOrEmpty(riskText))
+            if (!string.IsNullOrEmpty(riskText)) _detail.Add(Kit.Body(riskText, 15, Palette.Danger, Fonts.Italic));
+            if (preview.HaltsRite)
             {
-                if (Notes.RiskHaltsRite(preview))
-                {
-                    var (otherRisk, haltRisk) = Notes.SplitRiteHaltRisk(riskText);
-                    if (!string.IsNullOrEmpty(otherRisk)) _detail.Add(Kit.Body(otherRisk, 15, Palette.Danger, Fonts.Italic));
-                    var haltBox = Kit.VBox(2);
-                    haltBox.name = "detail-rite-halt-warning";
-                    haltBox.style.backgroundColor = Palette.Alpha(Palette.Danger, 0.13f);
-                    haltBox.style.borderTopWidth = haltBox.style.borderBottomWidth = haltBox.style.borderRightWidth = 1;
-                    haltBox.style.borderLeftWidth = 4;
-                    haltBox.style.borderTopColor = haltBox.style.borderBottomColor = haltBox.style.borderRightColor = haltBox.style.borderLeftColor = Palette.Danger;
-                    haltBox.style.paddingLeft = haltBox.style.paddingRight = 9;
-                    haltBox.style.paddingTop = haltBox.style.paddingBottom = 6;
-                    haltBox.Add(Kit.Label("HALTS THE FINAL RITE", 12, Palette.Danger, Fonts.TypeBold));
-                    haltBox.Add(Kit.Body(haltRisk, 15, Palette.Danger, Fonts.BodyBold));
-                    _detail.Add(haltBox);
-                }
-                else
-                {
-                    _detail.Add(Kit.Body(riskText, 15, Palette.Danger, Fonts.Italic));
-                }
+                var haltBox = Kit.VBox(2);
+                haltBox.name = "detail-rite-halt-warning";
+                haltBox.style.backgroundColor = Palette.Alpha(Palette.Danger, 0.13f);
+                haltBox.style.borderTopWidth = haltBox.style.borderBottomWidth = haltBox.style.borderRightWidth = 1;
+                haltBox.style.borderLeftWidth = 4;
+                haltBox.style.borderTopColor = haltBox.style.borderBottomColor = haltBox.style.borderRightColor = haltBox.style.borderLeftColor = Palette.Danger;
+                haltBox.style.paddingLeft = haltBox.style.paddingRight = 9;
+                haltBox.style.paddingTop = haltBox.style.paddingBottom = 6;
+                haltBox.Add(Kit.Label("HALTS THE FINAL RITE", 12, Palette.Danger, Fonts.TypeBold));
+                haltBox.Add(Kit.Body(Prose.RiteWarning(preview), 15, Palette.Danger, Fonts.BodyBold));
+                _detail.Add(haltBox);
             }
             if (!preview.Ok) _detail.Add(Kit.Body(Notes.Blocker(_game.State, _detailId, Region, preview).longText, 15, Palette.Warn, Fonts.BodyBold));
             if (Kit.Touch)
             {
                 string id = _detailId;
-                string cost = preview.Ok ? CostText(preview) : "";
+                string cost = preview.Ok ? OrderCost(id, preview) : "";
                 // The perform button names the price, never the long action name, so it fits the file.
-                Button perform = Kit.Primary(cost != "" ? "Perform · " + cost.ToLowerInvariant() : "Perform");
+                Button perform = Kit.Primary(id == "sacrifice" ? "Review sacrifice" : cost != "" ? "Perform · " + cost.ToLowerInvariant() : "Perform");
                 perform.style.fontSize = 19;
                 perform.style.minHeight = 52;
                 Tap(perform, () => Perform(id));
@@ -1039,60 +1292,6 @@ namespace Awakening.UI
                 var spacer = new VisualElement();
                 spacer.style.height = 6;
                 _detail.Add(spacer);
-            }
-        }
-    }
-
-    /// <summary>Unaware, deniers, believers and followers as one stacked bar.</summary>
-    public sealed class PopulationBar : VisualElement
-    {
-        public static readonly string[] Order = { "unaware", "deniers", "believers", "followers" };
-        public static readonly Dictionary<string, Color> Colors = new Dictionary<string, Color>
-        {
-            ["unaware"] = Palette.Hex("b4a07a"), ["deniers"] = Palette.Hex("7a6a52"), ["believers"] = Palette.Omen, ["followers"] = Palette.Cult,
-        };
-
-        Population _population;
-
-        public Population Population
-        {
-            set
-            {
-                _population = value;
-                MarkDirtyRepaint();
-            }
-        }
-
-        public PopulationBar()
-        {
-            style.height = 10;
-            pickingMode = PickingMode.Ignore;
-            generateVisualContent += Draw;
-        }
-
-        public static double Value(Population p, string key)
-        {
-            switch (key)
-            {
-                case "unaware": return p.Unaware;
-                case "deniers": return p.Deniers;
-                case "believers": return p.Believers;
-                default: return p.Followers;
-            }
-        }
-
-        void Draw(MeshGenerationContext context)
-        {
-            if (_population == null) return;
-            double total = 0;
-            foreach (string key in Order) total += Value(_population, key);
-            float x = 0;
-            Rect r = contentRect;
-            foreach (string key in Order)
-            {
-                float width = (float)(r.width * Value(_population, key) / Math.Max(1.0, total));
-                if (width > 0) Draw2D.Rect(context.painter2D, new Rect(x, 0, width, r.height), Colors[key]);
-                x += width;
             }
         }
     }

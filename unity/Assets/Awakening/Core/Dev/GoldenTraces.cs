@@ -54,7 +54,7 @@ namespace Awakening.Core.Dev
                 ["totalFollowers"] = Derived.TotalFollowers(state), ["influencePerMonth"] = Derived.InfluencePerMonth(state),
                 ["cultShare"] = Derived.CultShare(state), ["awarenessDrag"] = Derived.AwarenessDrag(state), ["readySites"] = Derived.ReadySites(state),
                 ["forecast"] = new Dictionary<string, object> { ["urgent"] = forecast.Urgent, ["message"] = forecast.Message },
-                ["awakeningReason"] = GameEngine.AwakeningReason(state), ["calendar"] = Derived.Calendar(state.ElapsedMonths), ["regions"] = regions
+                ["awakeningReason"] = CthulhuRite.AwakeningReason(state), ["calendar"] = Derived.Calendar(state.ElapsedMonths), ["regions"] = regions
             };
         }
         public static Dictionary<string, object> Previews(GameState state)
@@ -63,7 +63,7 @@ namespace Awakening.Core.Dev
             foreach (string id in GameData.RegionIds)
             {
                 var region = new Dictionary<string, object>();
-                foreach (string action in GameData.ActionIds) region[action] = PreviewJson(GameEngine.PreviewAction(state, action, id));
+                foreach (string action in state.God.Actions.Keys) region[action] = PreviewJson(GameEngine.PreviewAction(state, action, id));
                 all[id] = region;
             }
             return all;
@@ -72,6 +72,8 @@ namespace Awakening.Core.Dev
         {
             var plain = GameStateJson.ToJson(state);
             plain.Remove("log");
+            // Pre-catalog fixtures implicitly describe Cthulhu. Keep other identities visible.
+            if (state.God == OldGods.Cthulhu) plain.Remove("oldGod");
             return plain;
         }
         public static Dictionary<string, object> Snapshot(GameState state, int logFrom, bool withPreviews)
@@ -95,7 +97,7 @@ namespace Awakening.Core.Dev
                 // The Godot scripts chose a doctrine; alignment-5 takes the root talent that keeps its effect.
                 case "doctrine": return GameEngine.TakeTalent(state, DoctrineRoot(Str(command, "choice")));
                 case "talent": return GameEngine.TakeTalent(state, Str(command, "id"));
-                case "awaken": return GameEngine.StartAwakening(state);
+                case "awaken": return CthulhuRite.StartAwakening(state);
                 default: throw new InvalidDataException("Unknown golden command: " + command["op"]);
             }
         }

@@ -52,6 +52,7 @@ namespace Awakening.Core.Tests
                         s = Command(() => game.Act(action, id));
                     }
                 }
+                if (!Stories.PactAnswered(s)) { game.Advance(1); s = game.State; continue; }
                 foreach (string id in Targets)
                 {
                     var r = s.Regions[id];
@@ -120,12 +121,12 @@ namespace Awakening.Core.Tests
                     {
                         var r = s.Regions[id];
                         double keep = r.Site.Invested ? Derived.SiteRequirement(r) + 20 : 60;
-                        if (GameEngine.DreamAdvances(s, id) && s.Awareness + Balance.DreamsAwareness <= DreamCeiling && r.Population.Followers - Balance.SacrificeFollowers >= keep)
+                        if (CthulhuRite.DreamAdvances(s, id) && s.Awareness + Balance.DreamsAwareness <= DreamCeiling && r.Population.Followers - Balance.SacrificeFollowers >= keep)
                             act("sacrifice", id);
                     }
                 if (ShouldForget(s)) s = Command(() => game.InvokeCapstone("world_forgets"));
-                if (s.Awareness >= BuryAt || GameEngine.InProcession(s) && s.Awareness >= BuryAt - 15) spareBury();
-                bool walk = !GameEngine.HasTalent(s, "great_procession") || GameEngine.ProcessionRegions(s) >= Balance.ProcessionPublicRegions || s.ElapsedMonths >= ProcessionWait;
+                if (s.Awareness >= BuryAt || CthulhuRite.InProcession(s) && s.Awareness >= BuryAt - 15) spareBury();
+                bool walk = !GameEngine.HasTalent(s, "great_procession") || CthulhuRite.ProcessionRegions(s) >= Balance.ProcessionPublicRegions || s.ElapsedMonths >= ProcessionWait;
                 if (s.Status == "alignment" && Derived.ReadySites(s) >= 3 && walk) s = Command(game.Awaken);
                 ReadPages(() => s, act);
                 // Optional test interventions still go through accepted session commands.
@@ -144,7 +145,7 @@ namespace Awakening.Core.Tests
             int index = 0;
             foreach (Dictionary<string, object> job in A(game.Lab.Data, "jobs"))
             {
-                Assert.Equal("awakening-7", Body(job)["adapter"]);
+                Assert.Equal("awakening-8", Body(job)["adapter"]);
                 Assert.All(A(Body(job), "events"), e => Assert.True(PlaytestCapture.ValidEvent(e), JsonWriter.Write(e)));
                 string output = Environment.GetEnvironmentVariable("AWAKENING_PLAYTEST_BATCH_OUTPUT");
                 if (string.IsNullOrEmpty(output)) continue;
@@ -155,7 +156,7 @@ namespace Awakening.Core.Tests
 
         [Theory]
         [InlineData("early", "procession")]
-        [InlineData("late", "measure-14")]
+        [InlineData("late", "measure-47")]
         [InlineData("terror", "measure-1")]
         public void RealPoliciesEmitCapstonesYieldsAndEveryRiteTick(string strategy, string seed)
         {
@@ -204,7 +205,7 @@ namespace Awakening.Core.Tests
         public void RealScatteringHaltsTheRiteAndDreamSacrificesReportBothOutcomes()
         {
             bool scattered = false, sacrificed = false;
-            var game = Play("terror", "measure-1", g =>
+            var game = Play("terror", "measure-0", g =>
             {
                 if (scattered || g.State.Status != "awakening") return;
                 Assert.True(GameEngine.PreviewAction(g.State, "scatter", Targets[0]).Ok);
@@ -297,9 +298,10 @@ namespace Awakening.Core.Tests
                 rig.Capture.RiteMonth(M("progress", 0, "required", 12, "advancing", false, "blockers", new List<object>()), rig.State);
             }
             while (A(rig.Capture.Data, "staging").Count > 0) rig.Capture.SealBatch();
-            A(rig.Capture.Data, "jobs").Clear(); // The receiver acknowledged earlier observations.
+            var saved = Saved(rig.Capture, rig.State);
+            A(saved, "jobs").Clear(); // The receiver acknowledged earlier observations.
             var restored = new PlaytestCapture(() => rig.Unix);
-            restored.Configure(Configuration(), Saved(rig.Capture, rig.State));
+            restored.Configure(Configuration(), saved);
             Assert.False(restored.Corrupt);
             Assert.True(restored.Restore()); restored.Resume(rig.State);
             restored.RiteMonth(M("progress", 0, "required", 12, "advancing", false, "blockers", new List<object>()), rig.State); // duplicate 222

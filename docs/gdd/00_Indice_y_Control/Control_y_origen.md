@@ -1,7 +1,7 @@
 # Control, origen y adaptación
 
-**Versión:** 0.6 · **Fecha:** 2026-11-25 · **Estado:** GDD consolidado sobre la implementación vigente (`alignment-7`, juego 0.9.0 / 0.9.1).
-**Proyecto:** The Awakening of Cthulhu · **Estudio:** Shaman Llama (Shaman Llama Games / Shaman Llama SAS, Ecuador).
+**Revisión documental 0.7 · 2026-12-27 · Prototipo 0.15.0 · `alignment-13`**
+**Proyecto:** The Awakening of Cthulhu · **Estudio:** Lucid Labworks Studio.
 **Responsable de aprobar visión y alcance:** dirección del proyecto.
 
 ## Estados y autoridad
@@ -13,8 +13,10 @@
 - **Histórico:** describe una revisión anterior; se conserva con su contexto.
 
 La versión de trabajo es Markdown en `docs/gdd/`. El [índice](../README.md) es la
-entrada canónica. La versión `0.6` identifica esta revisión documental; `alignment-7`
-identifica el conjunto de reglas vigente en Unity (juegos `0.9.0` y `0.9.1`).
+entrada canónica. El [consolidado](../../GDD_consolidado.md) reúne los capítulos para
+lectura continua. La revisión 0.7 documenta las reglas locales `alignment-13`. La demo
+0.11.0 usa `alignment-9`. El [informe de propuestas](../02_Game_Design/Propuestas_de_diseno.md)
+conserva el diagnóstico de 0.14.1 y distingue las alternativas de la decisión D28.
 
 Para saber qué hace hoy el juego, manda el código en `unity/Assets/Awakening/Core/Rules/`.
 Para definir qué debería hacer, registramos una decisión en
@@ -77,6 +79,7 @@ beta pública ni la verificación en teléfono físico o ejecutable de Windows.
 | 2026-11-22 | 0.4 | `alignment-6`, D18–D20 y revisión general | Remates diferenciados, rendimiento por talento, rito detenido visible y Normal más exigente (juego 0.8.0) |
 | 2026-11-23 | 0.5 | `alignment-7`, D21–D24 y revisión general | Madness como recurso, Dreams of R'lyeh antes del rito, respiro de 5 meses tras responder y Easy con sitios de 20 meses (juego 0.9.0) |
 | 2026-11-25 | 0.6 | Consolidación de capítulos `01`–`06` a `alignment-7`, corrección de desfases (`0.9.0`/`0.9.1`, demo público), ratificación de D18–D24 como implementadas, cierre de D04 (juegas como el Old God), A–H como futuras features y decisiones D06, D13, D25 y D26 (con costos de equipo en Ecuador) | Dejar una lectura limpia y única de lo implementado frente a las futuras mejoras, fijar identidad del jugador, filosofía de balance single-player y los dos caminos (itch.io base vs. Unity Grant $50k) |
+| 2026-12-27 | 0.7 | Integración de la agenda D27 y del prototipo D28. Se incorporan las seis propuestas y los criterios de evaluación | Distinguir la demo, el prototipo local y las alternativas pendientes |
 
 Al resolver una pregunta, actualizar su ficha y el
 [registro de decisiones](Decisiones_pendientes.md), indicando respuesta, fecha,

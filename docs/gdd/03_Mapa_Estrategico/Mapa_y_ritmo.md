@@ -1,6 +1,15 @@
 # Mapa estratégico y ritmo de partida
 
-**Versión:** 0.5 · **Fecha:** 2026-12-11 · **Estado:** calendario local de `alignment-9`; duración objetivo de 15–30 min con pausas en validación durante la beta abierta.
+**Versión 0.6 · 2026-12-27 · Prototipo local 0.15.0 · `alignment-13`.** Duración objetivo de 15–30 min con pausas, pendiente de validación.
+
+## Decisiones territoriales en 0.15.0
+
+La [comparación de sacrificios](../07_UI_UX/Interfaz_y_accesibilidad.md#comparar-antes-de-confirmar)
+sustituye temporalmente los recuentos. El pacto también usa la red de ocho regiones. Cuenta
+el mínimo de órdenes de expansión desde cualquier célula hasta el puerto disponible, pasando
+por regiones con población reclutable. Si el puerto ya es vecino, lo indica. El vapor lleva
+45 fieles en una travesía. En Oceanía aún faltarían 30 para los 75 del altar. La distancia se
+expresa en órdenes, sin prometer una fecha de llegada.
 
 ## Función del mapa
 
@@ -25,8 +34,7 @@ describen demografía ni instituciones reales):
 | Oceania | `oceania` | 3 | 55 | 45 | 75 |
 
 La capacidad regional es `PopulationWeight × 100` (10.000 personas en todo el mundo) y el
-requisito de apoyo de un sitio es `max(60, round(capacidad × 0,25))`. Las adyacencias y
-etiquetas viven en [GameData.cs](../../../unity/Assets/Awakening/Core/Rules/GameData.cs).
+requisito de apoyo de un sitio es `max(60, round(capacidad × 0,25))`. Las adyacencias viven en [GameData.cs](../../../unity/Assets/Awakening/Core/Rules/GameData.cs).
 La geometría usa [Natural Earth](../../../unity/Assets/Awakening/Licenses/NATURAL_EARTH.md).
 
 Las regiones pobladas sirven mejor para reclutar, generar Influence y sacrificar; las

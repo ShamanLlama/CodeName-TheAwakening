@@ -20,7 +20,7 @@ namespace Awakening.Core.Tests
         {
             var s = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState(difficulty, "cadence"), "africa").State;
             s.ElapsedMonths = month;
-            // A single eligible cell, outside the 12-month opportunity roll. A miss also consumes a draw.
+            // A single eligible cell, outside the yearly omen. A miss also consumes a draw.
             uint before = s.RngState;
             Director.Tick(s);
             Assert.Equal(rolls, s.RngState != before);

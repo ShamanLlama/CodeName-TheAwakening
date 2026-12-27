@@ -49,36 +49,57 @@ namespace Awakening.Core.Tests
         [Fact]
         public void TheTreeHasThreeBranchesOfARootTwoExclusiveMiddlesAndACapstone()
         {
-            Assert.Equal(new[] { "congregation", "hidden_hand", "harbinger" }, GameData.BranchIds);
-            Assert.Equal(12, GameData.TalentIds.Length);
-            Assert.Equal(GameData.TalentIds.OrderBy(x => x), GameData.Talents.Keys.OrderBy(x => x));
-            foreach (string branch in GameData.BranchIds)
+            var tree = OldGods.Cthulhu.Tree;
+            Assert.Equal(new[] { "congregation", "hidden_hand", "harbinger" }, tree.BranchIds);
+            Assert.Equal(12, tree.TalentIds.Count);
+            Assert.Equal(tree.TalentIds.OrderBy(x => x), tree.Talents.Keys.OrderBy(x => x));
+            foreach (string branch in tree.BranchIds)
             {
-                var nodes = GameData.TalentIds.Select(id => GameData.Talents[id]).Where(t => t.Branch == branch).ToList();
+                var nodes = tree.TalentIds.Select(id => tree.Talents[id]).Where(t => t.Branch == branch).ToList();
                 Assert.Equal(new[] { 1, 2, 2, 3 }, nodes.Select(t => t.Tier));
                 var root = nodes[0]; var a = nodes[1]; var b = nodes[2]; var cap = nodes[3];
                 Assert.Empty(root.Requires); Assert.Null(root.Excludes);
                 Assert.Equal(b.Id, a.Excludes); Assert.Equal(a.Id, b.Excludes);
                 Assert.Equal(new[] { root.Id }, a.Requires); Assert.Equal(new[] { root.Id }, b.Requires);
                 Assert.Equal(new[] { root.Id, a.Id, b.Id }, cap.Requires); Assert.Null(cap.Excludes);
-                Assert.Equal(GameData.Branches[branch].Id, branch);
+                Assert.Equal(tree.Branches[branch].Id, branch);
             }
             // Descriptions carry the numbers from Balance.
-            Assert.Contains("+35%", GameData.Talents["swelling_flock"].Description);
-            Assert.Contains("after 5 months, not 8", GameData.Talents["sleeper_cells"].Description);
-            Assert.Contains("2 world awareness per severity, not 3", GameData.Talents["mute_witnesses"].Description);
-            Assert.Contains("needs 8 months, not 12", GameData.Talents["great_procession"].Description);
-            Assert.Contains("1 Dread for every 3", GameData.Talents["martyrs"].Description);
+            Assert.Contains("+35%", tree.Talents["swelling_flock"].Description);
+            Assert.Contains("after 5 months, not 8", tree.Talents["sleeper_cells"].Description);
+            Assert.Contains("2 world awareness per severity, not 3", tree.Talents["mute_witnesses"].Description);
+            Assert.Contains("needs 8 months, not 12", tree.Talents["great_procession"].Description);
+            Assert.Contains("1 Dread for every 3", tree.Talents["martyrs"].Description);
+        }
+
+        [Fact]
+        public void TalentRequirementsAndInvocationsStayWithinTheirTree()
+        {
+            var branches = new[] { new BranchDefinition("branch", "Branch", "") };
+            var nodes = new[]
+            {
+                new TalentDefinition("root", "branch", 1, "Root", ""),
+                new TalentDefinition("cap", "branch", 3, "Cap", "", null, "root"),
+            };
+            var tree = new TalentTree(branches, nodes);
+            Assert.Empty(tree.InvokableTalentIds);
+            Assert.Equal("Unknown talent.", tree.RequirementReason(Array.Empty<string>(), "world_forgets"));
+            Assert.Equal("Requires Root.", tree.RequirementReason(Array.Empty<string>(), "cap"));
+            Assert.Equal("", tree.RequirementReason(new[] { "root" }, "cap"));
+            Assert.Throws<ArgumentException>(() => new TalentTree(branches, nodes,
+                new Invocation("root", _ => "", _ => "", _ => { })));
+            Assert.Throws<ArgumentException>(() => new TalentTree(branches, new[] { nodes[1] }));
         }
 
         [Fact]
         public void SealsOpenWithTimeByDifficultyAndNeverCompleteTheTree()
         {
+            var tree = OldGods.Cthulhu.Tree;
             Assert.Equal(new[] { 24, 64, 104, 144, 176 }, GameData.Difficulties["normal"].TalentSlotMonths);
             Assert.Equal(6, GameData.Difficulties["easy"].TalentSlots);
             Assert.Equal(5, GameData.Difficulties["normal"].TalentSlots);
             Assert.Equal(4, GameData.Difficulties["hard"].TalentSlots);
-            foreach (var d in GameData.Difficulties.Values) Assert.True(d.TalentSlots < GameData.TalentIds.Length - GameData.BranchIds.Length);
+            foreach (var d in GameData.Difficulties.Values) Assert.True(d.TalentSlots < tree.TalentIds.Count - tree.BranchIds.Count);
 
             var s = At(0);
             Assert.Equal(0, GameEngine.TalentSlotsOpen(s)); Assert.Equal(24, GameEngine.NextTalentSlotMonth(s));
@@ -196,7 +217,7 @@ namespace Awakening.Core.Tests
             Assert.Equal(60, GameEngine.CounterCost(s, s.Regions["africa"]));
             s.Regions["africa"].Threat = null;
             Director.ScheduleThreat(s, "africa");
-            Assert.Equal(40 + Balance.ThreatWarningMonths + Balance.QuietFriendsWarning, s.Regions["africa"].Threat.DueMonth);
+            Assert.Equal(40 + Balance.ThreatWarningMonths + Balance.EarlyThreatWarning + Balance.QuietFriendsWarning, s.Regions["africa"].Threat.DueMonth);
         }
 
         [Fact]
@@ -478,7 +499,7 @@ namespace Awakening.Core.Tests
             var decoded = SaveData.DecodeSave(raw);
             Assert.NotNull(decoded); Assert.Null(decoded.State);
             Assert.Equal(55.0, decoded.Settings.Volume); Assert.Equal(new[] { "first-site" }, decoded.Settings.Hints); Assert.True(decoded.TutorialComplete);
-            Assert.Equal("Your unfinished run used older rules (alignment-4) and cannot continue under alignment-9. Settings and playtest records are kept; start a new run.",
+            Assert.Equal("Your unfinished run used older rules (alignment-4) and cannot continue under alignment-13. Settings and playtest records are kept; start a new run.",
                 SaveData.TakeRetiredNotice(decoded));
         }
 
@@ -487,13 +508,14 @@ namespace Awakening.Core.Tests
         [Fact]
         public void EveryBotStrategyFollowsItsBranchAndBuysTalents()
         {
+            var tree = OldGods.Cthulhu.Tree;
             Assert.Equal(new[] { "early", "late", "terror" }, Playthrough.Strategies);
             var roots = new Dictionary<string, string> { ["early"] = "congregation", ["late"] = "hidden_hand", ["terror"] = "harbinger" };
             foreach (string strategy in Playthrough.Strategies)
             {
                 var plan = Playthrough.TalentPlans[strategy];
-                Assert.Equal(roots[strategy], GameData.Talents[plan[0]].Branch);
-                Assert.Equal(3, plan.Take(3).Count(t => GameData.Talents[t].Branch == roots[strategy]));
+                Assert.Equal(roots[strategy], tree.Talents[plan[0]].Branch);
+                Assert.Equal(3, plan.Take(3).Count(t => tree.Talents[t].Branch == roots[strategy]));
                 var end = Playthrough.Play(strategy, "measure-0");
                 Assert.True(end.Talents.Count >= 2, strategy + " bought " + end.Talents.Count);
                 Assert.Equal(plan.Take(end.Talents.Count), end.Talents);

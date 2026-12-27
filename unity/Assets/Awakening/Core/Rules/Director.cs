@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace Awakening.Core.Rules
 {
@@ -13,11 +14,14 @@ namespace Awakening.Core.Rules
             state.RngState = value.State;
             return value.Value;
         }
+        /// <summary>Months to answer a new threat before talents and ministers: longer on Easy and in Normal's first years (alignment-10).</summary>
+        public static int WarningMonths(GameState state) => Balance.ThreatWarningMonths + GameData.Difficulties[state.Difficulty].Warning
+            + (state.ElapsedMonths < Balance.EarlyThreatMonths && state.Difficulty == "normal" ? Balance.EarlyThreatWarning : 0);
         public static void ScheduleThreat(GameState state, string id, bool ritual = false, int minimumSeverity = 1)
         {
             var r = state.Regions[id];
             if (r.Threat != null || r.Population.Followers <= 0) return;
-            int warning = Balance.ThreatWarningMonths + GameData.Difficulties[state.Difficulty].Warning
+            int warning = WarningMonths(state)
                 + (GameEngine.HasTalent(state, "quiet_friends") ? Balance.QuietFriendsWarning : 0)
                 + (r.Figure != null && r.Figure.Kind == "politician" && !r.Figure.Revealed ? 2 : 0);
             // alignment-7: high Madness draws occultists to a hidden cell that has no site.
@@ -52,7 +56,7 @@ namespace Awakening.Core.Rules
                     r.Exposure = Derived.ClampPct(r.Exposure + 5);
                     r.Threat = null;
                     string detail = "";
-                    if (c.DestroysCell) detail = " The cell and any ritual site are destroyed.";
+                    if (c.DestroysCell) detail = state.God.Victory.UsesRite ? " The cell and any ritual site are destroyed." : " The cell is destroyed.";
                     else if (c.PreparationLost != 0) detail = F(" Ritual loses {0} preparation months.", c.PreparationLost);
                     if (!c.DestroysCell && c.InterruptsSite) detail += " Ritual support is interrupted.";
                     if (GameEngine.HasTalent(state, "martyrs") && loss > 0)
@@ -73,7 +77,7 @@ namespace Awakening.Core.Rules
                 }
             }
         }
-        public static bool SiteHunt(GameState state) => state.ElapsedMonths >= Balance.PreparationMonths;
+        public static bool SiteHunt(GameState state) => state.God.Victory.UsesRite && state.ElapsedMonths >= Balance.PreparationMonths;
         /// <summary>Chance that this region's cell draws a threat at the next random roll.</summary>
         public static double ThreatPressure(GameState state, string id)
         {
@@ -82,40 +86,63 @@ namespace Awakening.Core.Rules
             double believers = r.Population.Believers / Math.Max(1.0, Derived.LivePopulation(r));
             return (0.02 + r.Exposure / 500.0 + (r.Public ? 0.1 : 0.0) + (r.Site.Invested ? 0.12 : 0.0) + (hunt && r.Site.Invested ? Balance.FinaleSitePressure : 0.0)
                 + state.Awareness / 1500.0 + believers * 0.15 + r.Madness / Balance.MadnessPressureDivisor + (state.ElapsedMonths >= Balance.MidgamePressureMonth ? Balance.MidgamePressure : 0.0))
-                * GameData.Difficulties[state.Difficulty].Pressure * (0.6 + GameData.Regions[id].InstitutionalResistance / 150.0);
+                * GameData.Difficulties[state.Difficulty].Pressure * state.God.PressureFactor(GameData.Regions[id]);
         }
         public static void Tick(GameState state)
         {
             Inspector.Tick(state);
-            if (state.ElapsedMonths == Balance.PreparationMonths - Balance.FinaleWarningMonths)
+            if (state.God.Victory.UsesRite && state.ElapsedMonths == Balance.PreparationMonths - Balance.FinaleWarningMonths)
                 Derived.AddLog(state, F("The world senses the coming alignment. In {0} months threats against ritual sites will intensify; keep Influence in reserve.", Balance.FinaleWarningMonths));
             int interval = state.Difficulty == "normal" && !SiteHunt(state)
                 ? Balance.NormalPreparationThreatMonths : Balance.ThreatRollMonths;
             if (state.ElapsedMonths % interval == 0)
             {
+                var struck = new List<(string id, double pressure)>();
                 foreach (string id in GameData.RegionIds)
                 {
                     var r = state.Regions[id];
                     if (r.Population.Followers <= 0 || r.Threat != null || r.Scattered || state.ElapsedMonths < r.ThreatGraceUntil) continue;
                     double pressure = ThreatPressure(state, id);
-                    if (Random(state) < pressure) ScheduleThreat(state, id);
+                    if (Random(state) < pressure) struck.Add((id, pressure));
                 }
+                if (state.ElapsedMonths < Balance.SingleThreatMonths && struck.Count > 0)
+                {
+                    // alignment-10: the first years bring one threat at a time, where the cult is most exposed.
+                    bool pending = GameData.RegionIds.Any(id => state.Regions[id].Threat != null);
+                    struck = pending ? struck.Take(0).ToList() : struck.OrderByDescending(hit => hit.pressure).Take(1).ToList();
+                }
+                foreach (var hit in struck) ScheduleThreat(state, hit.id);
             }
-            if (state.ElapsedMonths % 12 == 0)
+            if (state.ElapsedMonths >= Balance.OmenMonth && state.ElapsedMonths % Balance.OmenInterval == 0) Omen(state);
+        }
+        /// <summary>
+        /// One omen a year once the first pages are behind, always one the cult can use (alignment-10): the kinds take
+        /// turns and an unusable one is passed over. Chance only picks the region.
+        /// </summary>
+        static void Omen(GameState state)
+        {
+            string[] Cells(Func<RegionState, bool> fits) => GameData.RegionIds.Where(id =>
+                Derived.Present(state.Regions[id]) && state.Regions[id].Opportunity == null && fits(state.Regions[id])).ToArray();
+            string figure = state.InspectorRegion != "" || state.Awareness >= 25 ? "politician" : "celebrity";
+            bool affords = state.ElapsedMonths < Balance.FigureUntil && Means(state) >= GameData.Actions["convert"].Influence;
+            var turns = new (string kind, string[] cells)[]
             {
-                var available = new List<string>();
-                foreach (string candidate in GameData.RegionIds)
-                    if (state.Regions[candidate].Opportunity == null && state.Regions[candidate].Population.Followers > 0) available.Add(candidate);
-                // Consume this draw even if no cell qualifies.
-                int index = (int)Math.Floor(Random(state) * available.Count);
-                if (available.Count == 0) return;
-                string id = available[index];
-                var r = state.Regions[id];
-                string[] kinds = r.Figure != null ? new[] { "nightmare", "eclipse" } : new[] { "nightmare", "eclipse", "celebrity", "politician" };
-                string kind = kinds[(int)Math.Floor(Random(state) * kinds.Length)];
-                r.Opportunity = new Opportunity { Kind = kind, ExpiresMonth = state.ElapsedMonths + 8 };
+                ("eclipse", Cells(r => r.Site.Invested && GameEngine.SiteMonths(state) - r.Site.Progress >= 8)),
+                (figure, affords ? Cells(r => r.Figure == null) : new string[0]),
+                ("nightmare", Cells(r => true)),
+            };
+            int turn = state.ElapsedMonths / Balance.OmenInterval;
+            for (int i = 0; i < turns.Length; i++)
+            {
+                var (kind, cells) = turns[(turn + i) % turns.Length];
+                if (cells.Length == 0) continue;
+                string id = cells[(int)Math.Floor(Random(state) * cells.Length)];
+                state.Regions[id].Opportunity = new Opportunity { Kind = kind, ExpiresMonth = state.ElapsedMonths + 8 };
                 Derived.AddLog(state, GameData.OpportunityNames[kind] + " in " + GameData.Regions[id].Name + ". Opportunity lasts 8 months.");
+                return;
             }
         }
+        /// <summary>What the cult can muster: its purse or six months of income, so emptying the purse hides nothing.</summary>
+        public static double Means(GameState state) => Math.Max(state.Influence, 6 * Derived.NetInfluencePerMonth(state));
     }
 }

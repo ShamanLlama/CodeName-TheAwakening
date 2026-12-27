@@ -4,7 +4,7 @@ namespace Awakening.Core.Rules
 {
     public static class Balance
     {
-        public const string Ruleset = "alignment-9";
+        public const string Ruleset = "alignment-13";
         public const int PreparationMonths = 200;
         public const int AlignmentMonths = 24;
         public const int FinalMonths = 12;
@@ -19,7 +19,9 @@ namespace Awakening.Core.Rules
         public const double RecruitmentBase = 0.6;
         public const double RecruitmentRate = 0.0075;
         public const double PublicRecruitment = 2.0;
-        public const int RecruitAmount = 35;
+        /// <summary>alignment-10: fewer, dearer gatherings (35 for 18 Influence every 12 months before) that leave a lasting trace.</summary>
+        public const int RecruitAmount = 60;
+        public const double RecruitExposure = 10.0;
         public const int ExpandAmount = 35;
         public const int SacrificeFollowers = 40;
         public const int SacrificeDread = 25;
@@ -61,7 +63,13 @@ namespace Awakening.Core.Rules
         public const int FinaleWarningMonths = 24;
         public const double AwarenessPerCapita = 1.5;
         public const int FigureSiteProgress = 8;
-        public const int ThreatWarningMonths = 5;
+        /// <summary>alignment-10: Normal's months to answer a threat (5 before); DifficultyDefinition.Warning adjusts it.</summary>
+        public const int ThreatWarningMonths = 7;
+        /// <summary>Extra months to answer during Normal's first years. Easy is always longer and Hard always four months.</summary>
+        public const int EarlyThreatWarning = 3;
+        public const int EarlyThreatMonths = 60;
+        /// <summary>Until this month the random checks never open a second threat while one is pending.</summary>
+        public const int SingleThreatMonths = 48;
         public const int ThreatRollMonths = 4;
         public const int NormalPreparationThreatMonths = 7;
         // alignment-5: the talent tree (seal months and the costs of each difficulty live in GameData.Difficulties).
@@ -115,6 +123,37 @@ namespace Awakening.Core.Rules
         public const double MadnessAwareness = 0.05;
         // alignment-7: after obstructing or silencing, the region draws no new threat for these months.
         public const int ThreatGraceMonths = 5;
+        // alignment-10: the agenda. Written pages arrive by month and means, never by chance; only the region and the patron vary.
+        /// <summary>Fewest months between two agenda pages: DifficultyDefinition.AgendaGap rules.</summary>
+        public const int AgendaGap = 8;
+        /// <summary>The pact opens as soon as the cult holds this much Influence, or at PactDeadline.</summary>
+        public const int PactInfluence = 45;
+        public const int PactDeadline = 14;
+        public const int ShoreFollowers = 45;
+        public const double ShoreAwareness = 2.0;
+        /// <summary>Faithful asked for each Influence the cult lacks to pay for the pact, and those the cell must keep.</summary>
+        public const int FleshPerInfluence = 2;
+        public const int FleshKeep = 20;
+        /// <summary>Price of a cell where the refused steamer was bound, until ClosedShoreMonths.</summary>
+        public const int ClosedShoreCost = 50;
+        public const int ClosedShoreMonths = 36;
+        public const double PatronInfluence = 1.2;
+        public const int WardMonth = 18;
+        public const int PainterMonth = 28;
+        public const int CensusMonth = 38;
+        public const int PainterReturnMonths = 24;
+        /// <summary>Vale's first visit without provocation, and after the canvases burn.</summary>
+        public const int ValeMonth = 72;
+        public const int ValeBurntMonth = 90;
+        public const int CensusFollowers = 40;
+        public const double CensusTransferExposure = 8.0;
+        /// <summary>Price of the forged census when a refused patron testifies.</summary>
+        public const int CensusWitnessCost = 40;
+        public const int SealedDoorGrace = 12;
+        /// <summary>From this month one omen a year, always one the cult can use.</summary>
+        public const int OmenMonth = 60;
+        public const int OmenInterval = 12;
+        public const int FigureUntil = 160;
         // Bury the record: Influence for world awareness, dearer with each use (the step depends on difficulty).
         public const int BuryAwareness = 5;
         public const int BuryBaseCost = 50;
