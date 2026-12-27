@@ -7,7 +7,7 @@
 La [demo gratuita en inglés](https://shamanllamagames.itch.io/the-awakening-of-cthulhu)
 está abierta desde el 24 de noviembre de 2026. La [versión publicada](../../playtests/versiones.md) usa
 `alignment-13` e incluye la comparación de sacrificios y el traslado del censo. Esta demo
-recibe comentarios en itch.io y tiene la captura de GTC desactivada. Los escenarios de D26 que siguen corresponden a la planificación de noviembre.
+recibe comentarios en itch.io y ofrece un playtest opcional de GTC. Los escenarios de D26 que siguen corresponden a la planificación de noviembre.
 
 ## Dos caminos de publicación y negocio (D26)
 

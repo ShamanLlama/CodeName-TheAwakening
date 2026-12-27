@@ -6,18 +6,23 @@ está abierta sin sesión ni contraseña desde el 24 de noviembre de 2026. La fi
 ## Publicación del 27 de diciembre de 2026
 
 - **0.15.0** · commit `2a8ec18` · Unity 6000.3.25f1 · WebGL gzip · `alignment-13`.
-- **Upload** `22036415` · `the-awakening-0.15.0-web.zip` · SHA-256 `126fe6150b1345070c4e39dd708502da84e46adf99cd8fa3d848ed42adfe8326`.
-- La exportación usa el archivo `playtest-config.json` del repositorio con `enabled: false`. No se abrió una ronda de GTC. El [registro de versiones](versiones.md) detalla los requisitos para una futura ronda.
-- El único archivo jugable es la 0.15.0. La 0.11.0, upload `21330434`, se conserva oculta. Para restaurarla, marcarla como jugable, ocultar la 0.15.0, corregir la descripción y comprobar **Run game** sin sesión. La ronda de 0.11.0 tenía cierre previsto para el 26 de diciembre.
+- **Upload jugable** `22039438` · `the-awakening-0.15.0-pilot.zip` · SHA-256 `03d576cf932bc336056e0243b73823f27c2b4c98da7f9896f314d326965af3fd`.
+- [Ronda pública de GTC](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/a2020451-ca62-464a-8e3e-b7b5a848a141/) · build `b188a212-eaa7-4766-9fc4-e62512fa148a` · adaptador `awakening-8`. Abrió el 27 de diciembre a las 12:22 y cierra el 10 de enero de 2027 a las 12:25 de Ecuador continental (17:25 UTC). El receptor admite envíos tardíos hasta el 17 de enero a la misma hora.
+- La exportación activa la participación opcional solo en la copia de compilación. El repositorio conserva `playtest-config.json` desactivado. La primera exportación del día, sin GTC, queda oculta como respaldo (`22036415`, `the-awakening-0.15.0-web.zip`, SHA-256 `126fe6150b1345070c4e39dd708502da84e46adf99cd8fa3d848ed42adfe8326`).
+- Para volver a la demo sin GTC, pausar la ronda, marcar `22036415` como jugable, ocultar `22039438`, quitar el aviso de participación y verificar **Run game** sin sesión. La 0.11.0 (`21330434`) sigue oculta.
 - La 0.12.0 quedó como [preparación histórica](itch-0.12.0.md). Nunca sustituyó a la 0.11.0.
 
 ## Verificación
 
 Pasaron 463 pruebas de .NET, 20 de Unity EditMode y las pruebas de almacenamiento de Chromium.
-En la exportación local se fundó la primera célula en Oceanía y se llegó a febrero de 1908
-sin errores ni solicitudes a GTC. En itch.io, desde una sesión privada, **Run game** abrió
-`https://html-classic.itch.zone/html/22036415/index.html`. La portada mostró **v0.15.0**.
-**Begin** abrió la guía y **G** mostró las ocho regiones con sus requisitos de apoyo.
+En Chromium local se fundó la primera célula sin compartir y no hubo solicitudes a GTC.
+Al aceptar, la exportación generó tres eventos iniciales. Se interceptó el lote y se validó
+contra el contrato. El [registro de versiones](versiones.md) detalla la prueba de recepción en producción.
+
+Desde una sesión privada en itch.io, **Run game** abrió
+`https://html-classic.itch.zone/html/22039438/index.html`. La portada mostró **v0.15.0**
+y reconoció la partida de la primera exportación del día. Al empezar otra, **Play without sharing**
+apareció seleccionada por defecto y permitió llegar al mapa. La ronda pública siguió sin partidas.
 
 Los seis archivos respondieron con HTTP 200. Los SHA-256 del icono y el cargador coincidieron
 directamente con el ZIP. Los tres archivos `.unityweb` coincidieron al descomprimir gzip.
@@ -45,7 +50,11 @@ When the census clerk comes looking for forty names, another congregation can ha
 
 **Phone:** play sideways in full screen and pick an interface size of 160% or 200% on the start screen (also in the menu). Tap a power to read what it does and why it is unavailable, then use the button below it to perform it. Pinch the map to zoom and drag to move it.
 
-**Feedback** · Which congregation gave up its followers, and why did you choose it? Tell us in the comments below. This version does not send playtest data to GTC.
+**Optional playtest** · The round runs through January 10, 2027 at 17:25 UTC. When you first select **Begin**, choose **Play without sharing** or **Join the playtest & play**. Both start the game. If you join, GTC Playtest Lab receives your difficulty, world seed, story options shown and which you can afford, choices, resources, progress, session times and any end-of-run comment. GTC uses a random ID for this round and collects no name or email. Detailed records are kept for six months. Keep personal details out of your seed and comments.
+
+Change your choice on this device under **Menu → GTC Playtest Lab**. Stopping clears unsent records from the active save. It does not delete records GTC already received. If you play without sharing, the game sends no playtest data for that run.
+
+**Feedback** · Which congregation gave up its followers, and why did you choose it? Leave a comment below or, if you joined the playtest, at the end of your run.
 
 ### Earlier updates
 
@@ -71,4 +80,4 @@ When the census clerk comes looking for forty names, another congregation can ha
 >
 > Play in English: https://shamanllamagames.itch.io/the-awakening-of-cthulhu
 >
-> Allow 15–30 minutes. This version does not send playtest data to GTC.
+> Allow 15–30 minutes. Joining the GTC playtest is optional. You can play without sharing.

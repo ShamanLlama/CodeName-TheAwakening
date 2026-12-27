@@ -59,7 +59,7 @@ alineación astral o la humanidad descubra la red.
 - **Base jugable.** Unity 6.3 LTS. El prototipo incluye la agenda de Cthulhu, los poderes
   ligados a los altares y la comparación territorial del sacrificio.
 - **Distribución.** La [demo pública](https://shamanllamagames.itch.io/the-awakening-of-cthulhu)
-  ofrece la 0.15.0 sin captura de datos de GTC Playtest Lab.
+  ofrece la 0.15.0 con participación opcional en GTC Playtest Lab.
 
 - **Duración actual y objetivo:** unos 7,5 minutos de simulación a 1× sin pausas; el objetivo
   confirmado es de 15 a 30 minutos por partida contando pausas y planificación (D02). En
@@ -1288,7 +1288,7 @@ la agenda de decisiones y las tres fases del rito final. El prototipo 0.15.0 añ
 previsión del sacrificio, la comparación en el mapa y la elección de quién paga el censo.
 
 La [demo pública](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) usa la 0.15.0
-(`alignment-13`). La captura `awakening-8` está desactivada en esta exportación.
+(`alignment-13`). La captura `awakening-8` requiere el consentimiento del jugador.
 El [registro de versión](playtests/versiones.md) documenta 463 pruebas de .NET, la integración
 de interfaz de Linux y 60 combinaciones de pantalla, escala y controles. Queda por comprobar
 con jugadores si la comparación mejora la decisión y si recuerdan a la célula que pagó.
@@ -1353,7 +1353,7 @@ Los ítems diferidos y el backlog de futuras features están en [09. Open proble
 La [demo gratuita en inglés](https://shamanllamagames.itch.io/the-awakening-of-cthulhu)
 está abierta desde el 24 de noviembre de 2026. La [versión publicada](playtests/versiones.md) usa
 `alignment-13` e incluye la comparación de sacrificios y el traslado del censo. Esta demo
-recibe comentarios en itch.io y tiene la captura de GTC desactivada. Los escenarios de D26 que siguen corresponden a la planificación de noviembre.
+recibe comentarios en itch.io y ofrece un playtest opcional de GTC. Los escenarios de D26 que siguen corresponden a la planificación de noviembre.
 
 ### Dos caminos de publicación y negocio (D26)
 

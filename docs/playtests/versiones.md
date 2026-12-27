@@ -16,7 +16,7 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.15.0 | 2026-12-27 | `2a8ec18` | `alignment-13` | `awakening-8` | Sin ronda, captura desactivada | [Demo pública en itch.io](itch-page.md), upload `22036415` |
+| 0.15.0 | 2026-12-27 | `2a8ec18` | `alignment-13` | `awakening-8` | [0.15.0 demo público · ¿Qué congregación paga?](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/a2020451-ca62-464a-8e3e-b7b5a848a141/), cierre 2027-01-10 17:25 UTC | [Demo pública en itch.io](itch-page.md), upload `22039438` |
 | 0.14.1 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-12` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
 | 0.14.0 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-12` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
 | 0.13.0 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-11` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
@@ -69,12 +69,20 @@ comprobar si el jugador identifica qué altar puede sostener antes de perder 40 
   escala y controles del ejecutable Linux de desarrollo.
   Las diez trazas de referencia solo cambiaron en identificador de reglas y textos de previsión
   o crónica. Queda por probar con personas si 70/75 frente a 80/75 cambia el destino elegido.
-- El 27 de diciembre se publicó [la demo WebGL](itch-page.md) desde `2a8ec18` con la captura
-  desactivada. Conserva los ajustes de 0.11.0 y requiere una partida nueva desde esa versión.
-  Los comentarios se reciben en itch.io. Los lotes de prueba anteriores son sintéticos.
-- Para una futura exportación con GTC, desplegar primero las migraciones hasta
-  `0019_alignment_13`, crear una build y una ronda propias y verificar consentimiento y recepción.
-  No reutilizar la ronda de 0.12.0.
+- El 27 de diciembre se publicó [la demo WebGL](itch-page.md) desde `2a8ec18`. La segunda
+  exportación del día habilita el playtest opcional y mantiene las reglas y guardados de la
+  primera. Desde 0.11.0 se conservan los ajustes y hace falta empezar otra partida.
+- El [receptor de GTC](https://github.com/GTC-edu/gtc-main-web/commit/727a815676dccf21b91d1c90fbabe506c0677f47)
+  pasó 184 pruebas de playtests, con 10 omitidas. Railway desplegó `727a815` y se comprobaron
+  las migraciones `0017_alignment_11`, `0018_alignment_12` y `0019_alignment_13` en producción.
+- Con la cabecera de origen de itch.io, la solicitud previa recibió 204 y ambas rondas en pausa devolvieron
+  503. Para probar la recepción se sustituyeron solo los identificadores de ronda y colección
+  del lote inicial de WebGL por los de [QA](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/5ca01dac-4e2b-41aa-b8f5-cf9b305eb6de/).
+  Se obtuvo 201 y luego 200 con el mismo recibo. Quedaron una partida, tres eventos y un recibo.
+  QA quedó cerrada y en pausa. Excluirla de las mediciones.
+- Al abrir la ronda pública y probar en itch.io sin compartir, el contador siguió en cero.
+  Queda por observar la primera partida voluntaria. Comparar la región de `page_opened` con
+  la de `yield_names` y contrastar los comentarios por dificultad.
 
 ### 0.14.1 — Avisos del rito, guardados y captura
 
