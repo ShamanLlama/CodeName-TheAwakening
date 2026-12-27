@@ -4,7 +4,7 @@
 
 ## Quién paga el costo
 
-**D28 · Prototipo local 0.15.0.** La pregunta al gastar 40 fieles es qué congregación puede
+**D28 · Demo 0.15.0.** La pregunta al gastar 40 fieles es qué congregación puede
 perderlos sin comprometer el despertar. La [revisión de seis direcciones](Propuestas_de_diseno.md)
 propuso tres cambios. Los dos primeros aclaran decisiones existentes. El tercero cambia una regla.
 

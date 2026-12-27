@@ -1,14 +1,13 @@
 # Público, distribución y negocio
 
-**27 de diciembre de 2026 · Demo pública 0.11.0 · Prototipo local 0.15.0**
+**27 de diciembre de 2026 · Demo pública 0.15.0**
 
 ## Estado actual de distribución
 
 La [demo gratuita en inglés](https://shamanllamagames.itch.io/the-awakening-of-cthulhu)
-está abierta desde el 24 de noviembre de 2026. La participación en GTC Playtest Lab
-es opcional. La [versión publicada](../../playtests/versiones.md) conserva las reglas
-`alignment-9`. La comparación de sacrificios y el traslado del censo pertenecen a la
-versión local. Los escenarios de D26 que siguen corresponden a la planificación de noviembre.
+está abierta desde el 24 de noviembre de 2026. La [versión publicada](../../playtests/versiones.md) usa
+`alignment-13` e incluye la comparación de sacrificios y el traslado del censo. Esta demo
+recibe comentarios en itch.io y tiene la captura de GTC desactivada. Los escenarios de D26 que siguen corresponden a la planificación de noviembre.
 
 ## Dos caminos de publicación y negocio (D26)
 

@@ -6,10 +6,10 @@ The game is set in a lamp-lit cult archive from 1908 to 1926: the map is an old 
 
 ## Status
 
-- **Local version 0.15.0** (sacrifice forecasts, map comparison and a choice of census payer). The public browser demo remains on **0.11.0**. Local rules `alignment-13`. Changes per build are in the [version log](docs/playtests/versiones.md).
+- **Version 0.15.0** (`alignment-13`) is live on itch.io. Preview sacrifices, compare altar support with **G** and choose which congregation gives up forty names in the census. Players coming from the previous public demo (0.11.0) keep their settings and start a new run. Changes per build are in the [version log](docs/playtests/versiones.md).
 - **Engine:** Unity 6.3 LTS (6000.3.25f1) since 0.5.0. Versions 0.2.0–0.4.0 were made in Godot 4.7. They stay in `godot/` and on the `godot` branch until that version is retired.
 - **Release:** a free, short, complete game, released mainly on **Steam** as a desktop build (Linux now, Windows later).
-- **Public demo:** the free browser demo is on [itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu), open without a password since 2026-11-24. The game is still in development. Each build gets its own round in GTC Playtest Lab, and data is recorded only with the player's consent.
+- **Public demo:** the free browser demo is on [itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu), open without a password since 2026-11-24. The game is still in development. The [0.15.0 WebGL build](docs/playtests/itch-page.md) has GTC Playtest Lab disabled. Players can leave feedback on itch.io.
 
 The design, the decisions taken and the open questions are in the [GDD](docs/gdd/README.md), written in Spanish.
 

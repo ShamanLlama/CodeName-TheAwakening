@@ -1,6 +1,6 @@
 # The Awakening 0.12.0 · Preparación para itch.io
 
-**24 de diciembre de 2026 · Sin publicar.** La demo pública sigue en 0.11.0. La [ronda de 0.12.0](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/8ad54a8b-d6b1-403c-843c-815480edbd35/) está en borrador y en pausa, sin fecha de cierre. Usa el receptor de GTC en producción. No requiere Playtest Lab Cloud.
+**Archivo del 24 de diciembre de 2026 · Sin publicar.** La [0.15.0](itch-page.md) sustituyó directamente a la 0.11.0. Los pasos y textos siguientes se conservan como referencia histórica. La [ronda de 0.12.0](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/8ad54a8b-d6b1-403c-843c-815480edbd35/) está en borrador y en pausa, sin fecha de cierre. Usa el receptor de GTC en producción. No requiere Playtest Lab Cloud.
 
 ## El día de publicación
 

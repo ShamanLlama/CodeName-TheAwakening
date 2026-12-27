@@ -1,6 +1,6 @@
 # 05 — Oposición, amenazas y oportunidades
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 El mundo no es una IA rival independiente, sino un sistema de presión determinista
 (`Director.Tick`) que reacciona a lo visible y arriesgado que se vuelve tu culto.

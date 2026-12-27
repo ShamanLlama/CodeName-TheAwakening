@@ -4,8 +4,7 @@
 
 | Versión | Reglas | Alcance |
 | --- | --- | --- |
-| Prototipo local 0.15.0 | `alignment-13` | Diseño jugable descrito en este documento. Pendiente de validación con jugadores |
-| [Demo de itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) 0.11.0 | `alignment-9` | Versión pública anterior a la agenda del pacto y el censo |
+| [Demo de itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) 0.15.0 | `alignment-13` | Comparación de sacrificios y elección de quién paga el censo. Pendiente de validación con jugadores |
 
 **¿Qué congregación pagará el próximo paso hacia el despertar?** En la carta puedes comparar
 el efecto de perder 40 fieles. En Rites el sacrificio genera poder. En el censo la pérdida puede
@@ -41,7 +40,7 @@ y el [historial de versiones](playtests/versiones.md).
 
 ## 1. Resumen y visión
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 ### Concepto en una frase
 
@@ -60,7 +59,7 @@ alineación astral o la humanidad descubra la red.
 - **Base jugable.** Unity 6.3 LTS. El prototipo incluye la agenda de Cthulhu, los poderes
   ligados a los altares y la comparación territorial del sacrificio.
 - **Distribución.** La [demo pública](https://shamanllamagames.itch.io/the-awakening-of-cthulhu)
-  sigue en 0.11.0. El registro de pruebas en GTC Playtest Lab es opcional.
+  ofrece la 0.15.0 sin captura de datos de GTC Playtest Lab.
 
 - **Duración actual y objetivo:** unos 7,5 minutos de simulación a 1× sin pausas; el objetivo
   confirmado es de 15 a 30 minutos por partida contando pausas y planificación (D02). En
@@ -121,7 +120,7 @@ Fuentes: [README](../README.md), [01. Overview](gdd/01-overview.md),
 
 ## 2. Los tres Old Gods
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 Cthulhu es el único dios jugable. La [base técnica](gdd/08_Programacion_y_Technical_Design/Base_tecnica.md)
 describe cómo registrar otro dios y qué sistemas comparten. Nyarlathotep y Shub-Niggurath
@@ -159,7 +158,7 @@ y el rito final. Las condiciones concretas de los otros dos dioses siguen abiert
 
 ## 3. Reglas generales y flujo de partida
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 ### Premisa mecánica
 
@@ -313,7 +312,7 @@ creciente (`Balance.SiteDreadCosts`: **60, 100, 160**) e iniciar el rito final
 
 #### El sacrificio como intercambio central
 
-**Previsión local 0.15.0.** El expediente compara dos tasas netas del mismo instante, antes
+**Previsión de 0.15.0.** El expediente compara dos tasas netas del mismo instante, antes
 y después de la orden. Descuenta mantenimiento y aplica la penalización de Awareness al ingreso
 bruto mundial. Perder 40 fieles que tributan resta 0,56 brutos al mes. Con 30 de Awareness
 y todo lo demás igual, la caída neta es 0,56 × (1 − 30/150) = **0,448**. La interfaz muestra
@@ -378,7 +377,7 @@ revalida la vista previa antes de cobrar nada.
 
 ## 5. Población, Mysticism y Madness
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 ### Los cinco grupos poblacionales
 
@@ -482,7 +481,7 @@ esa región se destruye por completo, incluida su inversión.
 
 ## 6. Visibilidad, exposición y awareness
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 Cada orden puede dejar evidencia en una región, aumentar el conocimiento mundial o hacer ambas cosas.
 
@@ -568,7 +567,7 @@ pública puede volver a la clandestinidad.
 
 ## 7. Oposición, amenazas y oportunidades
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 El mundo no es una IA rival independiente, sino un sistema de presión determinista
 (`Director.Tick`) que reacciona a lo visible y arriesgado que se vuelve tu culto.
@@ -782,7 +781,7 @@ que ninguna partida completa el árbol. Cada talento tomado registra y muestra l
 
 ## 9. Mapa estratégico y ritmo de partida
 
-**Versión 0.6 · 2026-12-27 · Prototipo local 0.15.0 · `alignment-13`.** Duración objetivo de 15–30 min con pausas, pendiente de validación.
+**Versión 0.6 · 2026-12-27 · Demo 0.15.0 · `alignment-13`.** Duración objetivo de 15–30 min con pausas, pendiente de validación.
 
 ### Decisiones territoriales en 0.15.0
 
@@ -1134,12 +1133,12 @@ reemplaza la banda sonora contratada.
 
 ## 13. Base técnica y límites
 
-**Versión 0.9 · 2026-12-27 · Juego local 0.15.0 · Unity 6.3 LTS · `alignment-13`**
+**Versión 0.9 · 2026-12-27 · Juego 0.15.0 · Unity 6.3 LTS · `alignment-13`**
 
 ### Motor y módulos
 
 El juego vive en `unity/` desde 0.5.0. Usa C#, UI Toolkit y Unity 6000.3.25f1.
-La demo pública sigue en 0.11.0. Las pruebas de regresión usan las trazas de
+Las pruebas de regresión usan las trazas de
 `core-tests/golden/` y los guiones originales de `godot/tests/golden/`.
 El prototipo en `src/` es histórico.
 
@@ -1279,7 +1278,7 @@ automatizadas (`unity/shots.sh --check-ui 1`), chequeo de layout (`unity/layout-
 
 ## 14. Alcance, roadmap de 12 meses y validación
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 ### Alcance jugable y validación
 
@@ -1288,8 +1287,8 @@ poderes que se abren al preparar altares, amenazas, oportunidades, el recorrido 
 la agenda de decisiones y las tres fases del rito final. El prototipo 0.15.0 añade la
 previsión del sacrificio, la comparación en el mapa y la elección de quién paga el censo.
 
-La [demo pública](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) sigue en 0.11.0
-(`alignment-9`, `awakening-7`). El prototipo local usa `awakening-8` y sigue sin ronda pública.
+La [demo pública](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) usa la 0.15.0
+(`alignment-13`). La captura `awakening-8` está desactivada en esta exportación.
 El [registro de versión](playtests/versiones.md) documenta 463 pruebas de .NET, la integración
 de interfaz de Linux y 60 combinaciones de pantalla, escala y controles. Queda por comprobar
 con jugadores si la comparación mejora la decisión y si recuerdan a la célula que pagó.
@@ -1347,15 +1346,14 @@ Los ítems diferidos y el backlog de futuras features están en [09. Open proble
 
 ## 15. Público, distribución y negocio
 
-**27 de diciembre de 2026 · Demo pública 0.11.0 · Prototipo local 0.15.0**
+**27 de diciembre de 2026 · Demo pública 0.15.0**
 
 ### Estado actual de distribución
 
 La [demo gratuita en inglés](https://shamanllamagames.itch.io/the-awakening-of-cthulhu)
-está abierta desde el 24 de noviembre de 2026. La participación en GTC Playtest Lab
-es opcional. La [versión publicada](playtests/versiones.md) conserva las reglas
-`alignment-9`. La comparación de sacrificios y el traslado del censo pertenecen a la
-versión local. Los escenarios de D26 que siguen corresponden a la planificación de noviembre.
+está abierta desde el 24 de noviembre de 2026. La [versión publicada](playtests/versiones.md) usa
+`alignment-13` e incluye la comparación de sacrificios y el traslado del censo. Esta demo
+recibe comentarios en itch.io y tiene la captura de GTC desactivada. Los escenarios de D26 que siguen corresponden a la planificación de noviembre.
 
 ### Dos caminos de publicación y negocio (D26)
 
@@ -1403,7 +1401,7 @@ Véanse [Decisiones pendientes](gdd/00_Indice_y_Control/Decisiones_pendientes.md
 
 ## 16. Problemas abiertos y futuras features
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 ### Prueba pendiente de D28
 
@@ -1427,7 +1425,7 @@ Comprobar si el jugador entiende a tiempo cómo formar la protección de 48 mese
 anticipar la próxima visita de Vale. Observar si sacrifica una cuarta célula durante el rito,
 si detecta cuándo perdería el tercer altar y si cambia su expansión según la región de inicio.
 La estrategia de la Mano Oculta sigue ganando con frecuencia en la ruta fija del bot. Falta
-medir otras rutas y decisiones humanas. La demo pública conserva las reglas de 0.11.0.
+medir otras rutas y decisiones humanas.
 
 ### 1. Preguntas para las sesiones con jugadores
 
@@ -1500,7 +1498,7 @@ el diseño, los datos de la beta abierta y el camino de producción activo:
 
 ## 17. Glosario
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 Los términos en español ayudan a conversar sobre el diseño; los términos en inglés reflejan
 la interfaz y el código actuales sin comprometer todavía una localización.
@@ -1541,4 +1539,4 @@ la interfaz y el código actuales sin comprometer todavía una localización.
 | Director | Sistema determinista con semilla (`Director.cs`) que programa amenazas y oportunidades |
 | Seed | Semilla aleatoria que hace reproducible una partida junto con la secuencia de acciones |
 | Old God | Dios Antiguo jugable. Hoy solo existe Cthulhu; en el Camino 2 (Unity Grant) se planea sumar 1 o 2 adicionales para variar reglas y rejugabilidad (futuro) |
-| `alignment-13` | Reglas locales de 0.15.0. La demo 0.11.0 usa `alignment-9`. El historial completo vive en [versiones.md](playtests/versiones.md) |
+| `alignment-13` | Reglas de la demo pública 0.15.0. El historial completo vive en [versiones.md](playtests/versiones.md) |

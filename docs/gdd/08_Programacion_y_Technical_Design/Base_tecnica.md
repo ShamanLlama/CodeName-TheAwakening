@@ -1,11 +1,11 @@
 # Base técnica y límites
 
-**Versión 0.9 · 2026-12-27 · Juego local 0.15.0 · Unity 6.3 LTS · `alignment-13`**
+**Versión 0.9 · 2026-12-27 · Juego 0.15.0 · Unity 6.3 LTS · `alignment-13`**
 
 ## Motor y módulos
 
 El juego vive en `unity/` desde 0.5.0. Usa C#, UI Toolkit y Unity 6000.3.25f1.
-La demo pública sigue en 0.11.0. Las pruebas de regresión usan las trazas de
+Las pruebas de regresión usan las trazas de
 `core-tests/golden/` y los guiones originales de `godot/tests/golden/`.
 El prototipo en `src/` es histórico.
 

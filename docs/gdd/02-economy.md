@@ -56,7 +56,7 @@ creciente (`Balance.SiteDreadCosts`: **60, 100, 160**) e iniciar el rito final
 
 ### El sacrificio como intercambio central
 
-**Previsión local 0.15.0.** El expediente compara dos tasas netas del mismo instante, antes
+**Previsión de 0.15.0.** El expediente compara dos tasas netas del mismo instante, antes
 y después de la orden. Descuenta mantenimiento y aplica la penalización de Awareness al ingreso
 bruto mundial. Perder 40 fieles que tributan resta 0,56 brutos al mes. Con 30 de Awareness
 y todo lo demás igual, la caída neta es 0,56 × (1 − 30/150) = **0,448**. La interfaz muestra

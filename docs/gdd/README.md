@@ -1,6 +1,6 @@
 # The Awakening of Cthulhu — GDD
 
-**Versión documental 0.7 · 2026-12-27 · Prototipo local 0.15.0 · Unity 6.3 LTS · `alignment-13`**
+**Versión documental 0.7 · 2026-12-27 · Demo 0.15.0 · Unity 6.3 LTS · `alignment-13`**
 
 Este es el GDD de trabajo del juego de **Lucid Labworks Studio**. Adapta las plantillas de
 Game Time Continuum y separa con claridad **lo ya implementado** de **lo planeado para el futuro**.
@@ -9,8 +9,8 @@ una mezcla de **estrategia, narrativa y horror** con registro lovecraftiano de 1
 filosofía de diseño centrada en que el jugador tenga opciones reales y se sienta inteligente al
 resolver el juego (D25).
 
-La demo pública de itch.io es **0.11.0** (`alignment-9`). En este índice, «implementado»
-se refiere al prototipo local salvo que se indique otra versión. Los planes de producción
+La [demo de itch.io](../playtests/itch-page.md) usa **0.15.0** (`alignment-13`) sin captura de GTC.
+En este índice, «implementado» se refiere a esa versión salvo que se indique otra. Los planes de producción
 de D26 se conservan con su contexto.
 
 **[Seis propuestas de diseño](02_Game_Design/Propuestas_de_diseno.md)** reúne los seis informes
@@ -49,9 +49,9 @@ Para consultar o modificar una regla vigente, ve a su capítulo técnico (`01`�
 | 09 — Producción | [Alcance y validación](09_Produccion/Alcance_y_validacion.md) | Inventario actual, beta abierta, Camino 1 vs. Camino 2 (Unity Grant) y riesgos |
 | 10 — Público y negocio | [Público y distribución](10_Marketing_y_Negocio/Publico_y_distribucion.md) · [Estudio de mercado](../negocio/2026-12-23-estudio-de-mercado.md) | Demo público en itch.io, ruta a Steam, registros, eventos y análisis de competidores |
 
-## Referencia de reglas y cambios locales
+## Referencia de reglas y cambios
 
-La demo 0.11.0 usa `alignment-9`. El prototipo local **0.15.0** (`alignment-13`) mantiene el calendario
+La demo **0.15.0** (`alignment-13`) mantiene el calendario
 del [rito](06-ritual-sites.md). Permite [comparar sacrificios y elegir quién paga el censo](02_Game_Design/Experiencia_y_loops.md#quién-paga-el-costo).
 El [flujo de confirmación](07_UI_UX/Interfaz_y_accesibilidad.md#comparar-antes-de-confirmar) incluye mapa, teclado y pantalla táctil. Los capítulos de [oposición](05-opposition.md)
 y [ritmo de partida](03_Mapa_Estrategico/Mapa_y_ritmo.md) detallan la nueva frecuencia de

@@ -1,6 +1,6 @@
 # Resumen y visión
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 ## Concepto en una frase
 
@@ -19,7 +19,7 @@ alineación astral o la humanidad descubra la red.
 - **Base jugable.** Unity 6.3 LTS. El prototipo incluye la agenda de Cthulhu, los poderes
   ligados a los altares y la comparación territorial del sacrificio.
 - **Distribución.** La [demo pública](https://shamanllamagames.itch.io/the-awakening-of-cthulhu)
-  sigue en 0.11.0. El registro de pruebas en GTC Playtest Lab es opcional.
+  ofrece la 0.15.0 sin captura de datos de GTC Playtest Lab.
 
 - **Duración actual y objetivo:** unos 7,5 minutos de simulación a 1× sin pausas; el objetivo
   confirmado es de 15 a 30 minutos por partida contando pausas y planificación (D02). En

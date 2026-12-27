@@ -14,8 +14,8 @@
 
 La versión de trabajo es Markdown en `docs/gdd/`. El [índice](../README.md) es la
 entrada canónica. El [consolidado](../../GDD_consolidado.md) reúne los capítulos para
-lectura continua. La revisión 0.7 documenta las reglas locales `alignment-13`. La demo
-0.11.0 usa `alignment-9`. El [informe de propuestas](../02_Game_Design/Propuestas_de_diseno.md)
+lectura continua. La revisión 0.7 documenta las reglas `alignment-13` de la demo
+0.15.0. El [informe de propuestas](../02_Game_Design/Propuestas_de_diseno.md)
 conserva el diagnóstico de 0.14.1 y distingue las alternativas de la decisión D28.
 
 Para saber qué hace hoy el juego, manda el código en `unity/Assets/Awakening/Core/Rules/`.

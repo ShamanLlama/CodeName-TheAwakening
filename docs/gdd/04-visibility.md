@@ -1,6 +1,6 @@
 # 04. Visibilidad, exposición y awareness
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 Cada orden puede dejar evidencia en una región, aumentar el conocimiento mundial o hacer ambas cosas.
 

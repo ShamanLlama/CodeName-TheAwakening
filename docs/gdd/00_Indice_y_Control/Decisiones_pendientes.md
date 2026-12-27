@@ -1,6 +1,6 @@
 # Decisiones pendientes
 
-**Versión 1.2 · 2026-12-27.** D28 está implementada en el prototipo local y pendiente de prueba con jugadores. D07 sigue parcial.
+**Versión 1.2 · 2026-12-27.** D28 está implementada en la demo 0.15.0 y pendiente de prueba con jugadores. D07 sigue parcial.
 
 Este registro distingue las decisiones confirmadas de las preguntas abiertas y separa lo ya
 implementado de lo planeado para etapas futuras.
@@ -151,7 +151,7 @@ se tratará como mejora futura (bajo D25):
 | D25 | Filosofía de balance | Confirmada | Balance fino en fase tardía; en single-player importa que se sienta bien, dé opciones y haga sentir inteligente al jugador — 2026-11-25 | Game Design, balance y alcance |
 | D26 | Dos caminos de producción | Confirmada | Camino 1: solo Cthulhu, completo en itch.io (posible gratis). Camino 2: con Unity Grant $50k y equipo en Ecuador → arte/UI, audio/música, +1–2 Old Gods, eventos/redes, registro EC/US y Steam — 2026-11-25 | Visión, arte, audio, producción y negocio |
 | D27 | Agenda de eventos (`0.12.0`) | Confirmada e implementada (local) | Eventos anunciados por mes y recursos; el primero elige entre un mecenas (45) o una célula lejana y una opción excluye la otra. Amenazas y presagios los dirige el juego, con algo de azar. Etapa 2 después de una prueba con personas — 2026-12-22 | Game Design, narrativa y balance |
-| D28 | Elegir dónde pagar (`0.15.0`) | Implementada en el prototipo local, pendiente de playtest | [Previsión, comparación y censo](../02_Game_Design/Experiencia_y_loops.md#quién-paga-el-costo). Verificar si el apoyo cambia la elección y si se recuerda quién pagó. | [Seis propuestas](../02_Game_Design/Propuestas_de_diseno.md), mapa, narrativa, economía e interfaz |
+| D28 | Elegir dónde pagar (`0.15.0`) | Implementada en la demo, pendiente de playtest | [Previsión, comparación y censo](../02_Game_Design/Experiencia_y_loops.md#quién-paga-el-costo). Verificar si el apoyo cambia la elección y si se recuerda quién pagó. | [Seis propuestas](../02_Game_Design/Propuestas_de_diseno.md), mapa, narrativa, economía e interfaz |
 
 Los problemas observados y los ítems diferidos siguen en [09 — Open problems](../09-open-problems.md).
 

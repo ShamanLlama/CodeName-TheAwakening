@@ -16,7 +16,7 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.15.0 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-13` | `awakening-8` | Sin ronda nueva | Prototipo local, sin publicar |
+| 0.15.0 | 2026-12-27 | `2a8ec18` | `alignment-13` | `awakening-8` | Sin ronda, captura desactivada | [Demo pública en itch.io](itch-page.md), upload `22036415` |
 | 0.14.1 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-12` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
 | 0.14.0 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-12` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
 | 0.13.0 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-11` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
@@ -26,7 +26,7 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 | 0.12.0 | 2026-12-22 | Cambios locales sobre `b82aeba` | `alignment-10` | `awakening-8` | [0.12.0 demo público · La agenda del Dios](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/8ad54a8b-d6b1-403c-843c-815480edbd35/) · borrador en pausa | [ZIP verificado](itch-0.12.0.md), sin publicar |
 | 0.11.2 | 2026-12-17 | Cambios locales sobre `b82aeba` | `alignment-9` | `awakening-7` | Sin ronda nueva | Local, sin publicar |
 | 0.11.1 | 2026-12-12 | Cambios locales sobre `b82aeba` | `alignment-9` | `awakening-7` | Sin ronda nueva | Local, sin publicar |
-| 0.11.0 | 2026-12-11 | `6083f04`, exportada desde `0e4882d` | `alignment-9` | `awakening-7` | [0.11.0 demo público · ritmo de investigaciones y despertar](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/971f9708-3024-4e26-a416-9dbfe0522146/), abierta hasta 2026-12-26 04:25 UTC | En itch.io (demo público) |
+| 0.11.0 | 2026-12-11 | `6083f04`, exportada desde `0e4882d` | `alignment-9` | `awakening-7` | [0.11.0 demo público · ritmo de investigaciones y despertar](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/971f9708-3024-4e26-a416-9dbfe0522146/), con cierre previsto el 2026-12-26 04:25 UTC | Reemplazada por 0.15.0, oculta como respaldo |
 | 0.10.0 | 2026-12-11 | `75eab21` | `alignment-8` | `awakening-7` | Sin ronda | Prueba local de Linux, sin publicar |
 | 0.9.6 | 2026-12-09 | `ecc23a7` | `alignment-7` | `awakening-6` | «0.9.6 demo público · voz de archivo lovecraftiana», cerrada el 2026-12-12 (UTC) con 5 partidas | Reemplazada por 0.11.0 |
 | 0.9.5 | 2026-12-07 | `79cde40` | `alignment-7` | `awakening-6` | «0.9.5 demo público · comentarios completos», cerrada el 2026-12-09 (UTC) con 3 partidas | Reemplazada por 0.9.6 |
@@ -69,8 +69,12 @@ comprobar si el jugador identifica qué altar puede sostener antes de perder 40 
   escala y controles del ejecutable Linux de desarrollo.
   Las diez trazas de referencia solo cambiaron en identificador de reglas y textos de previsión
   o crónica. Queda por probar con personas si 70/75 frente a 80/75 cambia el destino elegido.
-- Antes de distribuir hay que desplegar el receptor con las migraciones hasta `0019_alignment_13`
-  y crear una build y una ronda propias. La demo pública sigue en 0.11.0.
+- El 27 de diciembre se publicó [la demo WebGL](itch-page.md) desde `2a8ec18` con la captura
+  desactivada. Conserva los ajustes de 0.11.0 y requiere una partida nueva desde esa versión.
+  Los comentarios se reciben en itch.io. Los lotes de prueba anteriores son sintéticos.
+- Para una futura exportación con GTC, desplegar primero las migraciones hasta
+  `0019_alignment_13`, crear una build y una ronda propias y verificar consentimiento y recepción.
+  No reutilizar la ronda de 0.12.0.
 
 ### 0.14.1 — Avisos del rito, guardados y captura
 

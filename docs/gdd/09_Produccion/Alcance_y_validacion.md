@@ -1,6 +1,6 @@
 # Alcance, roadmap y validación
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 ## Alcance jugable y validación
 
@@ -9,8 +9,8 @@ poderes que se abren al preparar altares, amenazas, oportunidades, el recorrido 
 la agenda de decisiones y las tres fases del rito final. El prototipo 0.15.0 añade la
 previsión del sacrificio, la comparación en el mapa y la elección de quién paga el censo.
 
-La [demo pública](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) sigue en 0.11.0
-(`alignment-9`, `awakening-7`). El prototipo local usa `awakening-8` y sigue sin ronda pública.
+La [demo pública](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) usa la 0.15.0
+(`alignment-13`). La captura `awakening-8` está desactivada en esta exportación.
 El [registro de versión](../../playtests/versiones.md) documenta 463 pruebas de .NET, la integración
 de interfaz de Linux y 60 combinaciones de pantalla, escala y controles. Queda por comprobar
 con jugadores si la comparación mejora la decisión y si recuerdan a la célula que pagó.

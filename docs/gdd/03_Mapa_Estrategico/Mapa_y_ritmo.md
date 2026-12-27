@@ -1,6 +1,6 @@
 # Mapa estratégico y ritmo de partida
 
-**Versión 0.6 · 2026-12-27 · Prototipo local 0.15.0 · `alignment-13`.** Duración objetivo de 15–30 min con pausas, pendiente de validación.
+**Versión 0.6 · 2026-12-27 · Demo 0.15.0 · `alignment-13`.** Duración objetivo de 15–30 min con pausas, pendiente de validación.
 
 ## Decisiones territoriales en 0.15.0
 

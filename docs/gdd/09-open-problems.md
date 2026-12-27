@@ -1,6 +1,6 @@
 # 09 — Problemas abiertos e ítems diferidos
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 ## Prueba pendiente de D28
 
@@ -24,7 +24,7 @@ Comprobar si el jugador entiende a tiempo cómo formar la protección de 48 mese
 anticipar la próxima visita de Vale. Observar si sacrifica una cuarta célula durante el rito,
 si detecta cuándo perdería el tercer altar y si cambia su expansión según la región de inicio.
 La estrategia de la Mano Oculta sigue ganando con frecuencia en la ruta fija del bot. Falta
-medir otras rutas y decisiones humanas. La demo pública conserva las reglas de 0.11.0.
+medir otras rutas y decisiones humanas.
 
 ## 1. Preguntas para las sesiones con jugadores
 

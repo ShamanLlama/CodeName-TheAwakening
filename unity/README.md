@@ -1,6 +1,6 @@
 # The Awakening of Cthulhu: Unity build
 
-Local build 0.15.0 uses Unity 6000.3.25f1 (6.3 LTS), `alignment-13` and playtest adapter `awakening-8`. The original 0.5.0 port preserved the rules and saves from Godot 0.4.0. Plan in [docs/unity/plan-migracion.md](../docs/unity/plan-migracion.md); what was verified and how to repeat it in [docs/unity/verificacion.md](../docs/unity/verificacion.md). `godot/` stays as the reference until it is retired; the `godot` branch keeps that version.
+The [public WebGL build](../docs/playtests/itch-page.md) of 0.15.0 uses Unity 6000.3.25f1 (6.3 LTS), `alignment-13` and playtest adapter `awakening-8`. The original 0.5.0 port preserved the rules and saves from Godot 0.4.0. Plan in [docs/unity/plan-migracion.md](../docs/unity/plan-migracion.md); what was verified and how to repeat it in [docs/unity/verificacion.md](../docs/unity/verificacion.md). `godot/` stays as the reference until it is retired; the `godot` branch keeps that version.
 
 ## Layout
 

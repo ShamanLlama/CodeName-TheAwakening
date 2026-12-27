@@ -1,6 +1,6 @@
 # Los tres Old Gods (Dioses Antiguos)
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 Cthulhu es el único dios jugable. La [base técnica](../08_Programacion_y_Technical_Design/Base_tecnica.md)
 describe cómo registrar otro dios y qué sistemas comparten. Nyarlathotep y Shub-Niggurath

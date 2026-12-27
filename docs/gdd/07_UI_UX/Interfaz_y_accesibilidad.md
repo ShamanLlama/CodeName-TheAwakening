@@ -1,7 +1,7 @@
 # Interfaz, aprendizaje y accesibilidad
 
-**Versión 1.5 · 2026-12-27 · Unity UI Toolkit 0.15.0 local**
-La demo pública sigue en 0.11.0. Queda por validar la comprensión con jugadores y la precisión táctil en teléfono físico.
+**Versión 1.5 · 2026-12-27 · Unity UI Toolkit 0.15.0**
+Queda por validar la comprensión con jugadores y la precisión táctil en teléfono físico.
 
 ## Comparar antes de confirmar
 

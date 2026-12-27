@@ -1,6 +1,6 @@
 # 03. Población, Mysticism y Madness
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 ## Los cinco grupos poblacionales
 

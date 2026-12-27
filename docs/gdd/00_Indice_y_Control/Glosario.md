@@ -1,6 +1,6 @@
 # Glosario de trabajo
 
-**27 de diciembre de 2026 · Prototipo local 0.15.0 · `alignment-13`**
+**27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
 Los términos en español ayudan a conversar sobre el diseño; los términos en inglés reflejan
 la interfaz y el código actuales sin comprometer todavía una localización.
@@ -41,6 +41,6 @@ la interfaz y el código actuales sin comprometer todavía una localización.
 | Director | Sistema determinista con semilla (`Director.cs`) que programa amenazas y oportunidades |
 | Seed | Semilla aleatoria que hace reproducible una partida junto con la secuencia de acciones |
 | Old God | Dios Antiguo jugable. Hoy solo existe Cthulhu; en el Camino 2 (Unity Grant) se planea sumar 1 o 2 adicionales para variar reglas y rejugabilidad (futuro) |
-| `alignment-13` | Reglas locales de 0.15.0. La demo 0.11.0 usa `alignment-9`. El historial completo vive en [versiones.md](../../playtests/versiones.md) |
+| `alignment-13` | Reglas de la demo pública 0.15.0. El historial completo vive en [versiones.md](../../playtests/versiones.md) |
 
 [Volver al índice](../README.md)
