@@ -10,7 +10,7 @@ mkdir -p -- "$playtest_output"
 playtest_output="$(cd -- "$playtest_output" && pwd)"
 AWAKENING_PLAYTEST_BATCH_OUTPUT="$playtest_output" "${DOTNET:-$HOME/.dotnet/dotnet}" test "$playtest_root/core-tests/Tests" --filter 'FullyQualifiedName~PlaytestContractTests|FullyQualifiedName~PlaytestAlignment5Tests|FullyQualifiedName~PlaytestAlignment6Tests|FullyQualifiedName~PlaytestAlignment7Tests|FullyQualifiedName~PlaytestAlignment8Exports|FullyQualifiedName~GameSessionTests.GameCommandsEmitActualCostsAndPreserveGoldenOutcomes'
 cd -- "$playtest_lab"
-# playtest-lab ships the Awakening adapters as an optional reference package.
+# Current GTC and standalone Lab both load the Awakening registry.
 playtest_registry=()
 if [[ -f adapters_builtin/awakening.registry.json ]]; then playtest_registry=(--registry adapters_builtin); fi
 for playtest_batch in "$playtest_output"/batch-*.json; do
@@ -23,7 +23,9 @@ else
     playtest_result=$?
     if [[ "$playtest_result" -ne 1 ]]; then exit "$playtest_result"; fi
 fi
-if [[ -f apps/playtests/configuration.py ]]; then
-    PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -I "$playtest_root/core-tests/check-playtest-receiver.py" "$playtest_lab" "$playtest_output"
+# Only standalone Lab provides the config.settings module used by the receiver check.
+# GTC shares the playtests app but selects settings from a package.
+if [[ -f config/settings.py ]]; then
+    PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -I "$playtest_root/core-tests/check-playtest-receiver.py" "$PWD" "$playtest_output"
 fi
 printf 'Validated batches and expected rejection in %s\n' "$playtest_output"
