@@ -6,10 +6,10 @@ The game is set in a lamp-lit cult archive from 1908 to 1926: the map is an old 
 
 ## Status
 
-- **Version 0.15.0** (`alignment-13`) is live on itch.io. Preview sacrifices, compare altar support with **G** and choose which congregation gives up forty names in the census. Players coming from the previous public demo (0.11.0) keep their settings and start a new run. Changes per build are in the [version log](docs/playtests/versiones.md).
+- **Version 0.15.1** (`alignment-13`) is live on itch.io. The interface is redrawn as an engraved 1908 archive, and every order states what it brings, costs and loses before you confirm it. Rules and saves are those of 0.15.0. Changes per build are in the [version log](docs/playtests/versiones.md).
 - **Engine:** Unity 6.3 LTS (6000.3.25f1) since 0.5.0. Versions 0.2.0–0.4.0 were made in Godot 4.7. They stay in `godot/` and on the `godot` branch until that version is retired.
 - **Release:** a free, short, complete game, released mainly on **Steam** as a desktop build (Linux now, Windows later).
-- **Public demo:** the free browser demo is on [itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu), open without a password since 2026-11-24. The game is still in development. The [0.15.0 WebGL build](docs/playtests/itch-page.md) offers an optional GTC playtest until January 10, 2027 at 17:25 UTC. Choose **Play without sharing** to start without sending playtest data. Players can also leave feedback on itch.io.
+- **Public demo:** the free browser demo is on [itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu), open without a password since 2026-11-24. The game is still in development. The [0.15.1 WebGL build](docs/playtests/itch-page.md) offers an optional GTC playtest until January 13, 2027 at 17:00 UTC. Choose **Play without sharing** to start without sending playtest data. Players can also leave feedback on itch.io.
 
 The design, the decisions taken and the open questions are in the [GDD](docs/gdd/README.md), written in Spanish.
 

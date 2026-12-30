@@ -23,7 +23,7 @@ mapa, grano de papel y luz de lámpara generados en memoria al iniciar), sin ilu
 assets artísticos dedicados. Incluye indicadores legibles en mapa para seguidores, alertas,
 regiones con `Madness` (`MAD N%`, velado violeta) y sitios acelerados (anillo y `>>`).
 
-## Materiales, grabado y láminas (0.15.1, local)
+## Materiales, grabado y láminas (0.15.1)
 
 La base sigue siendo temporal (D06). Esta versión la lleva más cerca de D09:
 

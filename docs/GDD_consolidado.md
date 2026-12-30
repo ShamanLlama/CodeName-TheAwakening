@@ -4,7 +4,7 @@
 
 | Versión | Reglas | Alcance |
 | --- | --- | --- |
-| [Demo de itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) 0.15.0 | `alignment-13` | Comparación de sacrificios y elección de quién paga el censo. Pendiente de validación con jugadores |
+| [Demo de itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) 0.15.1 | `alignment-13` | Interfaz nueva sobre las reglas de 0.15.0: comparación de sacrificios y elección de quién paga el censo. Pendiente de validación con jugadores |
 
 **¿Qué congregación pagará el próximo paso hacia el despertar?** En la carta puedes comparar
 el efecto de perder 40 fieles. En Rites el sacrificio genera poder. En el censo la pérdida puede

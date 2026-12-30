@@ -9,7 +9,7 @@ El juego sintetiza efectos de sonido al iniciar en
 presagio, sitio y final, sobre cuatro reproductores simultáneos. El menú permite silenciar y
 ajustar volumen, y controla también la música. No hay voces.
 
-Desde 0.15.1 (local), clic, pestaña, sello y rechazo suman un golpe de papel, madera o latón, y
+Desde 0.15.1, clic, pestaña, sello y rechazo suman un golpe de papel, madera o latón, y
 un toque grave avisa una vez cuando el rito final se detiene. Falta escuchar la mezcla.
 
 Desde 0.11.2, [Music.cs](../../../unity/Assets/Awakening/UI/Audio/Music.cs) sintetiza también

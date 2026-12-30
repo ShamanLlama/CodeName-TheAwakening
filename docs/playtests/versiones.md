@@ -16,8 +16,8 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.15.1 | 2026-12-30 | Cambios locales sobre `df0dae6` | `alignment-13` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
-| 0.15.0 | 2026-12-27 | `2a8ec18` | `alignment-13` | `awakening-8` | [0.15.0 demo público · ¿Qué congregación paga?](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/a2020451-ca62-464a-8e3e-b7b5a848a141/), cierre 2027-01-10 17:25 UTC | [Demo pública en itch.io](itch-page.md), upload `22039438` |
+| 0.15.1 | 2026-12-30 | `71fa529` | `alignment-13` | `awakening-8` | [0.15.1 demo público · leer antes de decidir](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/842986f8-9220-47ca-acc6-b9411a9ff462/), cierre 2027-01-13 17:00 UTC | [Demo pública en itch.io](itch-page.md), upload `22255707` |
+| 0.15.0 | 2026-12-27 | `2a8ec18` | `alignment-13` | `awakening-8` | [0.15.0 demo público · ¿Qué congregación paga?](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/a2020451-ca62-464a-8e3e-b7b5a848a141/), cerrada el 2026-12-30 con 2 partidas | Reemplazada en itch.io por 0.15.1 el 2026-12-30 |
 | 0.14.1 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-12` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
 | 0.14.0 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-12` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
 | 0.13.0 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-11` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
@@ -78,6 +78,12 @@ pantalla, escala y controles. El contrato local aceptó 100 lotes de 22 partidas
 el inicio con toques, sin errores ni pedidos externos. Tres modelos calificaron cada pasada con la
 misma rúbrica: el promedio pasó de 6,63 a 8,44 y se estancó desde la cuarta. Los últimos retoques
 son posteriores a las capturas calificadas.
+
+**Publicación:** el 30 de diciembre se subió [la demo WebGL](itch-page.md) exportada desde `71fa529`, con
+su [ronda de GTC](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/842986f8-9220-47ca-acc6-b9411a9ff462/). Los seis archivos de itch.io coinciden con la exportación. Sin compartir no hubo
+solicitudes a GTC. Con la ronda en pausa, un lote real enviado desde itch.io recibió `collection_paused`:
+el contrato lo aceptó y no se guardaron datos. Las reglas son las de 0.15.0, pero la interfaz y la pausa
+del rito pueden cambiar el comportamiento, así que no se mezclan las rondas.
 
 **Primera partida humana (30 de diciembre, dirección del juego):** Normal, semilla `87f23d7c`, build
 de Linux. Derrota en el mes 191 por conocimiento mundial, con dos altares listos y el tercero en

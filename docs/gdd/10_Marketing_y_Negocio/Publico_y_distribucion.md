@@ -1,6 +1,6 @@
 # Público, distribución y negocio
 
-**27 de diciembre de 2026 · Demo pública 0.15.0**
+**30 de diciembre de 2026 · Demo pública 0.15.1**
 
 ## Estado actual de distribución
 

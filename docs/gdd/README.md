@@ -9,7 +9,7 @@ una mezcla de **estrategia, narrativa y horror** con registro lovecraftiano de 1
 filosofía de diseño centrada en que el jugador tenga opciones reales y se sienta inteligente al
 resolver el juego (D25).
 
-La [demo de itch.io](../playtests/itch-page.md) usa **0.15.0** (`alignment-13`) con participación opcional en GTC.
+La [demo de itch.io](../playtests/itch-page.md) usa **0.15.1** (`alignment-13`) con participación opcional en GTC.
 En este índice, «implementado» se refiere a esa versión salvo que se indique otra. Los planes de producción
 de D26 se conservan con su contexto.
 
