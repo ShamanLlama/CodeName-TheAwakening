@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 
 namespace Awakening.UI
@@ -36,6 +37,21 @@ namespace Awakening.UI
                 Cache[role] = font;
             }
             return font;
+        }
+
+        /// <summary>
+        /// Bundled faces for the marks a role lacks (arrows, diamonds, true minus). Desktop systems lend their own;
+        /// a browser has none, and draws a blank or a box.
+        /// </summary>
+        public static PanelTextSettings Fallbacks()
+        {
+            var settings = ScriptableObject.CreateInstance<PanelTextSettings>();
+            settings.fallbackFontAssets = new List<FontAsset>
+            {
+                FontAsset.CreateFontAsset(Resources.Load<Font>("Fonts/AwakeningSymbols")),
+                FontAsset.CreateFontAsset(Get(Body)),
+            };
+            return settings;
         }
 
         /// <summary>Sets the role's face on an element; small capitals get a point of tracking, as in Godot.</summary>

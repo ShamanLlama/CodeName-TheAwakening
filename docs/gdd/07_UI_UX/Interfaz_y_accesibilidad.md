@@ -1,7 +1,33 @@
 # Interfaz, aprendizaje y accesibilidad
 
-**Versión 1.5 · 2026-12-27 · Unity UI Toolkit 0.15.0**
+**Versión 1.6 · 2026-12-30 · Unity UI Toolkit 0.15.1**
 Queda por validar la comprensión con jugadores y la precisión táctil en teléfono físico.
+
+## Leer antes de decidir (0.15.1 — 2026-12-30)
+
+Siete pasadas de revisión sobre la misma identidad de archivo (D09). No cambian reglas.
+
+- **Órdenes.** Cada fila disponible dice su efecto antes de pulsarla («Recruits ×2.5 · +18 Exposure»), con cifras
+  leídas de `Balance` y de la vista previa según los talentos activos. En el teléfono el efecto sale en la fila si
+  cabe y siempre en el detalle, donde costos y riesgos preceden a la prosa y quedan junto a **Perform**.
+- **Teclado.** Mientras haya una orden elegida con las flechas, el detalle muestra lo que hará Intro. Mover el
+  puntero sobre otra fila no lo cambia.
+- **Decisiones.** Amenazas, sucesos y presagios usan la misma tarjeta (`ChoiceRow`): precio, `EFFECT`, `LOSS` o
+  `RISK`. `LOSS` es segura y `RISK` depende de algo. `FREE` solo aparece si no cuesta ni quita nada, fieles incluidos.
+  Los sucesos muestran además los fieles de la región y los que exige su altar.
+- **Carta.** Un hilo entero une R'lyeh con cada altar en pie. Se corta con puntas solo cuando el altar cae.
+  Ningún rótulo ni guía cruza el ojo. Los avisos emergentes no desplazan los nombres.
+- **Rito detenido.** Lo dice una banda sobre la carta. Cada ficha de altar da la causa, cuánto falta y el remedio.
+  Suena un toque grave. La primera vez de cada partida el reloj se pausa; las siguientes solo avisan.
+- **Regions.** Las células sin altar muestran `244/250 followers for an altar`, para comparar destinos.
+- **Pie.** Dread y Ward tienen medidor y una línea que explica para qué sirve Ward.
+- **Teléfono.** Los controles se dimensionan en píxeles físicos y se recalculan al girar. **Regions** tiene botón
+  sobre la carta. Los recursos muestran su ayuda al tocarlos. Una hoja con más texto lo indica con **↓ MORE**.
+  Si la ventana solo admite un tamaño de interfaz, no se ofrece el selector.
+- **Símbolos.** `AwakeningSymbols.ttf`, dibujada con `scripts/build-symbols-font.py`, cubre ▶ ◆ ◇ ◈ ○ y las flechas.
+  Sin ella el navegador los dejaba en blanco o como cuadros, porque no presta fuentes del sistema.
+
+Queda por probar con personas, en un teléfono físico y de oído.
 
 ## Comparar antes de confirmar
 

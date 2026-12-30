@@ -16,6 +16,7 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
+| 0.15.1 | 2026-12-30 | Cambios locales sobre `df0dae6` | `alignment-13` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
 | 0.15.0 | 2026-12-27 | `2a8ec18` | `alignment-13` | `awakening-8` | [0.15.0 demo público · ¿Qué congregación paga?](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/a2020451-ca62-464a-8e3e-b7b5a848a141/), cierre 2027-01-10 17:25 UTC | [Demo pública en itch.io](itch-page.md), upload `22039438` |
 | 0.14.1 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-12` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
 | 0.14.0 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-12` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
@@ -50,6 +51,42 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 | 0.3.1 | 2026-11-02 | `2256c6c` | `alignment-2` | `awakening-1` | «0.3.1 playtest por invitación · decisiones económicas», cerrada el 2026-11-03 con 2 partidas | Reemplazada por 0.3.2 |
 | 0.3.0 | 2026-11-02 | `85f5905`; exportada desde `dbfb07f` | `alignment-2` | `awakening-1` | «0.3.0 playtest por invitación · decisiones económicas», cerrada el mismo día sin partidas | Reemplazada por 0.3.1 |
 | 0.2.0 | 2026-10-30 / 2026-10-31 | `ae38ec0`; adaptador E4–E6 en `6aa2419` | `alignment-1` | `awakening-1` | QA técnica E7 y «E7 piloto interno de gameplay» (abierta hasta 2026-11-09) | Reemplazada en itch.io por 0.3.0 el 2026-11-02 |
+
+### 0.15.1 — Leer antes de decidir
+
+Siete pasadas de revisión visual y de uso sobre la identidad de D09. No cambian reglas, acciones ni
+captura, así que siguen `alignment-13` y `awakening-8`.
+
+- Órdenes y respuestas dicen su efecto, su costo y lo que se pierde antes de confirmarlas. En el
+  teléfono, la respuesta a un cerco muestra todo lo que se pierde con el texto a 160 %.
+- La carta une R'lyeh con cada altar en pie. Una banda avisa cuando el rito final se detiene y cada
+  altar da la causa y el remedio. La primera vez de cada partida el reloj además se pausa. Desde la agenda se puede ir directo a la amenaza urgente.
+- Los sucesos muestran los fieles de la región y los que exige su altar, junto a las respuestas que
+  se pagan con fieles.
+- Maderas, latón, papel y carta grabada, con doce láminas de Sidney Sime de dominio público. Se
+  quedan por decisión del 2026-12-30.
+- En la build web, varios símbolos salían en blanco o como cuadros porque el navegador no presta
+  fuentes del sistema. Ahora los cubre una fuente propia de 1,3 KB.
+- Detalle por pantalla en [Interfaz y accesibilidad](../gdd/07_UI_UX/Interfaz_y_accesibilidad.md#leer-antes-de-decidir-0151--2026-12-30).
+
+**Motivo:** la revisión inicial encontró órdenes sin efecto visible, textos que no cabían en el
+teléfono y estados del rito difíciles de entender.
+
+**Medición:** pasaron 463 pruebas de .NET, la integración de interfaz y las 60 combinaciones de
+pantalla, escala y controles. El contrato local aceptó 100 lotes de 22 partidas. La build web pesa
+12,19 MB (8,75 MB en 0.15.0) y carga en 9,3 s a 12 Mbps emulados (7,7 s en 0.15.0). En la exportación anterior a los dos últimos ajustes se jugó
+el inicio con toques, sin errores ni pedidos externos. Tres modelos calificaron cada pasada con la
+misma rúbrica: el promedio pasó de 6,63 a 8,44 y se estancó desde la cuarta. Los últimos retoques
+son posteriores a las capturas calificadas.
+
+**Primera partida humana (30 de diciembre, dirección del juego):** Normal, semilla `87f23d7c`, build
+de Linux. Derrota en el mes 191 por conocimiento mundial, con dos altares listos y el tercero en
+marcha, a nueve meses de la alineación. Talentos: `swelling_flock`, `martyrs` y `quiet_friends`.
+Normal le resulta difícil y no lo considera malo. La interfaz le parece mucho mejor. La build de Linux
+fue anterior a cualquier exportación web de esta versión, así que esta partida no cuenta en rondas.
+
+**Queda por probar** en un teléfono físico, de oído, con la fluidez de WebGL en una GPU real y con
+personas. Las notas son de modelos y no sustituyen una partida observada.
 
 ### 0.15.0 — Elegir qué congregación paga
 

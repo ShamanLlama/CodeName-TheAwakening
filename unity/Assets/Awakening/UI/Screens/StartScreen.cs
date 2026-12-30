@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Awakening.Core.Rules;
 using Awakening.Platform;
-using Awakening.UI.Map;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -22,7 +21,8 @@ namespace Awakening.UI
         string _difficulty = "normal";
         OldGod _god = OldGods.Cthulhu;
         VisualElement _ask;
-        static Texture2D _shadeTexture;
+
+        static float TouchHeight(float desktop) => Kit.Touch ? Mathf.Max(desktop, Kit.Physical(44f)) : desktop;
 
         public StartScreen(GameController game)
         {
@@ -30,16 +30,7 @@ namespace Awakening.UI
             name = "start-screen";
             Kit.Fill(this);
             style.backgroundColor = Palette.Desk;
-            var map = new WorldMap { ShowLabels = false, pickingMode = PickingMode.Ignore };
-            Kit.Fill(map);
-            map.style.left = 380;
-            map.style.top = map.style.bottom = 60;
-            Add(map);
-            var shade = new VisualElement { pickingMode = PickingMode.Ignore };
-            Kit.Fill(shade);
-            shade.style.backgroundImage = ShadeTexture();
-            shade.style.backgroundSize = new BackgroundSize(Length.Percent(100), Length.Percent(100));
-            Add(shade);
+            Add(Cover());
             var row = Kit.HBox(Kit.Compact ? 28 : 64);
             Kit.Fill(row);
             row.style.left = row.style.right = Kit.Compact ? 36 : 96;
@@ -70,9 +61,23 @@ namespace Awakening.UI
             title.Add(Gap(14));
             _tagline = Kit.Body("", Kit.Compact ? 21 : 26, Palette.LampDim, Fonts.DisplayItalic);
             title.Add(_tagline);
-            title.Add(Gap(22));
+            title.Add(Gap(18));
+            // A chart cartouche shields the objective line from the bright bathymetry curves beneath.
+            var goalCard = new VisualElement { name = "goal-card", pickingMode = PickingMode.Ignore };
+            goalCard.style.backgroundColor = Palette.Alpha(Palette.Desk, 0.86f);
+            goalCard.style.borderLeftWidth = 2;
+            goalCard.style.borderLeftColor = Palette.Alpha(Palette.Brass, 0.78f);
+            goalCard.style.borderTopWidth = goalCard.style.borderRightWidth = goalCard.style.borderBottomWidth = 1;
+            goalCard.style.borderTopColor = goalCard.style.borderRightColor = goalCard.style.borderBottomColor = Palette.Alpha(Palette.DeskEdge, 0.65f);
+            goalCard.style.paddingLeft = 12;
+            goalCard.style.paddingRight = 14;
+            goalCard.style.paddingTop = 7;
+            goalCard.style.paddingBottom = 8;
+            goalCard.style.alignSelf = Align.FlexStart;
+            goalCard.style.maxWidth = Length.Percent(100);
             _goal = Kit.Body("", 17, Palette.Lamp, Fonts.BodyBold);
-            title.Add(_goal);
+            goalCard.Add(_goal);
+            title.Add(goalCard);
             UpdateTitle();
             row.Add(title);
 
@@ -121,14 +126,22 @@ namespace Awakening.UI
                 var runSummary = SheetUI.Body(ContinueSummary(saved), 16, Palette.Muted);
                 runSummary.name = "continue-summary";
                 _form.Add(runSummary);
-                _resume = SheetUI.Button("Continue", game.ShowGame, true, 50);
+                _resume = SheetUI.Button("Continue", () =>
+                {
+                    _game.Sfx.Play("paper");
+                    game.ShowGame();
+                }, true, TouchHeight(50));
                 _form.Add(_resume);
                 _form.Add(Kit.Rule());
             }
             _newRun = Kit.VBox(_form.Gap);
             if (resume && Kit.Compact)
             {
-                _options = SheetUI.Button("New game options", () => ShowOptions(!Kit.IsVisible(_newRun)));
+                _options = SheetUI.Button("New game options", () =>
+                {
+                    _game.Sfx.Play("click");
+                    ShowOptions(!Kit.IsVisible(_newRun));
+                }, height: TouchHeight(46));
                 _form.Add(_options);
                 ShowOptions(false);
             }
@@ -139,15 +152,20 @@ namespace Awakening.UI
                 foreach (var god in OldGods.All)
                     _newRun.Add(SheetUI.Button(god.Name, () =>
                     {
+                        _game.Sfx.Play("tab");
                         _god = god;
                         UpdateTitle();
                         Pick(_difficulty);
-                    }, height: 42));
+                    }, height: TouchHeight(42)));
             }
             var levels = Kit.HBox(0);
             foreach (string id in GameData.DifficultyIds)
             {
-                var button = SheetUI.Button(GameData.Difficulties[id].Name, () => Pick(id), height: 42);
+                var button = SheetUI.Button(GameData.Difficulties[id].Name, () =>
+                {
+                    _game.Sfx.Play("tab");
+                    Pick(id);
+                }, height: TouchHeight(42));
                 button.style.fontSize = 20;
                 SheetUI.Equal(button);
                 _difficulties[id] = button;
@@ -164,24 +182,31 @@ namespace Awakening.UI
             _ruleBody.name = "difficulty-rule-text";
             Kit.SetVisible(_ruleBody, false);
             string RulesLabel(bool expanded) => Kit.Compact
-                ? (expanded ? "Hide" : "Rules")
-                : (expanded ? "Hide full rules" : "Show full rules");
+                ? (expanded ? "− Hide" : "+ Rules")
+                : (expanded ? "− Hide full rules" : "+ Show full rules");
             Button rules = null;
             rules = SheetUI.Link(RulesLabel(false), () =>
             {
+                _game.Sfx.Play("click");
                 bool show = !Kit.IsVisible(_ruleBody);
                 Kit.SetVisible(_ruleBody, show);
                 rules.text = RulesLabel(show);
             });
+            rules.AddToClassList("aw-link--action");
             var summary = Kit.Compact ? Kit.HBox(8) : Kit.VBox(0);
             if (Kit.Compact)
             {
                 SheetUI.Equal(_ruleTitle);
-                rules.style.minWidth = 58;
-                rules.style.fontSize = 15;
+                rules.AddToClassList("aw-link--boxed");
+                rules.style.minWidth = Kit.Touch ? Mathf.Max(82f, Kit.Physical(44f)) : 74f;
                 rules.style.unityTextAlign = TextAnchor.MiddleCenter;
             }
-            rules.style.minHeight = Kit.Touch ? 44 : 28;
+            else
+            {
+                rules.style.alignSelf = Align.FlexStart;
+                rules.style.marginTop = 2;
+            }
+            rules.style.minHeight = TouchHeight(28);
             rules.style.fontSize = 15;
             summary.Add(_ruleTitle);
             summary.Add(rules);
@@ -189,6 +214,7 @@ namespace Awakening.UI
             _ruleBox.Add(_ruleBody);
             _newRun.Add(_ruleBox);
             _seed = SheetUI.Field("World seed (blank for random)", 40, 17);
+            if (Kit.Touch) _seed.style.minHeight = TouchHeight(0);
             _seed.RegisterCallback<KeyDownEvent>(e =>
             {
                 if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)
@@ -198,12 +224,13 @@ namespace Awakening.UI
                 }
             });
             _newRun.Add(_seed);
-            _begin = SheetUI.Button(resume ? "Start new game" : "Begin", Begin, !resume, 50);
+            _begin = SheetUI.Button(resume ? "Start new game" : "Begin", Begin, !resume, TouchHeight(50));
             _newRun.Add(_begin);
             var sizes = Kit.VBox(6);
             sizes.Add(SheetUI.Caption("Interface size"));
-            sizes.Add(SheetUI.SizePicker(game, 44));
-            _form.Add(sizes);
+            sizes.Add(SheetUI.SizePicker(game, Mathf.RoundToInt(TouchHeight(44))));
+            // A short window can leave a single readable size: a choice of one is no choice.
+            if (game.AvailableUiScales().Length > 1) _form.Add(sizes);
             if (game.Lab.Corrupt || !string.IsNullOrEmpty(game.Lab.Warning))
                 _form.Add(new PlaytestPanel(game, true));
             else if (game.Lab.Configured() || game.Lab.PendingEvents() > 0)
@@ -214,11 +241,14 @@ namespace Awakening.UI
                 Button details = null;
                 details = SheetUI.Link(LabLabel(), () =>
                 {
+                    _game.Sfx.Play("click");
                     bool show = !Kit.IsVisible(lab);
                     Kit.SetVisible(lab, show);
                     details.text = show ? "Hide playtest details" : LabLabel();
                 });
-                if (Kit.Touch) details.style.minHeight = 38;
+                details.AddToClassList("aw-link--action");
+                details.style.alignSelf = Align.FlexStart;
+                details.style.minHeight = TouchHeight(28);
                 _form.Add(details);
                 _form.Add(lab);
             }
@@ -228,16 +258,20 @@ namespace Awakening.UI
                 _form.Add(SheetUI.Body($"Prior chronicle: {(r.TryGetValue("won", out var won) && won is bool yes && yes ? "awakened" : "silenced")} in {Format.Date(Convert.ToInt32(r["month"]))} · seed {r["seed"]}", 15, Palette.Muted, Fonts.Italic));
             }
             if (!GameStorage.IsWeb && !Kit.Touch && !Application.isEditor)
-                _form.Add(SheetUI.Button("Quit to desktop", AskQuit, height: 40));
+                _form.Add(SheetUI.Button("Quit to desktop", () =>
+                {
+                    _game.Sfx.Play("click");
+                    AskQuit();
+                }, height: 40));
             Pick(_difficulty);
             SheetUI.LegacyNavigation(this);
             schedule.Execute(FocusForm);
             if (!Kit.Compact)
             {
-                var credit = SheetUI.Label("Map: Natural Earth, public domain  ·  v" + Application.version, 12, Palette.Alpha(Palette.LampDim, .78f), Fonts.TypeBold);
+                var credit = SheetUI.Label("Map: Natural Earth, public domain  ·  v" + Application.version, 13, Palette.LampDim, Fonts.TypeBold);
                 credit.style.position = Position.Absolute;
-                credit.style.left = 96;
-                credit.style.bottom = 20;
+                credit.style.left = 44;
+                credit.style.bottom = 6;
                 Add(credit);
             }
         }
@@ -284,30 +318,54 @@ namespace Awakening.UI
             // A window resize may rebuild the screen while the player is deciding.
             switch (previous._ask?.name)
             {
-                case "participation-sheet": AskParticipation(); break;
-                case "replace-sheet" when _resume != null: AskReplace(); break;
-                case "quit-sheet": AskQuit(); break;
+                case "participation-sheet": AskParticipation(silent: true); break;
+                case "replace-sheet" when _resume != null: AskReplace(silent: true); break;
+                case "quit-sheet": AskQuit(silent: true); break;
             }
         }
 
-        static Texture2D ShadeTexture()
+        /// <summary>
+        /// The chart of the sleeper, filling the window. Its closed lid holds a thread of light that
+        /// swells and fades like breath; Material.uss times it, and it rests when motion is reduced.
+        /// </summary>
+        static VisualElement Cover()
         {
-            if (_shadeTexture != null) return _shadeTexture;
-            _shadeTexture = new Texture2D(256, 1, TextureFormat.RGBA32, false)
+            var cover = new VisualElement { name = "cover", pickingMode = PickingMode.Ignore };
+            Kit.Fill(cover);
+            cover.style.overflow = Overflow.Hidden;
+            var chart = new VisualElement { pickingMode = PickingMode.Ignore };
+            chart.style.position = Position.Absolute;
+            chart.style.backgroundImage = Kit.Art("cover");
+            chart.style.backgroundSize = new BackgroundSize(Length.Percent(100), Length.Percent(100));
+            cover.Add(chart);
+            var ember = new VisualElement { name = "ember", pickingMode = PickingMode.Ignore };
+            ember.AddToClassList("aw-ember");
+            ember.style.position = Position.Absolute;
+            ember.style.backgroundImage = Kit.Art("ember");
+            ember.style.backgroundSize = new BackgroundSize(Length.Percent(100), Length.Percent(100));
+            // The seam's place on the 1600×900 plate.
+            ember.style.left = Length.Percent(39.5f);
+            ember.style.top = Length.Percent(77.9f);
+            ember.style.width = Length.Percent(20.6f);
+            ember.style.height = Length.Percent(6.7f);
+            chart.Add(ember);
+            cover.RegisterCallback<GeometryChangedEvent>(_ =>
             {
-                name = "Frontispiece shade", hideFlags = HideFlags.DontSave,
-                wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,
-            };
-            var colors = new Color[256];
-            for (int i = 0; i < colors.Length; i++)
+                // Small windows come in past the chart's border, so it never runs through the title, and keep the eye whole.
+                Vector2 size = cover.layout.size;
+                float scale = Mathf.Max(size.x / 1600f, size.y / 900f) * (Kit.Compact ? 1.1f : 1f);
+                float width = 1600 * scale, height = 900 * scale;
+                chart.style.width = width;
+                chart.style.height = height;
+                chart.style.left = (size.x - width) / 2;
+                chart.style.top = Kit.Compact ? Mathf.Clamp(size.y - height * 0.935f, size.y - height, 0) : (size.y - height) / 2;
+            });
+            ember.schedule.Execute(() =>
             {
-                float t = i / 255f;
-                float alpha = t <= .45f ? Mathf.Lerp(.98f, .85f, t / .45f) : Mathf.Lerp(.85f, .35f, (t - .45f) / .55f);
-                colors[i] = Palette.Alpha(Palette.Desk, alpha);
-            }
-            _shadeTexture.SetPixels(colors);
-            _shadeTexture.Apply(false, true);
-            return _shadeTexture;
+                if (Kit.Still) ember.RemoveFromClassList("aw-ember-low");
+                else ember.ToggleInClassList("aw-ember-low");
+            }).Every(3600);
+            return cover;
         }
 
         static VisualElement Gap(int height) => new VisualElement { style = { height = height, flexShrink = 0 }, pickingMode = PickingMode.Ignore };
@@ -339,57 +397,67 @@ namespace Awakening.UI
             else AskReplace();
         }
 
-        void AskReplace()
+        void AskReplace(bool silent = false)
         {
             var saved = _game.State;
-            var content = OpenQuestion("replace-sheet", "Replace current game?");
+            var content = OpenQuestion("replace-sheet", "Replace current game?", silent);
             content.Add(SheetUI.RunWarning(_game,
                 $"Starting a new game replaces your {GameData.Difficulties[saved.Difficulty].Name} game from {Format.Date(saved.ElapsedMonths)}.",
                 "You cannot undo this.", 18));
-            var keep = SheetUI.Button("Keep current game", CancelQuestion, true, 52);
+            float h = TouchHeight(52);
+            var keep = SheetUI.Button("Keep current game", CancelQuestion, true, h);
             var replace = SheetUI.Button("Replace game", () =>
             {
                 CloseQuestion();
                 StartNew();
-            }, height: 52);
+            }, height: h);
             replace.style.color = Palette.Danger;
             AddChoices(content, keep, replace);
         }
 
-        void AskQuit()
+        void AskQuit(bool silent = false)
         {
-            var content = OpenQuestion("quit-sheet", "Quit to desktop?");
+            var content = OpenQuestion("quit-sheet", "Quit to desktop?", silent);
             if (_resume != null)
                 content.Add(SheetUI.RunWarning(_game, "This closes the game.", "You can continue this run next time.", 17));
-            AddChoices(content, SheetUI.Button("Stay", CancelQuestion, true),
-                SheetUI.Button("Quit", () => Application.Quit()));
+            float h = TouchHeight(46);
+            AddChoices(content, SheetUI.Button("Stay", CancelQuestion, true, h),
+                SheetUI.Button("Quit", () => Application.Quit(), height: h));
         }
 
         void StartNew()
         {
             if (_god == OldGods.Cthulhu && _game.NeedsParticipationChoice()) AskParticipation();
-            else _game.Begin(_difficulty, _seed.value, _god);
+            else
+            {
+                _game.Sfx.Play("seal");
+                _game.Begin(_difficulty, _seed.value, _god);
+            }
         }
 
-        public void AskParticipation()
+        public void AskParticipation() => AskParticipation(silent: false);
+
+        void AskParticipation(bool silent)
         {
             if (_ask != null) return;
-            var content = OpenQuestion("participation-sheet", "Join the playtest?");
+            var content = OpenQuestion("participation-sheet", "Join the playtest?", silent);
             string intro = _resume == null ? "This build is part of a GTC Playtest Lab round."
-                : "Both play options replace your current game. Back keeps it.";
+                : "Both play options replace your current game. Close to keep it.";
             content.Add(SheetUI.Body(intro + " " + PlaytestPanel.Notice, 17));
             content.Add(SheetUI.Body("Your answer is remembered on this device. Change it any time in Menu → GTC Playtest Lab.", 15, Palette.Muted));
-            var skip = SheetUI.Button("Play without sharing", () => Answer(false), height: 52);
-            var join = SheetUI.Button("Join the playtest & play", () => Answer(true), height: 52);
+            float h = TouchHeight(52);
+            // Both ways to start share the same pressed primary material, ink and weight.
+            var skip = SheetUI.Button("Play without sharing", () => Answer(false), primary: true, height: h);
+            var join = SheetUI.Button("Join the playtest & play", () => Answer(true), primary: true, height: h);
+            skip.style.fontSize = join.style.fontSize = 19;
+            skip.style.whiteSpace = join.style.whiteSpace = WhiteSpace.Normal;
+            skip.style.letterSpacing = join.style.letterSpacing = 0;
             AddChoices(content, skip, join);
-            var back = SheetUI.Link("Back", CancelQuestion);
-            back.style.minHeight = Kit.Touch ? 44 : 32;
-            back.style.fontSize = 17;
-            content.Add(back);
         }
 
-        Stack OpenQuestion(string id, string title)
+        Stack OpenQuestion(string id, string title, bool silent = false)
         {
+            if (!silent) _game.Sfx.Play("paper");
             _ask = new VisualElement { name = id };
             Kit.Fill(_ask);
             _ask.style.backgroundColor = Palette.Alpha(Palette.Desk, .82f);
@@ -406,7 +474,13 @@ namespace Awakening.UI
             sheet.Add(scroll);
             var content = Kit.VBox(Kit.Compact ? 10 : 16);
             scroll.Add(content);
-            content.Add(SheetUI.Label(title, Kit.Compact ? 32 : 40, Palette.Text, Fonts.Display));
+            var head = Kit.HBox(8);
+            var heading = SheetUI.Label(title, Kit.Compact ? 32 : 40, Palette.Text, Fonts.Display);
+            heading.style.flexGrow = 1;
+            heading.style.flexShrink = 1;
+            head.Add(heading);
+            head.Add(SheetUI.CloseButton(CancelQuestion));
+            content.Add(head);
             content.Add(Kit.Rule(Palette.Alpha(Palette.Text, .6f)));
             Add(_ask);
             _form.SetEnabled(false);
@@ -434,12 +508,14 @@ namespace Awakening.UI
 
         void CancelQuestion()
         {
+            _game.Sfx.Play("click");
             CloseQuestion();
             schedule.Execute(FocusForm);
         }
 
         void Answer(bool join)
         {
+            _game.Sfx.Play("seal");
             if (join) _game.SetParticipation(true);
             else _game.DeclineParticipation();
             CloseQuestion();

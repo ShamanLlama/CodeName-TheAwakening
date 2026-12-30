@@ -1,0 +1,76 @@
+/* The sea chart and what is printed on it. Loaded after Awakening.uss.
+   Transitions go here; .aw-still on the root (reduced motion, screenshots) switches them off. */
+
+/* Printed region titles: engraved ink directly on the chart with a paper halo, no dark box. */
+.aw-map-title {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-bottom-width: 0;
+    padding: 0 3px 1px 3px;
+    letter-spacing: 0.6px;
+    transition-property: color, border-bottom-color;
+    transition-duration: 0.14s;
+    transition-timing-function: ease-out;
+}
+.aw-map-title--hover {
+    border-bottom-width: 1.5px;
+    border-bottom-color: rgb(21, 45, 50);
+}
+.aw-map-title--selected {
+    border-bottom-width: 2px;
+    border-bottom-color: rgb(21, 45, 50);
+}
+
+/* Figures pinned to the chart: enamel in a metal frame for what the cult holds, a slip of paper with a printed
+   rule for what threatens it. scripts/build-ui-art.py (tags) bakes them at twice their size; WorldMap.cs sets
+   the padding, which it needs to lay them out. */
+.aw-map-count, .aw-map-madness, .aw-map-threat, .aw-map-vale {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.5px;
+}
+.aw-map-count { background-image: url("Art/tag_cell.png"); }
+.aw-map-count--public { background-image: url("Art/tag_public.png"); }
+.aw-map-count--offer { background-image: url("Art/tag_offer.png"); }
+.aw-map-count--locked { background-image: url("Art/tag_locked.png"); }
+.aw-map-madness { background-image: url("Art/tag_madness.png"); }
+.aw-map-threat { background-image: url("Art/tag_threat.png"); }
+.aw-map-vale { background-image: url("Art/tag_locked.png"); }
+
+/* Engraved ocean lettering and cartouche typography. */
+.aw-map-sea {
+    background-color: rgba(0, 0, 0, 0);
+    letter-spacing: 3px;
+    color: rgba(211, 201, 176, 0.74);
+}
+.aw-map-cartouche-title {
+    background-color: rgba(0, 0, 0, 0);
+    letter-spacing: 1.5px;
+    color: rgba(229, 190, 132, 0.82);
+}
+.aw-map-cartouche-sub {
+    background-color: rgba(0, 0, 0, 0);
+    letter-spacing: 0.4px;
+    color: rgba(211, 201, 176, 0.68);
+}
+
+/* Soundings in fathoms, printed small over open water. */
+.aw-map-sounding {
+    background-color: rgba(0, 0, 0, 0);
+    letter-spacing: 0.8px;
+}
+
+/* The rite's rule: a month kept lets the water rise to its notch and carries the runner with it. */
+.aw-rite-flood {
+    transition-property: width;
+    transition-duration: 0.7s;
+    transition-timing-function: ease-in-out;
+}
+.aw-rite-runner {
+    transition-property: left;
+    transition-duration: 0.7s;
+    transition-timing-function: ease-in-out;
+}

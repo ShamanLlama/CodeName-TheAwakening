@@ -24,6 +24,10 @@ namespace Awakening.UI
         public static readonly float[] UiScales = { 1f, 1.3f, 1.6f, 2f };
         /// <summary>A layout narrower or shorter than this, in canvas units, switches to the compact layout.</summary>
         static readonly Vector2 CompactSize = new Vector2(1240, 700);
+        /// <summary>A window physically smaller than this always uses the compact layout.</summary>
+        static readonly Vector2 CompactPhysical = new Vector2(1024, 580);
+        /// <summary>Floor for physical pixels per layout unit so small phones stay readable even at 100%.</summary>
+        const float MinPanelScale = 0.6933334f;
         /// <summary>The smallest canvas the compact layout fits.</summary>
         const float MinCanvasHeight = 430f;
         static readonly Vector2 BaseCanvas = new Vector2(1600, 900);
@@ -33,7 +37,16 @@ namespace Awakening.UI
 
         /// <summary>The run and its playtest capture. Null only before storage has loaded.</summary>
         public GameSession Session { get; private set; }
-        public GameState State { get => Session.State; set => Session.State = value; }
+        public GameState State
+        {
+            get => Session.State;
+            set
+            {
+                Session.State = value;
+                _lastState = value;
+                _lastStatus = value?.Status ?? "";
+            }
+        }
         public SaveSettings Settings => Session.Settings;
         public bool TutorialComplete { get => Session.TutorialComplete; set => Session.TutorialComplete = value; }
         public Dictionary<string, object> LastResult { get => Session.LastResult; set => Session.LastResult = value; }
@@ -46,7 +59,9 @@ namespace Awakening.UI
         public readonly GameStorage Storage = new GameStorage();
         PlaytestOutbox _outbox;
         bool _commanding;
+        internal bool IsCommanding => _commanding;
         string _lastStatus = "";
+        GameState _lastState;
 
         VisualElement _screen;
         VisualElement _root;
@@ -78,6 +93,7 @@ namespace Awakening.UI
 #endif
             if (_shot.Count > 0) Application.runInBackground = true;
             if (_shot.Count > 0) QualitySettings.vSyncCount = 0;
+            Kit.Posed = _shot.Count > 0 && !_shot.ContainsKey("motion");
             Kit.Touch = GameStorage.TouchScreen() || _shot.ContainsKey("touch");
             var camera = new GameObject("Camera").AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
@@ -96,6 +112,7 @@ namespace Awakening.UI
             _panelSettings.themeStyleSheet = Resources.Load<ThemeStyleSheet>("UI/AwakeningTheme");
             _panelSettings.scaleMode = PanelScaleMode.ConstantPixelSize;
             _panelSettings.clearColor = false;
+            _panelSettings.textSettings = Fonts.Fallbacks();
             var holder = new GameObject("Interface");
             holder.transform.SetParent(transform);
             holder.SetActive(false);
@@ -147,10 +164,12 @@ namespace Awakening.UI
             Session.Changed += () => Changed?.Invoke();
             Session.Events += OnSessionEvents;
             _lastStatus = State?.Status ?? "";
+            _lastState = State;
             ApplyAudio();
             if (_shot.TryGetValue("scale", out string scale)) Settings.UiScale = double.Parse(scale, System.Globalization.CultureInfo.InvariantCulture);
             if (_shot.TryGetValue("motion", out string motion)) Settings.ReducedMotion = motion == "reduced";
             Kit.ReducedMotion = Settings.ReducedMotion;
+            _root.EnableInClassList("aw-still", Kit.Still);
             FitWindow();
             _ready = true;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -202,6 +221,8 @@ namespace Awakening.UI
             _outbox?.Process();
             if (_screen is GameScreen screen) screen.ShowPendingPage();
             Session.Process(Time.unscaledDeltaTime, Storage.Failed);
+            _lastState = State;
+            _lastStatus = State?.Status ?? "";
         }
 
         int _lastWidth, _lastHeight;
@@ -303,29 +324,52 @@ namespace Awakening.UI
             return pixels / fit;
         }
 
+        (float floor, float upper) ScaleBounds()
+        {
+            var pixels = new Vector2(Screen.width, Screen.height);
+            float baseFit = pixels.x > 0 && pixels.y > 0
+                ? Mathf.Min(pixels.x / BaseCanvas.x, pixels.y / BaseCanvas.y) : 1f;
+            // Never shrink the canvas below what the compact layout fits, nor below the readable floor on phones.
+            float upper = Mathf.Min(UiScales[UiScales.Length - 1], Mathf.Max(1f, CanvasAt(1f).y / MinCanvasHeight));
+            float floor = baseFit > 0 ? Mathf.Min(upper, Mathf.Max(1f, MinPanelScale / baseFit)) : 1f;
+            return (floor, upper);
+        }
+
         /// <summary>
         /// Applies the chosen interface size and decides whether the canvas needs the compact layout.
+        /// Enforces a readable scale floor on small physical screens while respecting larger choices.
         /// Returns true when the layout changed, so the caller can rebuild the screen.
         /// </summary>
         bool FitWindow()
         {
-            float scale = Mathf.Clamp((float)Settings.UiScale, 1f, UiScales[UiScales.Length - 1]);
-            // Never shrink the canvas below what the compact layout fits.
-            scale = Mathf.Min(scale, Mathf.Max(1f, CanvasAt(1f).y / MinCanvasHeight));
             var pixels = new Vector2(Screen.width, Screen.height);
-            _panelSettings.scale = Mathf.Min(pixels.x / BaseCanvas.x, pixels.y / BaseCanvas.y) * scale;
+            float baseFit = pixels.x > 0 && pixels.y > 0
+                ? Mathf.Min(pixels.x / BaseCanvas.x, pixels.y / BaseCanvas.y) : 1f;
+            var (floor, upper) = ScaleBounds();
+            float[] available = AvailableUiScales();
+            float effectiveFloor = available.Length > 0 ? Mathf.Max(floor, available[0]) : floor;
+            float scale = Mathf.Clamp((float)Settings.UiScale, effectiveFloor, upper);
+            _panelSettings.scale = baseFit * scale;
+            // Touch targets are built in physical pixels. The keyboard resizes a phone's window: never rebuild a field in use.
+            bool resized = Kit.Touch && Mathf.Abs(Kit.PixelScale - _panelSettings.scale) > .01f
+                && (_root?.panel?.focusController?.focusedElement as VisualElement)?.GetFirstOfType<TextField>() == null;
+            Kit.PixelScale = _panelSettings.scale;
             Vector2 canvas = CanvasAt(scale);
             bool was = Kit.Compact;
-            Kit.Compact = canvas.x < CompactSize.x || canvas.y < CompactSize.y;
+            Kit.Compact = canvas.x < CompactSize.x || canvas.y < CompactSize.y
+                || (pixels.x > 0 && pixels.y > 0 && (pixels.x < CompactPhysical.x || pixels.y < CompactPhysical.y));
             ShowRotateHint();
-            return was != Kit.Compact;
+            return resized || was != Kit.Compact;
         }
 
-        /// <summary>The interface sizes that still leave room for the compact layout in this window.</summary>
+        /// <summary>The interface sizes that stay readable and still leave room for the compact layout in this window.</summary>
         public float[] AvailableUiScales()
         {
-            float largest = Mathf.Max(1f, CanvasAt(1f).y / MinCanvasHeight);
-            return UiScales.Where(value => value <= largest + 0.001f).ToArray();
+            var (floor, upper) = ScaleBounds();
+            float[] matching = UiScales.Where(value => value >= floor - 0.001f && value <= upper + 0.001f).ToArray();
+            if (matching.Length > 0) return matching;
+            float target = Mathf.Clamp((float)(Settings?.UiScale ?? 1.0), floor, upper);
+            return new[] { UiScales.OrderBy(v => Mathf.Abs(v - target)).First() };
         }
 
         public void SetUiScale(float scale)
@@ -339,6 +383,8 @@ namespace Awakening.UI
         {
             Session.SetReducedMotion(reduced);
             Kit.ReducedMotion = reduced;
+            _root.EnableInClassList("aw-still", Kit.Still);
+            if (Kit.Still) _root.Q("ember")?.RemoveFromClassList("aw-ember-low");
         }
 
         public void SetHideGoals(bool hidden)
@@ -444,13 +490,18 @@ namespace Awakening.UI
 
         public void Release() => Session.Release();
 
+        /// <summary>The final rite already stopped the clock once in this run.</summary>
+        internal bool HaltPaused;
+
         // --- Commands --------------------------------------------------------------------
 
         public void Begin(string difficulty, string seed, OldGod god)
         {
             Detach();
             Session.Begin(difficulty, seed, god);
+            HaltPaused = false;
             _lastStatus = State.Status;
+            _lastState = State;
             Swap(new GameScreen(this));
         }
 
@@ -458,18 +509,31 @@ namespace Awakening.UI
         {
             Detach();
             Session.Abandon();
+            _lastStatus = "";
+            _lastState = null;
             Swap(new StartScreen(this));
         }
 
-        public void Place(string regionId) => Command(() => Session.Place(regionId));
+        public void Place(string regionId) => Command(() => Session.Place(regionId), actionId: "place", regionId: regionId);
 
-        public void Act(string actionId, string regionId) => Command(() => Session.Act(actionId, regionId));
+        public void Act(string actionId, string regionId) => Command(() => Session.Act(actionId, regionId), actionId: actionId, regionId: regionId);
 
-        public void TakeTalent(string id) => Command(() => Session.TakeTalent(id));
+        public void TakeTalent(string id) => Command(() => Session.TakeTalent(id), "seal");
 
         public void InvokeCapstone(string talentId) => Command(() => Session.InvokeCapstone(talentId));
 
-        public void Awaken() => Command(() => Session.Awaken());
+        public void Awaken()
+        {
+            GameState before = State;
+            Command(() => Session.Awaken(), "rite");
+            if (!ReferenceEquals(before, State) && State?.Status == "awakening")
+            {
+                if (Music != null) Music.Duck();
+                if (_screen is GameScreen screen) screen.OnRiteBegun();
+            }
+        }
+
+        internal void ToggleTooltip(VisualElement owner) => _tooltips?.Toggle(owner);
 
         public void Concede()
         {
@@ -485,10 +549,11 @@ namespace Awakening.UI
             }
             Sfx.Play(ReferenceEquals(before, State) ? "refuse" : "end");
             _lastStatus = State?.Status ?? "";
+            _lastState = State;
         }
 
         /// <summary>A player command: the act sound when the run changed, the refusal sound when it did not.</summary>
-        void Command(Action run)
+        void Command(Action run, string successSound = "act", string actionId = "", string regionId = "")
         {
             GameState before = State;
             _commanding = true;
@@ -500,8 +565,14 @@ namespace Awakening.UI
             {
                 _commanding = false;
             }
-            Sfx.Play(ReferenceEquals(before, State) ? "refuse" : GameEngine.IsOver(State) ? "end" : "act");
+            bool changed = !ReferenceEquals(before, State);
+            Sfx.Play(!changed ? "refuse"
+                : GameEngine.IsOver(State) ? (State.Status == "won" ? "won" : "end")
+                : successSound);
+            if (changed && !string.IsNullOrEmpty(regionId) && _screen is GameScreen screen)
+                screen.ConfirmOrder(actionId, regionId);
             _lastStatus = State?.Status ?? "";
+            _lastState = State;
         }
 
         public void SetSpeed(int speed)
@@ -514,23 +585,70 @@ namespace Awakening.UI
         /// <summary>Playtest control: advances time without granting anything.</summary>
         public void DebugAdvance(int months) => Session.DebugAdvance(months);
 
-        /// <summary>The month's news decides the sound: the ending, a threat, a ready site, an omen.</summary>
+        /// <summary>The month's news decides the sound and marks struck regions on the chart.</summary>
         void OnSessionEvents(List<GameEvent> entries)
         {
             if (!_commanding && State != null)
             {
-                string cue = _lastStatus != State.Status && GameEngine.IsOver(State) ? "end"
-                    : entries.Any(e => Classify(e.Message) == "threat") ? "threat"
-                    : entries.Any(e => Classify(e.Message) == "site") ? "site"
-                    : entries.Any(e => Classify(e.Message) == "omen") ? "omen" : null;
+                bool ended = _lastStatus != State.Status && GameEngine.IsOver(State);
+                bool hasLoss = entries.Any(e => !e.Refused && Classify(e.Message) == "loss");
+                string cue = ended ? (State.Status == "won" ? "won" : "end")
+                    : hasLoss ? "loss"
+                    : entries.Any(e => !e.Refused && Classify(e.Message) == "phase") ? "site"
+                    : entries.Any(e => !e.Refused && Classify(e.Message) == "threat") ? "threat"
+                    : entries.Any(e => !e.Refused && Classify(e.Message) == "site") ? "site"
+                    : entries.Any(e => !e.Refused && Classify(e.Message) == "omen") ? "omen" : null;
                 if (cue != null)
                 {
                     Sfx.Play(cue);
                     if (Music != null) Music.Duck();
                 }
+                if (hasLoss && _screen is GameScreen screen)
+                {
+                    foreach (string id in StruckRegions(entries, _lastState, State))
+                        screen.Map.Strike(id);
+                }
                 _lastStatus = State.Status;
+                _lastState = State;
             }
             Events?.Invoke(entries);
+        }
+
+        /// <summary>Identifies regions hit by a threat or Vale from the loss entries, falling back to state diff.</summary>
+        static HashSet<string> StruckRegions(List<GameEvent> entries, GameState before, GameState after)
+        {
+            var struck = new HashSet<string>();
+            bool unmatched = false;
+            foreach (GameEvent entry in entries)
+            {
+                if (entry.Refused || Classify(entry.Message) != "loss") continue;
+                string found = null;
+                foreach (string id in GameData.RegionIds)
+                {
+                    string name = GameData.Regions[id].Name;
+                    if (entry.Message.StartsWith(name + " loses ", StringComparison.Ordinal)
+                        || entry.Message.EndsWith(" in " + name + ".", StringComparison.Ordinal))
+                    {
+                        found = id;
+                        break;
+                    }
+                }
+                if (found != null) struck.Add(found);
+                else unmatched = true;
+            }
+            if ((unmatched || struck.Count == 0) && before != null && after != null && !ReferenceEquals(before, after))
+            {
+                foreach (string id in GameData.RegionIds)
+                {
+                    RegionState prev = before.Regions[id];
+                    RegionState curr = after.Regions[id];
+                    bool threatLanded = prev.Threat != null && curr.Threat == null
+                        && (curr.Population.Followers < prev.Population.Followers || curr.Site.Progress < prev.Site.Progress);
+                    bool valeSeized = before.InspectorRegion == id && curr.Site.Progress < prev.Site.Progress;
+                    if (threatLanded || valeSeized) struck.Add(id);
+                }
+            }
+            return struck;
         }
 
         public void SetAudio(bool muted, float volume)
@@ -626,6 +744,7 @@ namespace Awakening.UI
             foreach (string name in GameData.ThreatNames.Values)
                 if (message.StartsWith(name, StringComparison.Ordinal)) return "threat";
             if (message.Contains(" loses ") && message.Contains(" followers to ")) return "loss";
+            if (message.StartsWith("Vale seizes ", StringComparison.Ordinal)) return "loss";
             foreach (string name in GameData.OpportunityNames.Values)
                 if (message.StartsWith(name, StringComparison.Ordinal)) return message.Contains(" passes in ") ? "faded" : "omen";
             if (message.StartsWith("Two mortals have heard you", StringComparison.Ordinal)) return "omen";

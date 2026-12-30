@@ -12,7 +12,7 @@ The [public WebGL build](../docs/playtests/itch-page.md) of 0.15.0 uses Unity 60
 | `Assets/Awakening/UI/` | `GameController` (Unity side of main.gd), screens, dialogs, `DevelopmentScenarios` (editor and development builds only), the Painter2D map, theme and sound |
 | `Assets/Awakening/Editor/` | Batchmode builds |
 | `Assets/Awakening/Resources/` | Map geometry and fonts loaded at runtime |
-| `Assets/Awakening/Licenses/` | Natural Earth provenance and the SIL Open Font Licenses (not shipped in builds) |
+| `Assets/Awakening/Licenses/` | Natural Earth and Sidney Sime plate provenance, and the SIL Open Font Licenses (not shipped in builds) |
 | `Assets/Awakening/Core/Json/` | Reflection-free JSON. Newtonsoft is kept out of the game assemblies (`overrideReferences`) because it added 2.5 MB to the web build |
 | `../core-tests/` | `dotnet` project that compiles `Core/` as netstandard2.1 / C# 9 and tests it |
 

@@ -7,7 +7,7 @@ namespace Awakening.UI
     /// Aged paper without a shipped texture: the grain, fibres and foxing of godot/ui/paper.gdshader,
     /// baked once into a tileable overlay. Godot multiplies the paper colour; UI Toolkit cannot, so
     /// the overlay lightens and darkens with white and black at low alpha and browns the stains.
-    /// The lamp falloff of godot/ui/lamp.gdshader is baked the same way.
+    /// The lamplight is baked the same way.
     /// </summary>
     public static class PaperGrain
     {
@@ -57,21 +57,31 @@ namespace Awakening.UI
             return pixels;
         }
 
-        /// <summary>Lamplight over the desk: warm in the middle, falling into darkness at the edges.</summary>
+        /// <summary>
+        /// The desk lamp, laid over the whole scene: an amber bloom at the upper left that thins out by
+        /// the middle, and a cool dusk that only gathers in the far corners. Both stay faint, because
+        /// text lies under them. The hash dithers the ramps, which would band on a dark desk.
+        /// </summary>
         public static Texture2D Lamp()
         {
             if (_lamp != null) return _lamp;
-            const int w = 320, h = 180;
+            const int w = 480, h = 270;
             var pixels = new Color32[w * h];
+            var amber = new Color(1f, 0.70f, 0.34f);
+            var dusk = new Color(0.01f, 0.02f, 0.04f);
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
                 {
-                    // Texture rows run bottom-up; the shader's UV runs top-down.
+                    // Texture rows run bottom-up; the light is described top-down.
                     float u = (x + 0.5f) / w, v = 1f - (y + 0.5f) / h;
-                    float dx = (u - 0.46f) * 1.2f, dy = v - 0.46f;
-                    float fall = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.22f, 0.9f, Mathf.Sqrt(dx * dx + dy * dy)));
-                    pixels[y * w + x] = new Color(0.03f, 0.02f, 0.01f, fall * 0.62f);
+                    float near = Mathf.Sqrt((u - 0.17f) * (u - 0.17f) * 2.2f + (v + 0.06f) * (v + 0.06f));
+                    float bloom = Mathf.Pow(Mathf.Clamp01(1f - near / 0.95f), 1.7f) * 0.20f;
+                    float dx = u - 0.42f, dy = v - 0.44f;
+                    float fall = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.52f, 0.98f, Mathf.Sqrt(dx * dx * 1.5f + dy * dy * 1.3f))) * 0.26f;
+                    float alpha = bloom + fall * (1 - bloom);
+                    Color rgb = alpha <= 0 ? Color.clear : (amber * bloom + dusk * (fall * (1 - bloom))) / alpha;
+                    pixels[y * w + x] = new Color(rgb.r, rgb.g, rgb.b, alpha + (Hash(x, y, w, h) - 0.5f) / 170f);
                 }
             }
             _lamp = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "Lamp" };

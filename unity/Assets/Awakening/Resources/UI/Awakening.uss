@@ -44,9 +44,15 @@ Label {
     border-color: rgba(136, 121, 88, 0.4);
     color: rgb(70, 77, 70);
 }
-.aw-button:focus {
-    border-color: rgb(18, 96, 82);
+.aw-button:focus, .aw-button:focus:enabled {
+    border-color: rgb(15, 88, 74);
     border-width: 2px;
+    padding: 6px 11px;
+}
+.aw-button.aw-on:focus, .aw-button.aw-on:focus:enabled {
+    border-color: rgb(21, 45, 50);
+    border-width: 2px;
+    padding: 6px 11px;
 }
 
 /* A printed label in solid ink: the main call to action. */
@@ -77,17 +83,20 @@ Label {
     border-color: rgba(136, 121, 88, 0.5);
     color: rgb(57, 72, 70);
 }
-.aw-primary:focus {
+.aw-primary:focus, .aw-primary:focus:enabled {
     border-color: rgb(21, 45, 50);
     border-width: 2px;
+    padding: 8px 17px 9px 17px;
 }
 
 /* A quiet text link in typed capitals, for secondary destinations. */
 .aw-link {
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(57, 72, 70, 0.38);
     border-radius: 0;
-    padding: 2px 0;
+    padding: 2px 2px 1px 2px;
     margin: 0;
     -unity-font-definition: url("../Fonts/CourierPrime-Bold.ttf");
     font-size: 13px;
@@ -95,13 +104,59 @@ Label {
     -unity-text-align: middle-left;
     cursor: link;
 }
-.aw-link:hover:enabled, .aw-link:active:enabled, .aw-link:hover:active:enabled {
-    color: rgb(21, 45, 50);
+.aw-link:hover:enabled {
+    color: rgb(15, 88, 74);
+    border-bottom-color: rgb(15, 88, 74);
     background-color: rgba(0, 0, 0, 0);
 }
-.aw-link:focus {
+.aw-link:active:enabled, .aw-link:hover:active:enabled {
+    color: rgb(11, 73, 62);
     border-bottom-width: 2px;
-    border-color: rgb(18, 96, 82);
+    border-bottom-color: rgb(11, 73, 62);
+    background-color: rgba(0, 0, 0, 0);
+}
+.aw-link:focus, .aw-link:focus:enabled {
+    color: rgb(15, 88, 74);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 1px;
+    border-bottom-width: 2px;
+    border-color: rgb(15, 88, 74);
+    padding: 1px 1px 0 1px;
+}
+.aw-link--action {
+    color: rgb(15, 88, 74);
+    border-bottom-color: rgba(15, 88, 74, 0.58);
+}
+.aw-link--action:hover:enabled {
+    color: rgb(11, 73, 62);
+    border-bottom-color: rgb(11, 73, 62);
+    background-color: rgba(0, 0, 0, 0);
+}
+.aw-link--action:active:enabled, .aw-link--action:hover:active:enabled {
+    color: rgb(13, 57, 53);
+    border-bottom-width: 2px;
+    border-bottom-color: rgb(13, 57, 53);
+    background-color: rgba(0, 0, 0, 0);
+}
+.aw-link--boxed {
+    border-width: 1px;
+    border-color: rgba(15, 88, 74, 0.48);
+    padding: 4px 10px;
+    background-color: rgba(15, 88, 74, 0.06);
+}
+.aw-link--boxed:hover:enabled {
+    border-color: rgb(15, 88, 74);
+    background-color: rgba(15, 88, 74, 0.14);
+}
+.aw-link--boxed:active:enabled, .aw-link--boxed:hover:active:enabled {
+    border-width: 1px;
+    border-color: rgb(11, 73, 62);
+    background-color: rgba(15, 88, 74, 0.22);
+}
+.aw-link--boxed:focus, .aw-link--boxed:focus:enabled {
+    border-width: 2px;
+    border-color: rgb(15, 88, 74);
+    padding: 3px 9px;
 }
 
 /* A rubber stamp: a ruled box in one ink, typed capitals. */
@@ -148,8 +203,19 @@ Label {
     --unity-cursor-color: rgb(21, 45, 50);
     --unity-selection-color: rgba(18, 96, 82, 0.3);
 }
-.aw-field:focus > .unity-base-text-field__input {
+.aw-field:hover:enabled > .unity-base-text-field__input {
     border-color: rgb(21, 45, 50);
+}
+.aw-field:active:enabled > .unity-base-text-field__input, .aw-field:hover:active:enabled > .unity-base-text-field__input {
+    background-color: rgb(252, 246, 226);
+    border-color: rgb(15, 88, 74);
+}
+.aw-field:focus > .unity-base-text-field__input, .aw-field > .unity-base-text-field__input:focus, .aw-field TextInput:focus {
+    background-color: rgb(252, 246, 226);
+    border-color: rgb(15, 88, 74);
+    border-width: 2px;
+    border-left-width: 4px;
+    padding: 8px 11px 8px 9px;
 }
 .aw-field .unity-text-element--placeholder, .aw-field .unity-base-text-field__input--placeholder {
     color: rgb(70, 77, 70);
@@ -209,6 +275,18 @@ Label {
     width: 22px;
     height: 22px;
 }
+.aw-check:focus .unity-toggle__checkmark {
+    border-color: rgb(15, 88, 74);
+}
+.aw-slider {
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    padding: 2px 6px;
+}
+.aw-slider:focus {
+    border-color: rgb(21, 45, 50);
+    background-color: rgba(15, 88, 74, 0.10);
+}
 .aw-slider .unity-base-slider__tracker {
     background-color: rgba(21, 45, 50, 0.25);
     border-width: 0;
@@ -263,6 +341,11 @@ Label {
 .aw-row:hover:enabled, .aw-row:active:enabled, .aw-row:hover:active:enabled, .aw-row.aw-marked, .aw-row.aw-on {
     background-color: rgba(21, 45, 50, 0.07);
     border-color: rgba(21, 45, 50, 0.5);
+}
+.aw-row:focus:enabled {
+    background-color: rgba(21, 45, 50, 0.09);
+    border-left-color: rgb(21, 45, 50);
+    border-bottom-color: rgb(21, 45, 50);
 }
 .aw-row:disabled {
     background-color: rgba(0, 0, 0, 0);
@@ -326,10 +409,17 @@ Label {
 #start-screen .aw-primary:focus, #dialogs .aw-primary:focus {
     border-color: rgb(21, 45, 50);
     border-width: 2px;
+    padding: 8px 17px 9px 17px;
 }
 #start-screen .aw-button:focus, #dialogs .aw-button:focus {
-    border-color: rgb(18, 96, 82);
+    border-color: rgb(15, 88, 74);
     border-width: 2px;
+    padding: 6px 11px;
+}
+#start-screen .aw-button.aw-on:focus, #dialogs .aw-button.aw-on:focus {
+    border-color: rgb(21, 45, 50);
+    border-width: 2px;
+    padding: 6px 11px;
 }
 
 /* Participation uses the same paper slip and ruled-square check as Godot's CheckBox. */
@@ -344,7 +434,14 @@ Label {
     margin: 0;
 }
 #start-screen .aw-participation:hover, #dialogs .aw-participation:hover { background-color: rgb(197, 181, 142); border-color: rgb(21, 45, 50); }
-#start-screen .aw-participation:focus, #dialogs .aw-participation:focus { border-color: rgb(18, 96, 82); }
+#start-screen .aw-participation:focus, #dialogs .aw-participation:focus {
+    background-color: rgb(246, 236, 207);
+    border-color: rgb(21, 45, 50);
+    border-width: 2px;
+    border-left-width: 4px;
+    border-left-color: rgb(15, 88, 74);
+    padding: 6px 11px 6px 9px;
+}
 #start-screen .aw-check .unity-toggle__input, #dialogs .aw-check .unity-toggle__input { flex-direction: row; padding: 0; margin: 0; }
 #start-screen .aw-check .unity-toggle__text, #dialogs .aw-check .unity-toggle__text { font-size: 15px; white-space: normal; margin: 0 0 0 8px; padding: 0; }
 #start-screen .aw-check:disabled .unity-toggle__text, #dialogs .aw-check:disabled .unity-toggle__text { color: rgb(70, 77, 70); }
@@ -354,6 +451,7 @@ Label {
     border-color: rgb(21, 45, 50);
 }
 #start-screen .aw-check:checked .unity-toggle__checkmark, #dialogs .aw-check:checked .unity-toggle__checkmark { border-color: rgb(18, 96, 82); }
+#start-screen .aw-check:focus .unity-toggle__checkmark, #dialogs .aw-check:focus .unity-toggle__checkmark { border-color: rgb(15, 88, 74); }
 #start-screen .aw-check:disabled .unity-toggle__checkmark, #dialogs .aw-check:disabled .unity-toggle__checkmark { border-color: rgb(70, 77, 70); }
 
 /* The volume slider is inside a scrolling sheet, but uses its own ink and round thumb. */
@@ -365,7 +463,15 @@ Label {
     height: 16px;
     left: auto;
 }
-#dialogs .aw-slider:focus .unity-base-slider__dragger { border-color: rgb(21, 45, 50); }
+#dialogs .aw-slider:focus {
+    border-color: rgb(21, 45, 50);
+    background-color: rgba(15, 88, 74, 0.10);
+}
+#dialogs .aw-slider:focus .unity-base-slider__dragger {
+    background-color: rgb(246, 236, 207);
+    border-color: rgb(21, 45, 50);
+    border-width: 3px;
+}
 .aw-touch #dialogs .aw-slider .unity-base-slider__dragger { width: 22px; height: 22px; }
 #start-screen .aw-participation:disabled, #dialogs .aw-participation:disabled {
     background-color: rgba(213, 199, 165, 0.45);
@@ -399,59 +505,3 @@ Label {
 
 /* Native label padding must not enlarge complete threat clippings on a short chart. */
 #top-bar .unity-label, #dispatches .unity-label, #first-run-goals .unity-label { padding: 0; margin: 0; }
-
-/* Compact site chips in the rite margin strip. */
-.aw-chip {
-    background-color: rgba(21, 45, 50, 0.05);
-    border-color: rgba(136, 121, 88, 0.65);
-    border-width: 1px;
-    border-radius: 0;
-    padding: 2px 7px;
-    margin: 0;
-    -unity-font-definition: url("../Fonts/CourierPrime-Bold.ttf");
-    font-size: 12px;
-    color: rgb(21, 45, 50);
-    -unity-text-align: middle-left;
-    cursor: link;
-}
-.aw-chip:hover:enabled {
-    background-color: rgba(21, 45, 50, 0.12);
-    border-color: rgb(21, 45, 50);
-}
-.aw-chip:active:enabled, .aw-chip:hover:active:enabled, .aw-chip.aw-on, .aw-chip.aw-on:hover:enabled {
-    background-color: rgba(18, 96, 82, 0.14);
-    border-color: rgb(18, 96, 82);
-}
-.aw-touch .aw-chip {
-    padding: 3px 6px;
-    font-size: 12px;
-}
-
-/* A dispatch always opens a file. It never spends resources. */
-.aw-dispatch {
-    flex-direction: row;
-    -unity-text-align: middle-left;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: flex-start;
-    padding: 0 4px;
-    margin: 0;
-    border-width: 0 0 2px 0;
-    border-radius: 0;
-    background-color: transparent;
-    border-color: rgb(54, 81, 88);
-    cursor: link;
-}
-.aw-dispatch:hover:enabled, .aw-dispatch:active:enabled {
-    background-color: rgb(18, 52, 64);
-    border-color: rgb(155, 224, 194);
-}
-#rite-banner .aw-chip:hover:enabled, #rite-banner .aw-chip.aw-on {
-    background-color: rgb(45, 70, 76);
-}
-
-/* The talent button sits on the dark chart. Its active ink needs an opaque ground. */
-#talents-button.aw-on { background-color: rgb(155, 224, 194); color: rgb(8, 28, 36); }
-#talents-button.aw-on:hover:enabled { background-color: rgb(192, 241, 219); }
-#talents-button.aw-unavailable, #talents-button:disabled { background-color: rgb(213, 199, 165); color: rgb(70, 77, 70); }
-#talents-button.aw-unavailable:hover:enabled { background-color: rgb(237, 225, 194); }

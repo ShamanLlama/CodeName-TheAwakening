@@ -1,0 +1,366 @@
+/* Desk, papers, bars and light: the physical materials shared by every screen. Loaded after Awakening.uss.
+   Transitions go here; .aw-still on the root (reduced motion, screenshots) switches them off.
+   scripts/build-ui-art.py bakes the pictures. Two rules hold across the desk: whatever can be pressed is
+   raised (a brass plate, a key, a cutting), and whatever only informs is lettered on the wood. */
+
+/* An engraved plate. The picture is neutral metal, so the tint is the material: worn brass at rest,
+   verdigris when it is ready to be used, dulled tarnished brass only when the plate cannot be pressed. */
+.aw-plate {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Art/plate.png");
+    -unity-slice-left: 20;
+    -unity-slice-right: 20;
+    -unity-slice-top: 16;
+    -unity-slice-bottom: 18;
+    -unity-background-image-tint-color: rgb(205, 164, 100);
+    border-width: 0;
+    border-radius: 0;
+    margin: 0;
+    padding: 3px 16px 6px 16px;
+    min-height: 34px;
+    flex-shrink: 0;
+    -unity-font-definition: url("../Fonts/OldStandard-Bold.ttf");
+    font-size: 17px;
+    color: rgb(27, 18, 9);
+    -unity-text-align: middle-center;
+    cursor: link;
+    transition-property: -unity-background-image-tint-color, translate, border-color;
+    transition-duration: 110ms;
+}
+.aw-plate:hover:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(236, 199, 132);
+}
+.aw-plate:focus:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(236, 199, 132);
+    border-width: 2px;
+    border-color: rgb(255, 240, 206);
+    padding: 1px 14px 4px 14px;
+}
+.aw-plate:active:enabled, .aw-plate:hover:active:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(176, 136, 78);
+    translate: 0 1px;
+}
+.aw-plate.aw-on { -unity-background-image-tint-color: rgb(150, 218, 189); }
+.aw-plate.aw-on:hover:enabled, .aw-plate.aw-on:focus:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(192, 241, 219);
+}
+.aw-plate.aw-on:active:enabled, .aw-plate.aw-on:hover:active:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(120, 186, 160);
+}
+.aw-plate:disabled {
+    opacity: 1;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(170, 144, 100);
+    color: rgb(27, 18, 9);
+    cursor: arrow;
+}
+.aw-plate--omen { -unity-background-image-tint-color: rgb(196, 176, 236); }
+.aw-plate--omen:hover:enabled, .aw-plate--omen:focus:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(220, 205, 250);
+}
+.aw-plate--omen:active:enabled, .aw-plate--omen:hover:active:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(166, 146, 208);
+    translate: 0 1px;
+}
+.aw-plate--danger { -unity-background-image-tint-color: rgb(240, 160, 128); }
+.aw-plate--danger:hover:enabled, .aw-plate--danger:focus:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(255, 186, 156);
+}
+.aw-plate--danger:active:enabled, .aw-plate--danger:hover:active:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(210, 130, 100);
+    translate: 0 1px;
+}
+.aw-plate--large { font-size: 21px; padding: 7px 22px 11px 22px; }
+.aw-plate--large:focus:enabled { padding: 5px 20px 9px 20px; }
+
+/* Touch wrapper: keeps the brass plate at print height inside a full 44-physical-pixel hit target. */
+.aw-plate-touch, .aw-plate-touch:hover:enabled, .aw-plate-touch:active:enabled, .aw-plate-touch:hover:active:enabled, .aw-plate-touch:disabled {
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    padding: 0;
+    justify-content: center;
+    align-items: stretch;
+    translate: 0 0;
+}
+.aw-plate-touch:focus:enabled {
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    padding: 0;
+}
+.aw-plate-face {
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 3px 16px 6px 16px;
+    background-image: url("Art/plate.png");
+    -unity-slice-left: 20;
+    -unity-slice-right: 20;
+    -unity-slice-top: 16;
+    -unity-slice-bottom: 18;
+    -unity-background-image-tint-color: rgb(205, 164, 100);
+    transition-property: -unity-background-image-tint-color, translate, border-color;
+    transition-duration: 110ms;
+}
+.aw-plate-face > .unity-label {
+    -unity-font-definition: url("../Fonts/OldStandard-Bold.ttf");
+    font-size: 17px;
+    color: rgb(27, 18, 9);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+.aw-plate-touch.aw-plate--large > .aw-plate-face { padding: 7px 22px 11px 22px; }
+.aw-plate-touch.aw-plate--large > .aw-plate-face > .unity-label { font-size: 21px; }
+.aw-plate-touch:disabled > .aw-plate-face > .unity-label { color: rgb(27, 18, 9); }
+.aw-plate-touch:hover:enabled > .aw-plate-face { -unity-background-image-tint-color: rgb(236, 199, 132); }
+.aw-plate-touch:focus:enabled > .aw-plate-face {
+    -unity-background-image-tint-color: rgb(236, 199, 132);
+    border-width: 2px;
+    border-color: rgb(255, 240, 206);
+    padding: 1px 14px 4px 14px;
+}
+.aw-plate-touch.aw-plate--large:focus:enabled > .aw-plate-face { padding: 5px 20px 9px 20px; }
+.aw-plate-touch:active:enabled > .aw-plate-face, .aw-plate-touch:hover:active:enabled > .aw-plate-face {
+    -unity-background-image-tint-color: rgb(176, 136, 78);
+    translate: 0 1px;
+}
+.aw-plate-touch.aw-on > .aw-plate-face { -unity-background-image-tint-color: rgb(150, 218, 189); }
+.aw-plate-touch.aw-on:hover:enabled > .aw-plate-face, .aw-plate-touch.aw-on:focus:enabled > .aw-plate-face { -unity-background-image-tint-color: rgb(192, 241, 219); }
+.aw-plate-touch.aw-on:active:enabled > .aw-plate-face, .aw-plate-touch.aw-on:hover:active:enabled > .aw-plate-face { -unity-background-image-tint-color: rgb(120, 186, 160); }
+.aw-plate-touch.aw-plate--omen > .aw-plate-face { -unity-background-image-tint-color: rgb(196, 176, 236); }
+.aw-plate-touch.aw-plate--omen:hover:enabled > .aw-plate-face, .aw-plate-touch.aw-plate--omen:focus:enabled > .aw-plate-face { -unity-background-image-tint-color: rgb(220, 205, 250); }
+.aw-plate-touch.aw-plate--omen:active:enabled > .aw-plate-face, .aw-plate-touch.aw-plate--omen:hover:active:enabled > .aw-plate-face { -unity-background-image-tint-color: rgb(166, 146, 208); }
+.aw-plate-touch.aw-plate--danger > .aw-plate-face { -unity-background-image-tint-color: rgb(240, 160, 128); }
+.aw-plate-touch.aw-plate--danger:hover:enabled > .aw-plate-face, .aw-plate-touch.aw-plate--danger:focus:enabled > .aw-plate-face { -unity-background-image-tint-color: rgb(255, 186, 156); }
+.aw-plate-touch.aw-plate--danger:active:enabled > .aw-plate-face, .aw-plate-touch.aw-plate--danger:hover:active:enabled > .aw-plate-face { -unity-background-image-tint-color: rgb(210, 130, 100); }
+.aw-plate-touch:disabled > .aw-plate-face { -unity-background-image-tint-color: rgb(170, 144, 100); }
+
+/* Keys set into the wood: the clock, the menu and the altar slots. */
+.aw-key, .aw-chip {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Art/key.png");
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-background-image-tint-color: rgb(214, 214, 214);
+    border-width: 0;
+    border-radius: 0;
+    margin: 0;
+    cursor: link;
+    transition-property: -unity-background-image-tint-color, translate, border-color;
+    transition-duration: 110ms;
+}
+.aw-key:hover:enabled, .aw-chip:hover:enabled { background-color: rgba(0, 0, 0, 0); -unity-background-image-tint-color: rgb(255, 255, 255); }
+.aw-key:focus:enabled { background-color: rgba(0, 0, 0, 0); -unity-background-image-tint-color: rgb(255, 255, 255); }
+.aw-key:active:enabled, .aw-key:hover:active:enabled,
+.aw-chip:active:enabled, .aw-chip:hover:active:enabled { background-color: rgba(0, 0, 0, 0); -unity-background-image-tint-color: rgb(170, 170, 170); translate: 0 1px; }
+.aw-key:disabled { background-color: rgba(0, 0, 0, 0); cursor: arrow; -unity-background-image-tint-color: rgb(140, 140, 140); }
+.aw-key.aw-on, .aw-key.aw-on:hover:enabled, .aw-key.aw-on:focus:enabled {
+    background-image: url("Art/plate.png");
+    -unity-slice-top: 16;
+    -unity-slice-bottom: 18;
+    -unity-background-image-tint-color: rgb(229, 190, 124);
+}
+.aw-chip {
+    padding: 3px 12px 6px 12px;
+    -unity-font-definition: url("../Fonts/CourierPrime-Bold.ttf");
+    font-size: 15px;
+    color: rgb(211, 201, 176);
+    -unity-text-align: middle-left;
+}
+.aw-chip:focus:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+    border-width: 2px;
+    border-color: rgb(255, 240, 206);
+    padding: 1px 10px 4px 10px;
+}
+.aw-chip.aw-on, .aw-chip.aw-on:hover:enabled { -unity-background-image-tint-color: rgb(255, 255, 255); translate: 0 1px; }
+.aw-touch .aw-chip { padding: 4px 10px 7px 10px; }
+.aw-touch .aw-chip:focus:enabled { padding: 2px 8px 5px 8px; }
+
+/* A threat reaches the desk as a cutting. It always opens a file; it never spends anything. */
+.aw-dispatch {
+    flex-direction: row;
+    -unity-text-align: middle-left;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 2px 12px 6px 10px;
+    margin: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Art/clipping.png");
+    -unity-slice-left: 40;
+    -unity-slice-right: 40;
+    -unity-slice-top: 22;
+    -unity-slice-bottom: 26;
+    -unity-background-image-tint-color: rgb(240, 236, 228);
+    cursor: link;
+    transition-property: -unity-background-image-tint-color, translate, border-color;
+    transition-duration: 120ms;
+}
+.aw-dispatch--altar { -unity-background-image-tint-color: rgb(248, 232, 218); }
+.aw-dispatch:hover:enabled { background-color: rgba(0, 0, 0, 0); -unity-background-image-tint-color: rgb(255, 255, 255); translate: 0 -2px; }
+.aw-dispatch--altar:hover:enabled { -unity-background-image-tint-color: rgb(255, 244, 234); }
+.aw-dispatch:focus:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+    border-width: 2px;
+    border-color: rgb(255, 240, 206);
+    padding: 0 10px 4px 8px;
+}
+.aw-dispatch--altar:focus:enabled { -unity-background-image-tint-color: rgb(255, 244, 234); }
+.aw-dispatch:active:enabled, .aw-dispatch:hover:active:enabled { background-color: rgba(0, 0, 0, 0); -unity-background-image-tint-color: rgb(196, 185, 164); translate: 0 1px; }
+.aw-dispatch-open {
+    flex-shrink: 0;
+    margin-left: 8px;
+    opacity: 0.72;
+    transition-property: translate, opacity;
+    transition-duration: 120ms;
+}
+.aw-dispatch:hover:enabled .aw-dispatch-open,
+.aw-dispatch:focus:enabled .aw-dispatch-open { translate: 2px 0; opacity: 1; }
+.aw-dispatch:active:enabled .aw-dispatch-open,
+.aw-dispatch:hover:active:enabled .aw-dispatch-open { translate: 3px 0; opacity: 1; }
+
+.aw-ticker {
+    cursor: link;
+    border-bottom-width: 2px;
+    border-bottom-color: rgba(0, 0, 0, 0);
+    transition-property: opacity, border-color;
+    transition-duration: 110ms;
+    opacity: 0.94;
+}
+.aw-ticker:hover { opacity: 1; }
+.aw-ticker:focus { opacity: 1; border-bottom-color: rgb(255, 240, 206); }
+
+.aw-ward {
+    cursor: link;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-bottom-color: rgba(155, 224, 194, 0.38);
+    padding: 1px 3px;
+    margin-left: -4px;
+    transition-property: border-color, background-color;
+    transition-duration: 110ms;
+}
+.aw-ward:hover {
+    background-color: rgba(155, 224, 194, 0.10);
+    border-bottom-color: rgb(155, 224, 194);
+}
+.aw-ward:focus {
+    background-color: rgba(155, 224, 194, 0.14);
+    border-color: rgb(255, 240, 206);
+}
+
+/* Top-bar resource readouts share Ward's tap/focus help pattern without enlarging the bar height. */
+.aw-tip-readout {
+    cursor: link;
+}
+.aw-tip-frame {
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    top: 2px;
+    bottom: 2px;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-bottom-color: rgba(211, 201, 176, 0.24);
+    background-color: rgba(0, 0, 0, 0);
+    transition-property: border-color, background-color;
+    transition-duration: 110ms;
+}
+.aw-tip-readout:hover .aw-tip-frame {
+    background-color: rgba(255, 240, 206, 0.08);
+    border-bottom-color: rgba(255, 240, 206, 0.72);
+}
+.aw-tip-readout:focus .aw-tip-frame {
+    background-color: rgba(255, 240, 206, 0.12);
+    border-width: 2px;
+    border-color: rgb(255, 240, 206);
+}
+.aw-tip-frame.aw-tip-frame--hit {
+    background-color: rgba(229, 190, 132, 0.20);
+    border-bottom-color: rgb(229, 190, 132);
+}
+
+/* Resource readouts pulse briefly when a player order changes them. */
+.aw-readout {
+    transition-property: scale, color;
+    transition-duration: 140ms;
+    transition-timing-function: ease-out;
+}
+.aw-readout-up { scale: 1.13 1.13; }
+.aw-readout-down { scale: 0.93 0.93; }
+
+/* Brief confirmation wash on the executed order row inside the case file (<= 300 ms, off in .aw-still). */
+#region-panel .aw-row.aw-order-done,
+#region-panel .aw-row.aw-order-done:disabled {
+    background-color: rgba(15, 88, 74, 0.24);
+    border-left-color: rgb(15, 88, 74);
+    border-bottom-color: rgb(15, 88, 74);
+}
+
+/* Buttons on paper are printed with a bite: the press leaves a lit upper lip and a shaded lower one. */
+.aw-button, .aw-primary {
+    background-image: url("Art/press.png");
+    -unity-slice-left: 8;
+    -unity-slice-right: 8;
+    -unity-slice-top: 8;
+    -unity-slice-bottom: 8;
+    transition-property: background-color, border-color, translate;
+    transition-duration: 110ms;
+}
+.aw-button:active:enabled, .aw-button:hover:active:enabled,
+.aw-primary:active:enabled, .aw-primary:hover:active:enabled {
+    translate: 0 1px;
+    background-image: none;
+}
+.aw-button:disabled, .aw-primary:disabled, .aw-button.aw-unavailable { background-image: none; }
+
+.aw-link {
+    transition-property: color, border-color, translate;
+    transition-duration: 100ms;
+}
+.aw-link:active:enabled, .aw-link:hover:active:enabled { translate: 0 1px; }
+
+.aw-field > .unity-base-text-field__input {
+    transition-property: background-color, border-color;
+    transition-duration: 110ms;
+}
+
+/* The case file slides in and out from the right while the chart and dispatch row move with it. */
+.aw-chart { transition-property: right; transition-duration: 180ms; transition-timing-function: ease-out; }
+.aw-dispatches { transition-property: right; transition-duration: 180ms; transition-timing-function: ease-out; }
+.aw-file { transition-property: translate; transition-duration: 180ms; transition-timing-function: ease-out; }
+.aw-file-away { translate: 116% 0; }
+
+/* Unmistakable oxblood band across the top of the chart while the final rite is halted. */
+.aw-halt-band {
+    background-color: rgba(110, 28, 20, 0.94);
+    border-top-width: 1px;
+    border-bottom-width: 2px;
+    border-top-color: rgba(255, 180, 148, 0.45);
+    border-bottom-color: rgb(255, 180, 148);
+    transition-property: right, opacity;
+    transition-duration: 180ms;
+    transition-timing-function: ease-out;
+}
+
+.aw-ember { opacity: 0.85; transition-property: opacity; transition-duration: 3400ms; transition-timing-function: ease-in-out; }
+.aw-ember-low { opacity: 0.25; }

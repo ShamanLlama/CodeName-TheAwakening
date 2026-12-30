@@ -5,8 +5,8 @@ using UnityEngine.UIElements;
 namespace Awakening.UI
 {
     /// <summary>
-    /// A square button whose glyph is drawn in code: pause, play, fast, menu or close. Brass on
-    /// the dark desk by default; ink when it sits on paper. Port of godot/ui/icon_button.gd.
+    /// A square button whose glyph is drawn in code: pause, play, fast, menu or close. A key set into
+    /// the desk by default, brass while it is the one held down; bare ink when it sits on paper.
     /// </summary>
     public sealed class IconButton : Button
     {
@@ -21,6 +21,7 @@ namespace Awakening.UI
             set
             {
                 _active = value;
+                EnableInClassList("aw-on", value);
                 MarkDirtyRepaint();
             }
         }
@@ -33,15 +34,17 @@ namespace Awakening.UI
             tooltip = hint;
             focusable = false;
             text = "";
-            Vector2 size = Kit.Touch && Kit.Compact ? new Vector2(52, 50) : Kit.Touch ? new Vector2(48, 44) : new Vector2(40, 36);
+            float touch = Kit.Touch ? Mathf.Max(48f, Kit.Physical(44f)) : 0f;
+            Vector2 size = Kit.Touch ? new Vector2(touch, touch) : new Vector2(40, 36);
             style.width = size.x;
             style.height = size.y;
             style.flexShrink = 0;
-            style.backgroundColor = Color.clear;
+            if (paper) style.backgroundColor = Color.clear;
             style.borderTopWidth = style.borderBottomWidth = style.borderLeftWidth = style.borderRightWidth = 0;
             style.marginLeft = style.marginRight = style.marginTop = style.marginBottom = 0;
             style.paddingLeft = style.paddingRight = style.paddingTop = style.paddingBottom = 0;
             AddToClassList("aw-icon");
+            if (!paper) AddToClassList("aw-key");
             RegisterCallback<PointerEnterEvent>(_ => { _hovered = true; MarkDirtyRepaint(); });
             RegisterCallback<PointerLeaveEvent>(_ => { _hovered = false; MarkDirtyRepaint(); });
             RegisterCallback<FocusEvent>(_ => MarkDirtyRepaint());
@@ -55,15 +58,9 @@ namespace Awakening.UI
             Rect r = contentRect;
             Color color;
             if (OnPaper) color = !enabledSelf ? Palette.Faint : _hovered ? Palette.Text : Palette.Muted;
-            else color = _active ? Palette.Brass : !enabledSelf ? Palette.Alpha(Palette.LampDim, 0.74f) : _hovered ? Palette.Lamp : Palette.LampDim;
+            else color = _active ? Palette.BrassInk : !enabledSelf ? Palette.Alpha(Palette.LampDim, 0.72f) : _hovered ? Palette.Lamp : Palette.LampDim;
             if (focusable && panel?.focusController.focusedElement == this)
                 Draw2D.StrokeRect(p, Draw2D.Grow(r, -2), OnPaper ? Palette.Cult : Palette.Lamp, 2);
-            if (_active)
-            {
-                Draw2D.Rect(p, new Rect(0, 0, r.width, r.height), Palette.Alpha(Palette.Brass, 0.1f));
-                Draw2D.Rect(p, new Rect(4, r.height - 3, r.width - 8, 1.5f), Palette.Brass);
-                Draw2D.Rect(p, new Rect(4, r.height - 0.75f, r.width - 8, 0.75f), Palette.Brass);
-            }
             Vector2 c = r.size * 0.5f;
             switch (_glyph)
             {

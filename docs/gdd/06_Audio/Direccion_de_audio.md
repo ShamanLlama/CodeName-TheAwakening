@@ -1,6 +1,6 @@
 # Dirección de audio
 
-**Versión:** 0.4 · **Fecha:** 2026-12-17 · **Estado:** SFX y música adaptativa procedurales implementados (0.11.2); banda sonora y diseño sonoro contratados en Camino 2 (D06, D26).
+**Versión:** 0.5 · **Fecha:** 2026-12-30 · **Estado:** SFX y música adaptativa procedurales implementados (0.11.2); banda sonora y diseño sonoro contratados en Camino 2 (D06, D26).
 
 ## Base temporal actual
 
@@ -8,6 +8,9 @@ El juego sintetiza efectos de sonido al iniciar en
 [Sfx.cs](../../../unity/Assets/Awakening/UI/Audio/Sfx.cs): clic, acción, rechazo, amenaza,
 presagio, sitio y final, sobre cuatro reproductores simultáneos. El menú permite silenciar y
 ajustar volumen, y controla también la música. No hay voces.
+
+Desde 0.15.1 (local), clic, pestaña, sello y rechazo suman un golpe de papel, madera o latón, y
+un toque grave avisa una vez cuando el rito final se detiene. Falta escuchar la mezcla.
 
 Desde 0.11.2, [Music.cs](../../../unity/Assets/Awakening/UI/Audio/Music.cs) sintetiza también
 una música adaptativa de nueve capas, sin archivos de audio. Sus entradas son el mes,

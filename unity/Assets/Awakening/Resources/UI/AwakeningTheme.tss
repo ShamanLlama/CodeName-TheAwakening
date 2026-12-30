@@ -1,2 +1,6 @@
 @import url("unity-theme://default");
 @import url("Awakening.uss");
+@import url("Material.uss");
+@import url("Decisions.uss");
+@import url("Chart.uss");
+.aw-still, .aw-still * { transition-duration: 0s; transition-delay: 0s; }

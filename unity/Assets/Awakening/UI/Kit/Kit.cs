@@ -12,6 +12,19 @@ namespace Awakening.UI
         Omen,
     }
 
+    /// <summary>What a sheet is made of: its edge, its rim and the shadow it casts on the desk.</summary>
+    public enum Stock
+    {
+        /// <summary>A large printed page with a deckled, browned edge.</summary>
+        Sheet,
+        /// <summary>A small card or note, cut clean, close to the page beneath it.</summary>
+        Slip,
+        /// <summary>A telegram strip torn from its perforated stub.</summary>
+        Telegram,
+        /// <summary>A page inside a manila folder whose spine shows on the left.</summary>
+        Folder,
+    }
+
     /// <summary>
     /// Small builders for code-constructed interface elements. Port of godot/ui/kit.gd. Sizes are
     /// in layout units of the 1600×900 canvas, the same numbers as the Godot build.
@@ -24,6 +37,15 @@ namespace Awakening.UI
         public static bool Compact;
         /// <summary>The player asked for less motion: no pulsing markers, flickering dots or sliding sheets.</summary>
         public static bool ReducedMotion;
+        /// <summary>Set by the screenshot and layout harnesses, which measure the resting pose.</summary>
+        public static bool Posed;
+        /// <summary>Physical pixels per layout unit on the current panel.</summary>
+        public static float PixelScale = 1f;
+        /// <summary>No transition may play. The root carries the class aw-still while this holds.</summary>
+        public static bool Still => ReducedMotion || Posed;
+
+        /// <summary>Layout units required to span at least <paramref name="physicalPx"/> real screen pixels.</summary>
+        public static float Physical(float physicalPx) => PixelScale > 0 ? Mathf.Ceil(physicalPx / PixelScale) : physicalPx;
 
         public static Label Label(string text, int size = 16, Color? color = null, string weight = Fonts.Body)
         {
@@ -44,7 +66,7 @@ namespace Awakening.UI
 
         /// <summary>Typewritten capitals used for field names and readout captions, as on a filed form.</summary>
         public static Label Caption(string text, Color? color = null) =>
-            Label(text.ToUpperInvariant(), 12, color ?? Palette.Muted, Fonts.TypeBold);
+            Label(text.ToUpperInvariant(), 13, color ?? Palette.Muted, Fonts.TypeBold);
 
         /// <summary>Wrapping text.</summary>
         public static Label Body(string text, int size = 15, Color? color = null, string weight = Fonts.Body)
@@ -90,12 +112,70 @@ namespace Awakening.UI
 
         public static Stack VBox(int gap = 8) => new Stack(false, gap);
 
+        /// <summary>A brass plate screwed to the desk: everything on the wood that opens or commits something.</summary>
+        public static Button Plate(string text, Action onPress = null)
+        {
+            var node = new Button(onPress) { text = text, focusable = false };
+            node.AddToClassList("aw-plate");
+            return node;
+        }
+
+        static readonly System.Collections.Generic.Dictionary<string, Texture2D> Textures = new System.Collections.Generic.Dictionary<string, Texture2D>();
+
+        /// <summary>A material baked by scripts/build-ui-art.py.</summary>
+        public static Texture2D Art(string name)
+        {
+            if (!Textures.TryGetValue(name, out Texture2D texture)) Textures[name] = texture = Resources.Load<Texture2D>("UI/Art/" + name);
+            return texture;
+        }
+
+        /// <summary>
+        /// Gives an element the edge of its paper. The picture is a nine-slice with a hollow middle that
+        /// also covers a margin outside the element, so it casts a shadow and frays the outline without
+        /// moving any content. Calling it again changes the stock.
+        /// </summary>
+        public static void Mount(VisualElement node, Stock stock)
+        {
+            VisualElement edge = null;
+            foreach (VisualElement child in node.hierarchy.Children())
+                if (child.name == "edge") edge = child;
+            if (edge == null)
+            {
+                edge = new VisualElement { name = "edge", pickingMode = PickingMode.Ignore };
+                edge.style.position = Position.Absolute;
+                edge.style.unitySliceType = SliceType.Tiled;
+                node.hierarchy.Insert(0, edge);
+                VisualElement self = edge;
+                // Absolute children start inside the border; the paper's outline is outside it.
+                node.RegisterCallback<GeometryChangedEvent>(_ => Outset(node, self));
+            }
+            // left, top, right, bottom: how far the picture reaches past the element.
+            Vector4 reach = stock == Stock.Sheet ? new Vector4(40, 40, 40, 40) : stock == Stock.Slip ? new Vector4(12, 12, 12, 12)
+                : stock == Stock.Telegram ? new Vector4(14, 14, 14, 14) : new Vector4(24, 0, 0, 0);
+            int slice = stock == Stock.Sheet ? 100 : stock == Stock.Slip ? 32 : stock == Stock.Telegram ? 44 : 56;
+            edge.userData = reach;
+            edge.style.backgroundImage = Art(stock.ToString().ToLowerInvariant());
+            edge.style.unitySliceTop = edge.style.unitySliceBottom = edge.style.unitySliceLeft = edge.style.unitySliceRight = slice;
+            Outset(node, edge);
+        }
+
+        static void Outset(VisualElement node, VisualElement edge)
+        {
+            var reach = (Vector4)edge.userData;
+            IResolvedStyle border = node.resolvedStyle;
+            edge.style.left = -reach.x - border.borderLeftWidth;
+            edge.style.top = -reach.y - border.borderTopWidth;
+            edge.style.right = -reach.z - border.borderRightWidth;
+            edge.style.bottom = -reach.w - border.borderBottomWidth;
+        }
+
         /// <summary>A sheet of aged paper. Its grain does not reach the text on it.</summary>
         public static Stack Panel(Color? fill = null, Color? edge = null, Vector4? pad = null, float foxing = 0.1f, int gap = 0)
         {
             var node = new Stack(false, gap);
             Box(node, fill ?? Palette.Paper, edge ?? Palette.PaperEdge, 1, pad ?? new Vector4(16, 14, 16, 14));
             AddGrain(node, foxing);
+            Mount(node, Stock.Slip);
             return node;
         }
 
@@ -143,13 +223,17 @@ namespace Awakening.UI
         public static Rule Rule(Color? color = null, bool twin = true) => new Rule(color ?? Palette.Alpha(Palette.Text, 0.45f), twin);
 
         /// <summary>
-        /// Ruled inner border with corner diamonds, as on a printed frontispiece. It draws inside
-        /// the panel's outer edge, over its padding, under its content.
+        /// Turns a panel into a printed page lying on the desk: a deckled sheet with a ruled border whose
+        /// corners turn inwards. The border draws over the panel's padding, under its content.
         /// </summary>
         public static void Frame(VisualElement panel, Color? color = null, float inset = 7f)
         {
             var frame = new Frame(color ?? Palette.Alpha(Palette.Text, 0.55f), inset);
-            int at = panel.hierarchy.childCount > 0 && panel.hierarchy[0].name == "grain" ? 1 : 0;
+            Mount(panel, Stock.Sheet);
+            // The sheet's own frayed outline replaces the ruled one.
+            panel.style.borderTopColor = panel.style.borderBottomColor = panel.style.borderLeftColor = panel.style.borderRightColor = panel.style.backgroundColor.value;
+            int at = 0;
+            while (at < panel.hierarchy.childCount && (panel.hierarchy[at].name == "edge" || panel.hierarchy[at].name == "grain")) at++;
             panel.hierarchy.Insert(at, frame);
         }
 
@@ -220,7 +304,7 @@ namespace Awakening.UI
         }
     }
 
-    /// <summary>Ruled inner border with corner diamonds.</summary>
+    /// <summary>Two printer's rules with corners turned inwards round a small star.</summary>
     public sealed class Frame : VisualElement
     {
         readonly Color _color;
@@ -240,13 +324,34 @@ namespace Awakening.UI
         {
             // Absolute children cover the padding box: one edge pixel inside the panel's outer edge.
             Rect outer = new Rect(-1, -1, layout.width + 2, layout.height + 2);
-            Rect a = Draw2D.Grow(outer, -_inset);
-            Rect b = Draw2D.Grow(outer, -_inset - 3);
             Painter2D painter = context.painter2D;
-            Draw2D.StrokeRect(painter, a, _color, 1.5f);
-            Draw2D.StrokeRect(painter, b, Palette.Alpha(_color, _color.a * 0.6f), 0.75f);
-            foreach (Vector2 corner in new[] { a.min, new Vector2(a.xMax, a.yMin), a.max, new Vector2(a.xMin, a.yMax) })
-                Draw2D.Polygon(painter, new[] { corner + new Vector2(0, -5), corner + new Vector2(5, 0), corner + new Vector2(0, 5), corner + new Vector2(-5, 0) }, _color);
+            void Turned(Rect r, float turn, Color ink, float width)
+            {
+                painter.strokeColor = ink;
+                painter.lineWidth = width;
+                painter.lineJoin = LineJoin.Miter;
+                painter.BeginPath();
+                painter.MoveTo(new Vector2(r.xMin + turn, r.yMin));
+                painter.LineTo(new Vector2(r.xMax - turn, r.yMin));
+                painter.Arc(new Vector2(r.xMax, r.yMin), turn, 180, 90, ArcDirection.CounterClockwise);
+                painter.LineTo(new Vector2(r.xMax, r.yMax - turn));
+                painter.Arc(new Vector2(r.xMax, r.yMax), turn, 270, 180, ArcDirection.CounterClockwise);
+                painter.LineTo(new Vector2(r.xMin + turn, r.yMax));
+                painter.Arc(new Vector2(r.xMin, r.yMax), turn, 0, -90, ArcDirection.CounterClockwise);
+                painter.LineTo(new Vector2(r.xMin, r.yMin + turn));
+                painter.Arc(new Vector2(r.xMin, r.yMin), turn, 90, 0, ArcDirection.CounterClockwise);
+                painter.ClosePath();
+                painter.Stroke();
+            }
+            Rect a = Draw2D.Grow(outer, -_inset);
+            Turned(a, 13, _color, 1.6f);
+            Turned(Draw2D.Grow(a, -4), 12, Palette.Alpha(_color, _color.a * 0.6f), 0.8f);
+            foreach (Vector2 corner in new[] { a.min + Vector2.one * 3.5f, new Vector2(a.xMax - 3.5f, a.yMin + 3.5f), a.max - Vector2.one * 3.5f, new Vector2(a.xMin + 3.5f, a.yMax - 3.5f) })
+            {
+                var star = new Vector2[8];
+                for (int k = 0; k < 8; k++) star[k] = corner + Draw2D.FromAngle(k * Mathf.PI / 4) * (k % 2 == 0 ? 5f : 1.7f);
+                Draw2D.Polygon(painter, star, _color);
+            }
         }
     }
 }

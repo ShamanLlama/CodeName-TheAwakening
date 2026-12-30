@@ -1,6 +1,6 @@
 # Dirección visual
 
-**Versión:** 0.4 · **Fecha:** 2026-11-25 · **Estado:** dirección de época confirmada (D09); arte procedural actual marcado explícitamente como **temporal** (D06).
+**Versión:** 0.5 · **Fecha:** 2026-12-30 · **Estado:** dirección de época confirmada (D09); arte procedural actual marcado explícitamente como **temporal** (D06).
 
 ## Dirección estética confirmada (D09)
 
@@ -22,6 +22,19 @@ Todo el prototipo actual se dibuja mediante código en Unity UI Toolkit (`Painte
 mapa, grano de papel y luz de lámpara generados en memoria al iniciar), sin ilustraciones ni
 assets artísticos dedicados. Incluye indicadores legibles en mapa para seguidores, alertas,
 regiones con `Madness` (`MAD N%`, velado violeta) y sitios acelerados (anillo y `>>`).
+
+## Materiales, grabado y láminas (0.15.1, local)
+
+La base sigue siendo temporal (D06). Esta versión la lleva más cerca de D09:
+
+- **Un material por función.** El latón se pulsa, el papel se lee, la madera informa. Las texturas de
+  [Resources/UI/Art](../../../unity/Assets/Awakening/Resources/UI/Art) se generan con `scripts/build-ui-art.py`.
+- **Carta grabada.** Isobatas, sombreado de relieve y sondas dibujados como plancha de cobre. El ojo de R'lyeh se
+  abre con el progreso y la victoria muestra la ciudad emergida (`RisenCity`).
+- **Láminas.** Doce ilustraciones de Sidney Sime (1865–1941) acompañan sucesos, amenazas y finales, impresas a una
+  tinta. Son de dominio público; procedencia y adaptaciones en
+  [SIME_PLATES.md](../../../unity/Assets/Awakening/Licenses/SIME_PLATES.md). Varias no ilustran su texto al pie de
+  la letra (*The Sleepless Ward* muestra un bosque). Se quedan (decisión del 2026-12-30).
 
 ## Plan de arte final (D06 y D26 — futuro)
 

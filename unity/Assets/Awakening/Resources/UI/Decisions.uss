@@ -1,0 +1,188 @@
+/* Orders, choices, threat answers, tabs and seals: everything the player presses to decide. Loaded after Awakening.uss.
+   Transitions go here; .aw-still on the root (reduced motion, screenshots) switches them off. */
+
+.aw-choice {
+    flex-direction: column;
+    -unity-text-align: middle-left;
+    align-items: stretch;
+    flex-shrink: 0;
+    background-color: rgba(246, 236, 207, 0.72);
+    background-image: url("Art/press.png");
+    -unity-slice-left: 8;
+    -unity-slice-right: 8;
+    -unity-slice-top: 8;
+    -unity-slice-bottom: 8;
+    border-color: rgb(136, 121, 88);
+    border-left-color: rgb(15, 88, 74);
+    border-width: 1px;
+    border-left-width: 4px;
+    border-radius: 0;
+    margin: 0;
+    padding: 7px 12px 9px;
+    cursor: link;
+    transition-property: background-color, border-color, translate;
+    transition-duration: 100ms;
+}
+.aw-choice:disabled {
+    background-image: none;
+    background-color: rgba(213, 199, 165, 0.23);
+    border-color: rgba(136, 121, 88, 0.6);
+    border-left-color: rgba(136, 121, 88, 0.6);
+    cursor: arrow;
+    opacity: 1;
+}
+.aw-choice:hover:enabled {
+    background-color: rgb(246, 236, 207);
+    border-color: rgb(21, 45, 50);
+    border-left-color: rgb(15, 88, 74);
+}
+.aw-choice.aw-marked, .aw-choice:focus:enabled {
+    border-width: 2px;
+    border-left-width: 7px;
+    padding: 6px 11px 8px 9px;
+    border-color: rgb(21, 45, 50);
+    border-left-color: rgb(15, 88, 74);
+    background-color: rgb(246, 236, 207);
+}
+.aw-choice:active:enabled, .aw-choice:hover:active:enabled {
+    background-image: none;
+    background-color: rgb(213, 199, 165);
+    border-color: rgb(21, 45, 50);
+    border-left-color: rgb(15, 88, 74);
+    translate: 0 1px;
+}
+.aw-choice-open {
+    flex-shrink: 0;
+    margin-left: 6px;
+    opacity: 0.78;
+    transition-property: translate, opacity;
+    transition-duration: 100ms;
+}
+.aw-choice:hover:enabled .aw-choice-open,
+.aw-choice:focus:enabled .aw-choice-open,
+.aw-choice.aw-marked .aw-choice-open { translate: 2px 0; opacity: 1; }
+.aw-choice:active:enabled .aw-choice-open,
+.aw-choice:hover:active:enabled .aw-choice-open { translate: 3px 0; opacity: 1; }
+.aw-choice-compact { padding: 4px 8px; }
+.aw-choice-compact:focus:enabled, .aw-choice-compact.aw-marked { padding: 3px 7px 3px 5px; }
+.aw-row, .aw-touch .aw-row {
+    height: auto;
+    border-left-width: 4px;
+    border-left-color: rgba(21, 45, 50, 0);
+    padding: 3px 6px;
+}
+.aw-row, .aw-tab {
+    transition-property: background-color;
+    transition-duration: 90ms;
+}
+.aw-row.aw-restore-ready { border-left-color: rgb(15, 88, 74); }
+.aw-row.aw-dream-ready { border-left-color: rgb(73, 56, 108); }
+.aw-row.aw-halts-rite { border-left-color: rgb(151, 47, 35); }
+.aw-row.aw-blocked { background-color: rgba(213, 199, 165, 0.23); }
+.aw-row.aw-marked, .aw-row.aw-on, .aw-row.aw-marked:disabled {
+    background-color: rgba(246, 236, 207, 0.85);
+    border-left-color: rgb(21, 45, 50);
+    border-bottom-color: rgba(21, 45, 50, 0.4);
+}
+.aw-order-detail {
+    background-color: rgba(246, 236, 207, 0.65);
+    border-left-color: rgb(21, 45, 50);
+    border-left-width: 4px;
+    padding: 6px 8px 9px;
+}
+.aw-row:hover:enabled, .aw-tab:hover:enabled, .aw-tab.aw-on:hover:enabled {
+    background-color: rgb(246, 236, 207);
+    border-bottom-color: rgb(21, 45, 50);
+}
+.aw-row:active:enabled, .aw-row:hover:active:enabled,
+.aw-tab:active:enabled, .aw-tab:hover:active:enabled,
+.aw-tab.aw-on:active:enabled, .aw-tab.aw-on:hover:active:enabled {
+    background-color: rgb(213, 199, 165);
+    border-color: rgb(21, 45, 50);
+}
+.aw-tab:focus:enabled, .aw-tab.aw-on:focus:enabled, .aw-stamp:focus:enabled {
+    border-width: 3px;
+    border-color: rgb(21, 45, 50);
+}
+.aw-touch #region-panel .aw-tab {
+    padding: 4px 2px;
+    font-size: 17px;
+}
+
+.aw-talent-outline {
+    display: none;
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    top: -1px;
+    bottom: -1px;
+    border-width: 3px;
+    border-color: rgb(21, 45, 50);
+}
+.aw-talent-fold { cursor: link; }
+.aw-talent-fold:hover:enabled .aw-talent-outline {
+    display: flex;
+    border-width: 2px;
+    border-color: rgb(15, 88, 74);
+}
+.aw-talent-card:focus .aw-talent-outline { display: flex; }
+#rite-site-detail .aw-link:focus { border-color: rgb(246, 236, 207); }
+#region-panel .aw-choice {
+    padding: 4px 8px;
+}
+#region-panel .aw-choice.aw-marked {
+    padding: 3px 7px 3px 5px;
+}
+.aw-site-target, .aw-site-target:hover:enabled, .aw-site-target:active:enabled,
+.aw-site-target:hover:active:enabled {
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0);
+    padding: 0;
+    margin: 0;
+    border-width: 0;
+}
+.aw-site-target:focus .aw-chip {
+    border-bottom-width: 2px;
+    border-bottom-color: rgb(246, 236, 207);
+}
+
+#dialogs .aw-active-cell {
+    padding-left: 8px;
+    border-left-width: 5px;
+    border-left-color: rgb(15, 88, 74);
+}
+#dialogs .aw-active-cell:focus:enabled {
+    padding-left: 8px;
+    padding-right: 10px;
+    border-color: rgb(21, 45, 50);
+    border-width: 3px;
+    border-left-width: 5px;
+}
+
+/* Sharing is optional. Both ways to begin carry the same ink and weight. */
+#participation-sheet #question-actions .aw-button {
+    color: rgb(246, 236, 207);
+    background-color: rgb(15, 88, 74);
+    border-color: rgb(21, 45, 50);
+    border-width: 2px;
+    white-space: normal;
+    letter-spacing: 0;
+}
+#participation-sheet #question-actions .aw-button:hover:enabled {
+    background-color: rgb(18, 96, 82);
+}
+#participation-sheet #question-actions .aw-button:focus:enabled {
+    border-color: rgb(246, 236, 207);
+    border-width: 3px;
+}
+#participation-sheet #question-actions .aw-button:active:enabled,
+#participation-sheet #question-actions .aw-button:hover:active:enabled {
+    background-color: rgb(21, 45, 50);
+}
+#dialogs #interface-sizes .aw-button.aw-on,
+#start-screen #interface-sizes .aw-button.aw-on {
+    border-bottom-width: 4px;
+    border-bottom-color: rgb(15, 88, 74);
+    color: rgb(15, 88, 74);
+}

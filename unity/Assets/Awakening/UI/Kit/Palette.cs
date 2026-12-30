@@ -33,16 +33,23 @@ namespace Awakening.UI
         /// <summary>Decorative ink and disabled labels on paper.</summary>
         public static readonly Color Faint = Hex("464d46");
 
-        public static readonly Color Cult = Hex("126052");
+        public static readonly Color Cult = Hex("0f584a");
         public static readonly Color CultBright = Hex("9be0c2");
         public static readonly Color CultWash = Alpha(Cult, 0.14f);
         public static readonly Color Danger = Hex("972f23");
-        public static readonly Color DangerBright = Hex("ffab88");
+        public static readonly Color DangerBright = Hex("ffb494");
         public static readonly Color Warn = Hex("5c3704");
         public static readonly Color WarnBright = Hex("f3c27b");
         public static readonly Color Omen = Hex("49386c");
         public static readonly Color OmenBright = Hex("d3bef7");
         public static readonly Color OmenDeep = Hex("231832");
+
+        // The desk's furniture. An engraved plate is brass until its colour carries a meaning.
+        public static readonly Color Walnut = Hex("20150f");
+        public static readonly Color BrassInk = Hex("1b1209");
+        public static readonly Color Groove = Hex("0c0705");
+        public static readonly Color GrooveLight = Hex("6d4d31");
+        public static readonly Color Telegram = Hex("e3d5a6");
 
         public static Color Hex(string rgb)
         {

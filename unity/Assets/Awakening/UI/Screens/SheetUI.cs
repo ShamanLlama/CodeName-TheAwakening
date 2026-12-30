@@ -124,16 +124,23 @@ namespace Awakening.UI
             return field;
         }
 
-        public static VisualElement SizePicker(GameController game, int height, bool tooltips = true)
+        public static IconButton CloseButton(Action close) =>
+            new IconButton("close", "Close  (Esc)", close, true) { focusable = true, userData = close };
+
+        public static VisualElement SizePicker(GameController game, int height)
         {
             var row = Kit.HBox(0);
+            row.name = "interface-sizes";
             var available = game.AvailableUiScales();
-            foreach (float scale in GameController.UiScales)
+            float effective = Mathf.Clamp((float)game.Settings.UiScale, available.First(), available.Last());
+            foreach (float scale in available)
             {
-                var option = Button($"{Mathf.RoundToInt(scale * 100)}%", () => game.SetUiScale(scale), height: height);
-                option.EnableInClassList("aw-on", Math.Abs(game.Settings.UiScale - scale) < .001);
-                option.SetEnabled(available.Contains(scale));
-                if (tooltips && !available.Contains(scale)) option.tooltip = "Too large for this window.";
+                var option = Button($"{Mathf.RoundToInt(scale * 100)}%", () =>
+                {
+                    game.Sfx.Play("click");
+                    game.SetUiScale(scale);
+                }, height: Kit.Touch ? Mathf.Max(height, Kit.Physical(44)) : height);
+                option.EnableInClassList("aw-on", Math.Abs(effective - scale) < .001);
                 Equal(option);
                 row.Add(option);
             }
@@ -152,6 +159,8 @@ namespace Awakening.UI
             foreach (var child in root.Children())
             {
                 if (child.style.display == DisplayStyle.None || child.resolvedStyle.visibility == Visibility.Hidden) continue;
+                // A card is a safe place to read before tabbing to Take or Invoke.
+                if (child.ClassListContains("aw-talent-card")) yield return child;
                 if ((child is Button || child is TextField || child is Slider || child is Toggle) && child.focusable && child.enabledInHierarchy)
                     yield return child;
                 else
@@ -190,7 +199,7 @@ namespace Awakening.UI
             var controls = Controls(root).ToList();
             if (controls.Count == 0) return true;
             var focused = root.panel?.focusController?.focusedElement as VisualElement;
-            var current = controls.FirstOrDefault(c => c == focused || (focused != null && c.Contains(focused)));
+            var current = controls.Contains(focused) ? focused : controls.FirstOrDefault(c => focused != null && c.Contains(focused));
             if (key == KeyCode.Return || key == KeyCode.KeypadEnter || key == KeyCode.Space)
             {
                 if (current is Button button && button.userData is Action press) press();

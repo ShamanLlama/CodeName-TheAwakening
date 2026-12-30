@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Awakening.Core.Rules;
 
 namespace Awakening.UI
@@ -123,7 +124,7 @@ namespace Awakening.UI
                 return $"Only {Format.Months(left)} remain before {Format.Date(Balance.Deadline)}; the final rite demands {riteMonths} months and can no longer close before the stars part.";
             }
             if (margin.Sites.Count < Balance.RequiredSites)
-                return $"Only {margin.Sites.Count} of {Balance.RequiredSites} sites stand consecrated; no fresh altar can be readied before the {Format.Date(margin.LatestStart)} reckoning.";
+                return $"{margin.Sites.Count} altars funded, {Derived.ReadySites(s)} ready. A new altar cannot be ready by {Format.Date(margin.LatestStart)}, the last start for the rite.";
             SiteMargin third = margin.Sites[Balance.RequiredSites - 1];
             int lateBy = Math.Max(1, margin.EarliestStart - margin.LatestStart);
             if (third.Scattered)
@@ -142,7 +143,7 @@ namespace Awakening.UI
                 int left = Balance.Deadline - month;
                 return ($"{Format.Months(left).ToUpperInvariant()} LEFT", GameEngine.CanConcede(s) ? "doomed" : left <= 12 ? "tight" : "calm");
             }
-            if (s.Status == "placing") return ($"FUND {Balance.RequiredSites} SITES · {GameEngine.LatestSiteStart(s)} MONTHS", "calm");
+            if (s.Status == "placing") return ($"FUND {Balance.RequiredSites} ALTARS · {GameEngine.LatestSiteStart(s)} MONTHS", "calm");
             RiteMargin margin = Forecast.Margin(s);
             if (margin.ProcessionInfluenceShortfall > 0) return ("GREAT PROCESSION NEEDS INFLUENCE", "doomed");
             if (!margin.Fits) return ("THE ALIGNMENT SLIPS BEYOND REACH", "doomed");
@@ -170,6 +171,11 @@ namespace Awakening.UI
                 RiteStatus rite = Forecast.Rite(s);
                 int left = Math.Max(0, Balance.Deadline - now);
                 int need = Math.Max(0, rite.Required - rite.Progress);
+                if (rite.Blockers.Count > 0)
+                {
+                    string unit = compact ? "mo" : need == 1 ? "month" : "months";
+                    return $"{need} supported {unit} needed · {mo(left)} left";
+                }
                 int slack = left - need;
                 string buffer = margin.Fits ? $"{mo(slack)} to spare" : $"{mo(-slack)} short";
                 return $"{mo(need)} to finish · {buffer}";
@@ -205,10 +211,10 @@ namespace Awakening.UI
             RegionState r = s.Regions[site.Region];
             string name = compact && ShortRegions.TryGetValue(site.Region, out string shortName) ? shortName : GameData.Regions[site.Region].Name;
             if (r.Site.Dormant) return $"× {name} · dormant";
-            if (site.Scattered) return $"× {name} · dispersed ({r.ScatteredUntil - s.ElapsedMonths}m)";
+            if (site.Scattered) return $"× {name} · dispersed ({r.ScatteredUntil - s.ElapsedMonths} mo)";
             if (!site.Supported) return $"× {name} · {site.Followers}/{site.Required}" + (compact ? "" : $" · need {site.Required - site.Followers}");
             if (site.MonthsLeft == 0) return $"◆ {name} · ready";
-            return compact ? $"◇ {name} · {site.MonthsLeft}m" : $"{name} · {r.Site.Progress}/{SiteMonths(s)} mo";
+            return compact ? $"◇ {name} · {site.MonthsLeft} mo left" : $"{name} · {r.Site.Progress}/{SiteMonths(s)} mo";
         }
 
         /// <summary>Full detail for one funded site on hover or tap.</summary>
@@ -221,7 +227,8 @@ namespace Awakening.UI
             else if (site.Scattered) support = $"Dispersed ({Math.Max(1, r.ScatteredUntil - s.ElapsedMonths)} mo) · unsupported";
             else if (!site.Supported) support = $"Unsupported (needs {Math.Max(1, site.Required - site.Followers)} more)";
             else support = "Supported";
-            string prep = site.MonthsLeft == 0 ? "Consecrated" : $"{Format.Months(site.MonthsLeft)} left";
+            string prep = site.MonthsLeft > 0 ? $"{Format.Months(site.MonthsLeft)} left"
+                : SiteState(s, r) == "ready" ? "Ready" : "Preparation complete";
             string extra = "";
             if (site.MonthsLeft > 0 && GameEngine.MadnessQuickens(s, site.Region))
                 extra += $" · fevered +{Js.Num(Js.RoundHalfUp(GameEngine.MadnessHaste(r) * 100))}%";
@@ -251,12 +258,12 @@ namespace Awakening.UI
             ["first_cell"] = ("The first congregation", ""),
             ["threat"] = ("Waking eyes draw near", "The dispatch above the chart counts the months until the blow falls. Open it to answer or endure what comes."),
             ["omen"] = ("A sign in the dark", "The violet eye marks a fleeting omen. Open that realm's dossier before the sign fades."),
-            ["talents"] = ("A seal has broken", ""),
-            ["sacrifice"] = ("Altars require time", "Offer followers in the Rites tab to reap Dread, then consecrate a site in a realm your cult holds firmly."),
+            ["talents"] = ("A seal is available", ""),
+            ["sacrifice"] = ("Altars require time", "Offer followers in the Rites tab to reap Dread, then fund an altar in a realm your cult holds firmly."),
             ["awareness"] = ("The waking world stirs", "At 100% world awareness the network is destroyed. Efface the traces or bury the dossier before suspicion hardens."),
             ["site_deadline"] = ("The stars will not wait", ""),
             ["unsupported"] = ("An altar fell silent", "A struck wax seal stands halted: its realm lacks faithful, its flock lies dispersed, or its tribute went unpaid. Open the dossier to learn why."),
-            ["madness"] = ("Madness takes hold", $"Madness distills Dread each month and fevers a site's consecration. Past {Js.Num(Balance.MadnessHigh)}%, its whispers draw occultists."),
+            ["madness"] = ("Madness takes hold", $"Madness distills Dread each month and fevers a site's consecration. At {Js.Num(Balance.MadnessHigh)}%, its whispers draw occultists."),
         };
 
         /// <summary>Dynamic wording for a contextual note; reads live numbers from state and GameData.</summary>
@@ -273,7 +280,7 @@ namespace Awakening.UI
             {
                 int total = GameData.Difficulties[s.Difficulty].TalentSlots;
                 int cost = GameEngine.TalentCost(s);
-                return ("A seal has broken", $"Open Talents beside Followers. The first choice demands {cost} Influence; only {total} seals break across this chronicle.");
+                return ("A seal is available", $"Open Talents beside Followers. The first choice demands {cost} Influence; only {total} seals become available in this chronicle.");
             }
             if (id == "madness" && !s.God.Victory.UsesRite)
                 return ("Madness takes hold", $"Madness yields Dread each month. At {Js.Num(Balance.MadnessHigh)}% it draws occultists.");
@@ -281,14 +288,14 @@ namespace Awakening.UI
             {
                 int sm = SiteMonths(s);
                 string span = sm == 24 ? "two years" : Format.Months(sm);
-                return ($"Altars require {span}", "Offer followers in the Rites tab to reap Dread, then consecrate a site in a realm your cult holds firmly.");
+                return ($"Altars require {span}", "Offer followers in the Rites tab to reap Dread, then fund an altar in a realm your cult holds firmly.");
             }
             if (id == "site_deadline")
             {
                 RiteMargin margin = Forecast.Margin(s);
                 int missing = Balance.RequiredSites - margin.Sites.Count;
                 int left = Math.Max(0, GameEngine.LatestSiteStart(s) - s.ElapsedMonths);
-                return ("The stars will not wait", $"Raise {missing} more {(missing == 1 ? "site" : "sites")} within {Format.Months(left)}, or the final rite will fail to close before the stars drift apart.");
+                return ("The stars will not wait", $"Fund {missing} more {(missing == 1 ? "altar" : "altars")} within {Format.Months(left)}, or the final rite will fail to close before the stars drift apart.");
             }
             return Hints[id];
         }
@@ -338,8 +345,8 @@ namespace Awakening.UI
                 new GoalStep
                 {
                     Id = "first_site",
-                    Title = "Fund your first site",
-                    Detail = $"{Left(by1917)} · Fund a ritual site (Rites tab) · smaller realms sustain altars cheaply",
+                    Title = "Fund your first altar",
+                    Detail = $"{Left(by1917)} · Fund an altar (Rites tab) · smaller realms sustain altars cheaply",
                     DeadlineMonth = by1917,
                     Done = firstSiteDone,
                     Overdue = !firstSiteDone && s.ElapsedMonths >= by1917,
@@ -348,7 +355,7 @@ namespace Awakening.UI
                 new GoalStep
                 {
                     Id = "three_sites",
-                    Title = "Fund three ritual sites",
+                    Title = "Fund three altars",
                     Detail = $"{sites} of {Balance.RequiredSites} funded · {Left(fundBy)}",
                     DeadlineMonth = fundBy,
                     Done = threeSitesDone,
@@ -445,7 +452,7 @@ namespace Awakening.UI
             int latestSite = GameEngine.LatestSiteStart(s);
             if (latestSite - s.ElapsedMonths < 0) return "Fresh altars need acceleration";
             int fundLeft = latestSite - s.ElapsedMonths;
-            return $"Fund {missing} more site{(missing == 1 ? "" : "s")} · {Format.Months(fundLeft)} left";
+            return $"Fund {missing} more altar{(missing == 1 ? "" : "s")} · {Format.Months(fundLeft)} left";
         }
 
         /// <summary>
@@ -457,17 +464,17 @@ namespace Awakening.UI
             switch (talent.Id)
             {
                 case "swelling_flock": return $"Automatic recruitment +{Js.Num(Math.Round(Balance.SwellingFlockRecruitment * 100))}%.";
-                case "open_worship": return "Open cells recruit faster and no longer stir monthly world awareness.";
+                case "open_worship": return $"Public recruitment ×{Js.Num(Balance.OpenWorshipRecruitment)} instead of ×{Js.Num(Balance.PublicRecruitment)}. Awareness no longer slows it. Going public adds no Awareness.";
                 case "martyrs": return $"Faithful lost to threats feed Dread (1 per {Js.Num(Math.Round(1.0 / Balance.MartyrDreadPerFollower))}).";
-                case "great_procession": return $"With {Balance.ProcessionPublicRegions}+ open realms, the final rite needs only {Balance.ProcessionRiteMonths} months.";
-                case "quiet_friends": return $"Threats arrive {Balance.QuietFriendsWarning} months later; stifling them costs less.";
-                case "sleeper_cells": return $"Dispersed cells reassemble after {Balance.SleeperScatterMonths} months.";
-                case "contingency": return "Mending a site recovers every lost month without trace.";
-                case "world_forgets": return $"Once per chronicle: −{Balance.WorldForgetsAwareness} world awareness and every threat dissolves.";
-                case "red_altars": return $"Sacrifices yield {Balance.RedAltarsSacrificeDread} Dread; manifesting and silencing cost less.";
-                case "mute_witnesses": return "Silencing witnesses stirs less world awareness.";
-                case "scapegoats": return "A threat that strikes lowers world awareness.";
-                case "dreams_of_rlyeh": return "Sacrifices spread Madness and, during the rite, draw awakening closer.";
+                case "great_procession": return $"Start with {Balance.ProcessionPublicRegions}+ open realms for a {Balance.ProcessionRiteMonths} mo rite. Each adds +{Js.Num(Balance.ProcessionAwareness)} Awareness/mo. No retreat.";
+                case "quiet_friends": return $"Threat warning +{Balance.QuietFriendsWarning} mo. Obstruct costs one third less. Each severity costs {Balance.CounterSeverityCost * 2 / 3} Influence instead of {Balance.CounterSeverityCost}.";
+                case "sleeper_cells": return $"Scatter lasts {Balance.SleeperScatterMonths} mo instead of {Balance.ScatterMonths} mo.";
+                case "contingency": return $"Mend the defaced altar recovers the full recoverable loss for {Balance.RestoreMonthCost} INF/mo restored. No new Exposure.";
+                case "world_forgets": return $"Once per chronicle, erase up to {Balance.WorldForgetsAwareness} Awareness and all threats. Every cell disperses for {Balance.WorldForgetsScatterMonths} mo.";
+                case "red_altars": return $"Sacrifice followers yields up to {Balance.RedAltarsSacrificeDread} Dread. Impossible manifestation costs {Balance.RedAltarsManifestDread} Dread. Silence costs {Balance.SilenceSeverityDreadTerror} Dread per severity.";
+                case "mute_witnesses": return $"Silence adds {Js.Num(Balance.MuteWitnessesSeverityAwareness)} world awareness per severity instead of {Js.Num(Balance.SilenceSeverityAwareness)}.";
+                case "scapegoats": return $"Each threat that strikes removes {Js.Num(Balance.ScapegoatSeverityAwareness)} world awareness per severity.";
+                case "dreams_of_rlyeh": return $"Sacrifice Madness ×{Js.Num(Balance.DreamsSacrificeMadness)}. At {Js.Num(Balance.DreamsSpreadFrom)}+ Madness, nearby cells gain +{Js.Num(Balance.DreamsSpread)}/mo. Advancing the rite costs +{Js.Num(Balance.DreamsAwareness)} Awareness.";
                 default: return Prose.TalentDescription(talent);
             }
         }
@@ -476,9 +483,9 @@ namespace Awakening.UI
         public static string MysticismShort(string regionId)
         {
             int mysticism = GameData.Regions[regionId].Mysticism;
-            if (mysticism > Balance.MysticismPivot) return "Superstitious · manifestations turn more minds here and stir less alarm";
-            if (mysticism < Balance.MysticismPivot) return "Skeptical · manifestations turn fewer minds here and draw sharp scrutiny";
-            return "Wavering · manifestations take hold as usual";
+            if (mysticism > Balance.MysticismPivot) return "Manifestations sway more and raise less alarm.";
+            if (mysticism < Balance.MysticismPivot) return "Manifestations sway fewer and raise more alarm.";
+            return "Manifestations take hold as usual.";
         }
 
         /// <summary>Short threat names for the chart tags, matching the clipping headline.</summary>
@@ -490,17 +497,6 @@ namespace Awakening.UI
         /// <summary>The three answers to a threat, in the order they are offered.</summary>
         public static readonly string[] Responses = { "counter", "scatter", "silence" };
 
-        /// <summary>The stamp for one answer: the verb and what it is paid in.</summary>
-        public static string ResponseStamp(GameState s, ActionPreview preview, string id)
-        {
-            switch (id)
-            {
-                case "counter": return $"OBSTRUCT · {preview.Influence} INF";
-                case "scatter": return $"SCATTER · {GameEngine.ScatterMonths(s)} MO";
-                default: return $"SILENCE · {preview.Dread} DREAD";
-            }
-        }
-
         /// <summary>Short plain explanation of why a ThreatOption cannot be used now.</summary>
         public static string ThreatOptionReason(ThreatOption opt)
         {
@@ -509,9 +505,8 @@ namespace Awakening.UI
             if (reason.StartsWith("Available in ", StringComparison.Ordinal))
             {
                 string months = Between(reason, "Available in ", " months.", " month.");
-                string verb = opt.Response == "counter" ? "Obstruct" : opt.Response == "scatter" ? "scatter" : "silence";
-                string unit = months == "1" ? "month" : "months";
-                return $"{verb} rests {months} more {unit}";
+                string verb = opt.Response == "counter" ? "Obstruct" : opt.Response == "scatter" ? "Scatter" : "Silence";
+                return $"{verb} rests {months} mo";
             }
             if (reason.StartsWith("Need ", StringComparison.Ordinal))
                 return "need " + Between(reason, "Need ", ".");
@@ -524,6 +519,30 @@ namespace Awakening.UI
         public static bool Cornered(GameState s, string id) => Threats.Cornered(s, id)
             && !DeepAnswers.Any(action => GameEngine.PreviewAction(s, action, id).Ok);
 
+        // Use the same priority for the headline and for dispatches due on the same date.
+        static (int priority, string loss) DispatchImpact(GameState s, string id, bool vale, bool compact)
+        {
+            RegionState r = s.Regions[id];
+            if (vale)
+            {
+                if (r.ThreatGraceUntil > s.InspectorDue || r.Population.Followers <= 0 || r.ScatteredUntil > s.InspectorDue)
+                    return (0, "No trail");
+                if (r.Site.Invested && r.Site.Progress > 0)
+                    return (r.Site.Progress >= SiteMonths(s) ? 4 : 2, $"Altar −{Math.Min(3, r.Site.Progress)} mo");
+                return (1, $"+{Js.Num(Math.Round(Math.Min(12, 100 - r.Exposure), 2))} Exposure");
+            }
+            var hit = Threats.Consequences(s, r);
+            if (hit.DestroysCell) return r.Site.Invested ? (5, "Altar razed") : (3, "Cell lost");
+            if (hit.InterruptsSite)
+                return (4, compact ? "Altar stalls" : "Altar loses support");
+            if (hit.PreparationLost > 0)
+                return (2, $"Altar −{hit.PreparationLost} mo");
+            return (1, $"−{Js.Num(Math.Ceiling(hit.Followers))} faithful");
+        }
+
+        public static string DispatchLoss(GameState s, string id, bool vale, bool compact) =>
+            DispatchImpact(s, id, vale, compact).loss;
+
         public static List<(string id, bool vale, int months)> Deadlines(GameState s)
         {
             var entries = new List<(string id, bool vale, int months)>();
@@ -532,7 +551,8 @@ namespace Awakening.UI
                 if (s.Regions[id].Threat is Threat t) entries.Add((id, false, t.DueMonth - s.ElapsedMonths));
             if (!string.IsNullOrEmpty(s.InspectorRegion))
                 entries.Add((s.InspectorRegion, true, s.InspectorDue - s.ElapsedMonths));
-            return entries.OrderBy(item => item.months).ToList();
+            return entries.OrderBy(item => item.months)
+                .ThenByDescending(item => DispatchImpact(s, item.id, item.vale, true).priority).ToList();
         }
 
         /// <summary>
@@ -547,6 +567,79 @@ namespace Awakening.UI
             return (title, left, Stake(s, id, month));
         }
 
+        // Keep the engine's wording, including conditional prices. Only split at known boundaries.
+        internal static (string effect, string risk) PageTerms(GameState s, string action, string text)
+        {
+            if (s.God != OldGods.Cthulhu) return (text, "");
+            if (action == "seal_door" || action == "patience" || action == "blackout")
+            {
+                int relief = action == "blackout" ? 5 : 4;
+                string change = $"Awareness {Math.Floor(s.Awareness)}% → {Math.Floor(Math.Max(0, s.Awareness - relief))}%.";
+                text = text.Replace($"Lose {relief} awareness.", change);
+            }
+            if (action == "stand")
+                foreach (string id in s.Cthulhu().RiteSites)
+                {
+                    string name = GameData.Regions[id].Name;
+                    text = text.Replace(name + " −", name + " faithful −");
+                }
+            // The purse shortfall is already included in the price, even when the cell pays in full.
+            int supplement = text.IndexOf(" What the purse lacks is paid in flesh:", StringComparison.Ordinal);
+            if (supplement >= 0) text = text.Substring(0, supplement);
+            string boundary = action switch
+            {
+                "claim_patron" => "+5 Exposure",
+                "seed_shore" => "+2 awareness",
+                "forge_census" => "+8 Exposure",
+                "harvest_ward" => "+5 awareness",
+                "ordain" or "broadcast" or "hunger" => "+6 awareness",
+                "open_door" => "+4 awareness",
+                "feed_dream" => "+5 awareness",
+                "bait" => "+15 Exposure",
+                "blackout" => "The saboteurs",
+                "veil_dream" => "Existing threats",
+                "refuse_both" => "The ship",
+                "yield_names" => "Filed for",
+                "stand" => "Give up",
+                "yield_altar" => "Every unprotected",
+                "keep_silent" => "Inspector Vale",
+                _ => ""
+            };
+            int at = boundary == "" ? -1 : text.IndexOf(boundary, StringComparison.Ordinal);
+            // Clamp only immediate amounts. A prophet's recurring Dread has no such ceiling here.
+            var cell = s.Regions[Stories.Current(s).Region];
+            string Limit(string copy) => Regex.Replace(copy, @"(\+|leave )(\d+) (Dread|Madness|awareness|Exposure)(?! each month)", m =>
+            {
+                string unit = m.Groups[3].Value;
+                double room = unit switch
+                {
+                    "Dread" => Balance.DreadCap - s.Dread,
+                    "Madness" => 100 - cell.Madness,
+                    "awareness" => 100 - s.Awareness,
+                    _ => 100 - cell.Exposure
+                };
+                int amount = int.Parse(m.Groups[2].Value);
+                return amount <= room ? m.Value : $"{m.Groups[1].Value}{Js.Num(Math.Round(room, 2))} {unit}";
+            });
+            if (at < 0) return (Limit(text), "");
+            string effect = text.Substring(0, at).TrimEnd();
+            if (effect.EndsWith(" and", StringComparison.Ordinal)) effect = effect.Substring(0, effect.Length - 4) + ".";
+            string risk = text.Substring(at);
+            if (action == "claim_patron" && s.ElapsedMonths < Balance.ClosedShoreMonths && s.Regions[s.Cthulhu().PactRegion].Population.Followers <= 0)
+                risk += $" Normal price returns in {Format.Date(Balance.ClosedShoreMonths)}.";
+            risk = Limit(risk);
+            if (action == "seed_shore")
+            {
+                effect += " " + PactRoute(s);
+                risk += $" +{Js.Num(Math.Round(Math.Min(3, 100 - s.Regions[Stories.Port(s)].Exposure), 2))} Exposure at the port.";
+            }
+            // The price stamp already carries the full loss for these choices.
+            if (action == "keep_silent") return ($"Vale takes the road to {GameData.Regions[Stories.Current(s).Region].Name}.", "");
+            if (action == "ordain" || action == "broadcast" || action == "hunger" || action == "feed_dream" ||
+                action == "bait" || action == "blackout") risk = "";
+            return (Limit(effect), risk);
+        }
+
         internal static string PactRoute(GameState s)
         {
             string port = Stories.Port(s);
@@ -555,7 +648,7 @@ namespace Awakening.UI
             double landed = Math.Min(Derived.Recruitable(shore), Balance.ShoreFollowers);
             double need = Derived.SiteRequirement(shore);
             var reached = new HashSet<string>(GameData.RegionIds.Where(id => s.Regions[id].Population.Followers > 0));
-            string support = $"Altar support {Format.Count(landed)}/{Format.Count(need)} · {Math.Ceiling(need - landed)} short.";
+            string support = $"Altar support {Format.Count(landed)}/{Format.Count(need)} faithful.";
             int steps = 0;
             while (!reached.Contains(port))
             {
@@ -566,7 +659,7 @@ namespace Awakening.UI
                 if (reached.Count == before) return support + " No ordinary route is open.";
                 steps++;
             }
-            return support + (steps == 1 ? " Already adjacent." : $" One crossing replaces {steps} expansion orders.");
+            return support + (steps == 1 ? " Already adjacent." : steps == 2 ? " Saves one expansion order." : $" Saves {steps - 1} expansion orders.");
         }
 
         static string Stake(GameState s, string id, int month)
@@ -576,17 +669,19 @@ namespace Awakening.UI
             {
                 case "pact":
                     string port = Stories.Port(s);
-                    if (port == "") return $"Every shore already bears your mark. The patron asks {Balance.PactInfluence} Influence.";
-                    return $"{Stories.Patrons[s.Cthulhu().Patron]}, asks {s.God.Actions["claim_patron"].Influence} Influence; the steamer to {GameData.Regions[port].Name} asks {s.God.Actions["seed_shore"].Influence}. Only one may serve. "
-                        + (Stories.CanOfferPactEarly(s)
-                            ? $"They come when you hold {Balance.PactInfluence} Influence, or in {Format.Date(month)} with whatever you have."
-                            : $"They come in {Format.Date(month)} with whatever you have.") + " " + PactRoute(s);
-                case "sleepless_ward": return $"A hospital has begun to dream. Harvesting it asks {s.God.Actions["harvest_ward"].Influence} Influence; letting it ripen asks nothing.";
-                case "painter": return "A painter has seen the city. Choose what becomes of the gift: more faithful, a prophet, or a clean ledger. It asks no price.";
+                    string offers = $"{Stories.Patrons[s.Cthulhu().Patron]}, asks {Balance.PactInfluence} Influence and leaves +5 Exposure. ";
+                    if (port != "") offers += $"The steamer to {GameData.Regions[port].Name} asks {s.God.Actions["seed_shore"].Influence} Influence, +{Js.Num(Balance.ShoreAwareness)} Awareness and +3 Exposure there. ";
+                    return offers + (Stories.CanOfferPactEarly(s) ? $"They come at {Balance.PactInfluence} Influence or by " : "They come in ")
+                        + $"{Format.Date(month)}. Each missing Influence costs {Balance.FleshPerInfluence} faithful. Refusal is free. " + PactRoute(s);
+                case "sleepless_ward": return $"“Harvest the dream” costs {s.God.Actions["harvest_ward"].Influence} Influence and +5 Awareness. “Let it ripen” costs nothing and adds 20 Madness.";
+                case "painter": return "A painter has seen the city. “Anoint a prophet” adds +6 Awareness. “Inspire the painter” and “Burn the canvases” are free.";
                 case "census":
                     int forge = Stories.PatronSpurned(s) ? Balance.CensusWitnessCost : s.God.Actions["forge_census"].Influence;
-                    return $"A clerk is counting the missing. Keep {forge} Influence or {Balance.CensusFollowers + Balance.FleshKeep} faithful in one active cell, or face Inspector Vale.";
-                case "thirteenth_visitor": return "The painter's thirteenth guest returns to collect what was given. Read the choice you made.";
+                    return $"“Forge the census” costs {forge} Influence and +8 Exposure. “Yield forty names” costs {Balance.CensusFollowers} faithful from a cell with at least {Balance.CensusFollowers + Balance.FleshKeep} faithful. A substitute cell also gains up to +{Js.Num(Balance.CensusTransferExposure)} Exposure. “Say nothing” brings Vale in 12 mo.";
+                case "thirteenth_visitor":
+                    string toll = Stories.Chosen(s, "ordain") ? "The prophet and the monthly Dread are lost"
+                        : Stories.Chosen(s, "inspire") ? "Up to 30 faithful follow him" : "The smoke brings Vale in 6 mo";
+                    return $"“Let him in” adds +4 Awareness. {toll}. “Brick up the door” costs nothing.";
                 default: return "";
             }
         }
@@ -603,17 +698,6 @@ namespace Awakening.UI
             bool canScatter = options.Count > 1 && options[1].Ok;
             if (compact) return canScatter ? "CORNERED · SCATTER OR ENDURE" : "CORNERED · NO ANSWER READY";
             return canScatter ? "CORNERED · ONLY SCATTER OR ENDURE" : "CORNERED · NO ANSWER READY";
-        }
-
-        /// <summary>What that answer costs besides its price, in a few words.</summary>
-        public static string ResponseNote(RegionState r, ActionPreview preview, string id)
-        {
-            switch (id)
-            {
-                case "counter": return $"No obstruction here for {GameData.Actions["counter"].Cooldown} months; hushed {preview.GraceMonths} mo";
-                case "scatter": return "No growth or tribute" + (r.Site.Invested ? "; the altar stalls" : "") + (r.Public ? "; open worship ceases" : "");
-                default: return "+" + Js.Num(preview.Awareness) + " world awareness";
-            }
         }
 
         /// <summary>
@@ -749,32 +833,32 @@ namespace Awakening.UI
                 bool ready = r.Site.Progress >= siteMonths && Derived.Supported(r) && !r.Site.Dormant;
                 result.Checks.Add((ready, GameData.Regions[id].Name, Prose.SiteLabel(s, r)));
             }
-            for (int i = 0; i < Math.Max(0, Balance.RequiredSites - sites.Count); i++) result.Checks.Add((false, "Unconsecrated altar", "Never raised"));
+            for (int i = 0; i < Math.Max(0, Balance.RequiredSites - sites.Count); i++) result.Checks.Add((false, "Unfunded altar", "No site in the ledger"));
             bool started = rite.Started || s.Cthulhu().FinalProgress > 0;
-            result.Checks.Add((started, "Final rite", $"{s.Cthulhu().FinalProgress} of {req} months"));
+            result.Checks.Add((s.Cthulhu().FinalProgress >= req, "Final rite", $"{s.Cthulhu().FinalProgress} of {req} months"));
             var issues = new List<(string cause, string advice)>();
             if (started)
                 issues.Add(($"The chant began, yet an altar fell silent before its {req} months ran their course.",
-                    "While the rite sounds, waking hunters converge on your altars. Hold Influence to stifle and Dread to silence them."));
+                    "While the rite sounds, waking hunters converge on your altars. Reserve Influence for Obstruct or Dread for Silence."));
             if (sites.Count < Balance.RequiredSites)
             {
                 int nextCost = Balance.SiteDreadCosts[Math.Min(sites.Count, Balance.SiteDreadCosts.Length - 1)];
-                issues.Add(($"Only {sites.Count} of 3 ritual sites were ever consecrated.",
-                    $"Consecrate sites earlier. Each requires {Format.Months(siteMonths)}, and the final rite {req}; the last safe beginning is {Format.Date(latestSite)}."
-                    + (s.Dread < nextCost ? $" Store Dread through sacrifice: the next altar demands {nextCost}." : "")));
+                issues.Add(($"The ledger held {sites.Count} funded altars, {Derived.ReadySites(s)} ready. The rite required {Balance.RequiredSites}.",
+                    $"Fund all {Balance.RequiredSites} altars by {Format.Date(latestSite)}. Allow {Format.Months(siteMonths)} for consecration and {Format.Months(req)} for the rite."
+                    + (s.Dread < nextCost ? $" Reserve {nextCost} Dread for the next altar." : "")));
             }
             if (sites.Any(r => !Derived.Supported(r)))
-                issues.Add(($"{Derived.ReadySites(s)} of 3 altars stood ready; the others lost the faithful who sustained them.",
-                    "Raise altars in smaller realms, where a quarter of the population is easier to hold, and stifle threats there."));
-            if (sites.Any(r => Derived.Supported(r) && r.Site.Progress < siteMonths))
+                issues.Add(($"{Derived.ReadySites(s)} of 3 altars stood ready; at least one lacked the faithful to sustain it.",
+                    "Fund altars in smaller realms, where 25% support is easier to keep. Use Obstruct when hunters arrive."));
+            if (sites.Count >= Balance.RequiredSites && sites.Any(r => Derived.Supported(r) && r.Site.Progress < siteMonths))
                 issues.Add(("The altars remained unfinished when the reckoning came.",
                     $"Begin consecration by {Format.Date(latestSite)}, or fever it with Madness, black eclipses, and unmasked servants."));
             if (!started && s.Dread < Balance.FinalDread)
                 issues.Add(("The deep demanded 100 Dread that the cult did not possess.", "Store 100 Dread before September 1924 through sacrifice, regional Madness, and shared nightmares."));
             if (issues.Count == 0)
-                issues.Add(("Three altars stood waiting, yet the final rite was never spoken in time.", $"Speak the final rite as soon as the stars align; it demands {req} unbroken months."));
+                issues.Add(($"{Derived.ReadySites(s)} altars stood ready, yet the final rite was never spoken in time.", $"Speak the final rite as soon as the stars align. It needs {req} months with three altars standing; interruptions only pause it."));
             result.Cause = s.ResultCode == "conceded"
-                ? "The cult yielded the stars to silence: " + char.ToLowerInvariant(issues[0].cause[0]) + issues[0].cause.Substring(1)
+                ? "The cult yielded the stars to silence. " + issues[0].cause
                 : issues[0].cause;
             foreach (var issue in issues.Take(2)) result.Advice.Add(issue.advice);
             return result;
@@ -808,13 +892,9 @@ namespace Awakening.UI
             if (s.ResultCode == "conceded")
             {
                 int remaining = Math.Max(0, Balance.Deadline - s.ElapsedMonths);
-                var fundedSites = AllRegions(s).Where(r => r.Site.Invested).ToList();
                 if (s.ElapsedMonths > latestStart)
                     return $"You yielded the alignment in {Format.Date(s.ElapsedMonths)}, past the {Format.Date(latestStart)} reckoning, with {Format.Months(remaining)} left beneath indifferent stars.";
-                if (fundedSites.Count < Balance.RequiredSites)
-                    return $"You yielded the alignment in {Format.Date(s.ElapsedMonths)} with only {fundedSites.Count} of {Balance.RequiredSites} altars raised and too little time before {Format.Date(latestStart)}.";
-                int readySites = Derived.ReadySites(s);
-                return $"You yielded the alignment in {Format.Date(s.ElapsedMonths)} with {readySites} of {Balance.RequiredSites} altars consecrated and no path to begin by {Format.Date(latestStart)}.";
+                return $"You yielded the alignment in {Format.Date(s.ElapsedMonths)}. The rite had to begin by {Format.Date(latestStart)}.";
             }
 
             if (s.Awareness >= 100)
@@ -860,7 +940,7 @@ namespace Awakening.UI
             {
                 LogEntry lastSite = s.Log.LastOrDefault(e => e.Message.StartsWith("Prepare a ritual site · ", StringComparison.Ordinal));
                 if (funded.Count == 0)
-                    return $"When {Format.Date(latestStart)} slipped by, no altar stood consecrated and the deep remained sealed.";
+                    return $"When {Format.Date(latestStart)} slipped by, no site stood ready and the deep remained sealed.";
                 if (lastSite != null)
                     return $"Your last altar was raised in {Format.Date(lastSite.Month)}; by {Format.Date(latestStart)} only {funded.Count} of {Balance.RequiredSites} stood.";
                 return $"By {Format.Date(latestStart)} only {funded.Count} of {Balance.RequiredSites} altars were raised, and the rite remained unspoken.";
