@@ -27,7 +27,7 @@ namespace Awakening.Core.Tests
             state.Ruleset = Rules.Balance.Ruleset;
             Assert.True(c.Restore()); c.Resume(state);
             Assert.NotEqual(stored["active"], c.Data["active"]);
-            Assert.Equal("awakening-8", O(c.Active(), "context")["adapter"]);
+            Assert.Equal("awakening-9", O(c.Active(), "context")["adapter"]);
             Assert.Equal("partial", O(c.Active(), "context")["coverage"]);
             Assert.Equal(body, Item(c.Data, "jobs", 0)["body"]);
             Assert.Equal(0, N(O(c.Active(), "clock"), "elapsed_ms"));
@@ -36,24 +36,60 @@ namespace Awakening.Core.Tests
         [InlineData("alignment-10")]
         [InlineData("alignment-11")]
         [InlineData("alignment-12")]
+        [InlineData("alignment-13")]
         public void MigratedRunPreservesPreviousQueueAndStartsSeparateCapture(string previous)
         {
             var r = new Rig();
             r.State.Ruleset = previous;
             r.Start();
-            var body = r.Capture.SealBatch()["body"];
-            var stored = Saved(r.Capture, r.State);
+            var stored = LegacyBatch(r, "awakening-8", previous);
+            var body = Item(stored, "jobs", 0)["body"];
             var restored = new PlaytestCapture(() => r.Unix);
             restored.Configure(Configuration(), stored);
             Assert.True(restored.Restore());
             r.State.Ruleset = Rules.Balance.Ruleset;
+            r.State.Legacy = true;
             restored.Resume(r.State);
             Assert.NotEqual(stored["active"], restored.Data["active"]);
             Assert.Equal(body, Item(restored.Data, "jobs", 0)["body"]);
             var start = O(Item(restored.Data, "staging", 0), "event");
             Assert.Equal("capture_started", start["type"]);
-            Assert.Equal(Rules.Balance.Ruleset, O(start, "data")["ruleset"]);
+            Assert.Equal("awakening-9", O(restored.Active(), "context")["adapter"]);
+            Assert.Equal("alignment-14", O(start, "data")["ruleset"]);
+            Assert.Equal(true, O(start, "data")["legacy"]);
+            Assert.Equal(body, restored.NextJob()["body"]);
             Assert.True(PlaytestCapture.ValidStore(restored.Snapshot(r.State)));
+        }
+
+        [Fact]
+        public void UnsealedV8SnapshotKeepsItsOriginalFieldsAndAdapter()
+        {
+            var r = new Rig();
+            r.Start();
+            r.State.Status = "playing";
+            r.Capture.EmitEvent("starting_region_selected", M("region", "africa"), r.State);
+            r.State.ElapsedMonths = 12;
+            r.Capture.EmitEvent("month_snapshot", M("awareness", 10, "influence", 0, "dread", 0, "followers", 100,
+                "cells", 1, "funded_sites", 0, "ready_sites", 0, "talents", 0, "unused_slots", 0, "bury_uses", 0,
+                "yields", M(), "madness", M("africa", 0), "madness_dread", 0, "quickened_sites", 0), r.State);
+            var stored = Saved(r.Capture, r.State);
+            O(SavedRun(stored), "context")["adapter"] = "awakening-8";
+            var start = O(O(Item(stored, "staging", 0), "event"), "data");
+            start.Remove("legacy");
+            start["ruleset"] = "alignment-13";
+            var restored = new PlaytestCapture(() => r.Unix);
+            restored.Configure(Configuration(), stored);
+            Assert.True(restored.Restore());
+            r.State.Legacy = true;
+            restored.Resume(r.State);
+            var old = Body(restored.SealBatch());
+            Assert.Equal("awakening-8", old["adapter"]);
+            var snapshot = Item(old, "events", 3);
+            Assert.Equal("month_snapshot", snapshot["type"]);
+            Assert.False(O(snapshot, "data").ContainsKey("knowledge"));
+            Assert.False(PlaytestCapture.ValidEvent(snapshot));
+            Assert.Equal("awakening-9", Body(restored.SealBatch())["adapter"]);
+            Assert.True(PlaytestCapture.ValidStore(restored.Data));
         }
 
         [Fact]
@@ -69,7 +105,7 @@ namespace Awakening.Core.Tests
             Assert.False(restored.Corrupt);
             restored.Accept(); restored.Resume(r.State);
             Assert.Equal(original, Item(restored.Data, "jobs", 0)["body"]);
-            Assert.Equal("awakening-8", O(restored.Active(), "context")["adapter"]);
+            Assert.Equal("awakening-9", O(restored.Active(), "context")["adapter"]);
             Assert.Equal("capture_started", O(Item(restored.Data, "staging", 0), "event")["type"]);
             Assert.True(PlaytestCapture.ValidStore(restored.Snapshot(r.State)));
         }
@@ -88,7 +124,7 @@ namespace Awakening.Core.Tests
             rig.State.Ruleset = Rules.Balance.Ruleset;
             Assert.True(restored.Restore()); restored.Resume(rig.State);
             Assert.Equal(body, Item(restored.Data, "jobs", 0)["body"]);
-            Assert.Equal("awakening-8", O(restored.Active(), "context")["adapter"]);
+            Assert.Equal("awakening-9", O(restored.Active(), "context")["adapter"]);
             Assert.Equal("capture_started", O(Item(restored.Data, "staging", 0), "event")["type"]);
             Assert.True(PlaytestCapture.ValidStore(restored.Snapshot(rig.State)));
         }

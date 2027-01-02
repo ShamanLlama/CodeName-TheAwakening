@@ -34,7 +34,7 @@ bytes in network order; injectable bytes and backoff jitter allow deterministic 
 
 ## Reproduce
 
-Run from this worktree root. Use a GTC checkout with the `awakening-8` contract for `alignment-10`, `alignment-11`, `alignment-12` and `alignment-13`. Here that checkout is named `gtc-web-awakening-7`. The first Node check simulates browser transactions. The second uses the project’s Playwright installation and a clean Chromium profile to test IndexedDB and Web Locks. Set `CHROMIUM_EXECUTABLE` to use an existing Chromium binary.
+Run from this worktree root. Use a GTC checkout with `awakening-9` for `alignment-14` and the previous contracts for queued batches. Here that checkout is named `gtc-web-awakening-7`. The first Node check simulates browser transactions. The second uses the project’s Playwright installation and a clean Chromium profile to test IndexedDB and Web Locks. Set `CHROMIUM_EXECUTABLE` to use an existing Chromium binary.
 
 ```sh
 dotnet test core-tests/Tests
@@ -55,8 +55,8 @@ runs the authoritative GTC validator separately on every body (the synthetic bod
 The synthetic stream has 27 unique events across two sessions; its comment duplicates the final event. Each golden run also checks per-command
 spending-counter differences, refused commands, every engine snapshot (including logs, previews
 and derived values), transitions and the final outcome. Its terminal comment is validated too.
-With the 0.15.0 rules the corpus produces 100 valid `awakening-8` batches. The Lab checkout also
-runs a throwaway Django receiver with 22 synthetic runs and its own temporary SQLite database.
+With the 0.16.0 rules the corpus produces 111 valid `awakening-9` batches. The Lab checkout also
+runs a throwaway Django receiver with 26 synthetic runs and its own temporary SQLite database.
 The GTC checkout runs its contract validator. Neither check posts to production.
 
 `Tests/Fixtures/godot-playtest.json` was generated with **Godot 4.7.2** from an unmodified copy

@@ -16,6 +16,8 @@ namespace Awakening.Core.Dev
     public static class Playthrough
     {
         public static readonly string[] Strategies = { "early", "late", "terror" };
+        // All three experiments use the late talent plan. Measure pairs each sabotage with its race baseline by seed.
+        public static readonly string[] D29Strategies = { "secrecy", "race", "sabotage" };
         /// <summary>Talents each strategy takes, in order, whenever a seal is open and Influence allows.</summary>
         public static readonly IReadOnlyDictionary<string, string[]> TalentPlans = new Dictionary<string, string[]>
         {
@@ -66,7 +68,8 @@ namespace Awakening.Core.Dev
             ledger[id] = (ledger.TryGetValue(id, out double value) ? value : 0.0) + amount;
         }
         /// <summary>What the policy answers on each page when no preference is given: the prudent choice it can pay.</summary>
-        static readonly string[] Prudent = { "claim_patron", "nurse_ward", "burn_canvas", "forge_census", "yield_names", "seal_door", "blackout", "patience" };
+        static readonly string[] Prudent = { "claim_patron", "nurse_ward", "burn_canvas", "forge_census", "yield_names", "seal_door", "blackout", "patience",
+            "allow_inquiry", "read_wire", "let_pass" };
         /// <param name="prefer">Optional: choices to take whenever they are offered and legal, before the prudent ones.</param>
         public static void ReadPages(Func<GameState> state, Action<string, string> act, string[] prefer = null)
         {
@@ -152,7 +155,16 @@ namespace Awakening.Core.Dev
         public static GameState Play(string strategy, string seed, int stopMonth = Balance.Deadline, Action<GameState> onMonth = null, string difficulty = "normal",
             IDictionary<string, double> ledger = null, string[] prefer = null)
         {
-            var s = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState(difficulty, seed), Farm).State;
+            bool secrecy = strategy == "secrecy", sabotage = strategy == "sabotage";
+            string home = Farm;
+            if (D29Strategies.Contains(strategy))
+            {
+                // Vary the opening without drawing from the simulation RNG. Both starts reach all three targets.
+                if (Rng.SeedToState(seed) % 2 != 0) home = Marcher;
+                strategy = "late";
+                if (secrecy) prefer ??= new[] { "wake_relic", "take_manuscript" };
+            }
+            var s = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState(difficulty, seed), home).State;
             Action<string, string> act = (id, region) =>
             {
                 if (GameEngine.PreviewAction(s, id, region).Ok) s = Perform(s, id, region, ledger);
@@ -174,6 +186,7 @@ namespace Awakening.Core.Dev
             {
                 if (GameEngine.IsOver(s)) break;
                 ReadPages(() => s, act, prefer);
+                if (secrecy && Investigation.HasClue(s)) act("intercept", s.Cthulhu().ClueRegion);
                 foreach (string id in GameData.RegionIds) if (s.Regions[id].Threat != null) s = Respond(s, id, ledger);
                 if (!Stories.PactAnswered(s))
                 {
@@ -203,12 +216,12 @@ namespace Awakening.Core.Dev
                 foreach (string id in Targets) if (!s.Regions[id].Site.Invested) act("prepare", id);
                 int owed = DreadOwed(s);
                 // Keep these pre-action references, just like the Godot policy's dictionaries.
-                var farm = s.Regions[Farm];
-                if (farm.Population.Followers < 700) spare("recruit", Farm);
-                if (s.Dread < owed && farm.Population.Followers - Balance.SacrificeFollowers >= 260) act("sacrifice", Farm);
+                var farm = s.Regions[home];
+                if (farm.Population.Followers < 700) spare("recruit", home);
+                if (s.Dread < owed && farm.Population.Followers - Balance.SacrificeFollowers >= 260) act("sacrifice", home);
                 string farmNeed = ConcealNeed(s, farm);
-                if (farmNeed == "evidence") act("conceal", Farm);
-                else if (farmNeed == "awareness") spare("conceal", Farm);
+                if (farmNeed == "evidence") act("conceal", home);
+                else if (farmNeed == "awareness") spare("conceal", home);
                 foreach (string id in Targets)
                 {
                     var r = s.Regions[id];
@@ -217,7 +230,7 @@ namespace Awakening.Core.Dev
                     double buffer = need + 160;
                     if (r.Population.Followers < buffer) spare("recruit", id);
                     int revealMonth = strategy == "late" ? 160 : 8;
-                    bool allowsPublic = s.ElapsedMonths >= revealMonth && (strategy != "terror" || id == Farm)
+                    bool allowsPublic = !secrecy && s.ElapsedMonths >= revealMonth && (strategy != "terror" || id == home)
                         && (strategy != "early" || GameEngine.HasTalent(s, "open_worship") || s.ElapsedMonths >= WorshipDeadline);
                     if (allowsPublic && !r.Public && r.Population.Followers < need) spare("reveal", id);
                     // Open worship takes away most of the reason to go back underground.
@@ -249,10 +262,10 @@ namespace Awakening.Core.Dev
                     // The procession needs five public regions: the farm and one more cell walk with the three sites.
                     if (s.Regions[Marcher].Population.Followers <= 0) act("expand", Marcher);
                     if (s.ElapsedMonths >= ProcessionReveal)
-                        foreach (string id in new[] { Farm, Marcher }.Concat(Targets)) if (!s.Regions[id].Public) act("reveal", id);
+                        foreach (string id in new[] { home, Marcher }.Concat(Targets)) if (!s.Regions[id].Public) act("reveal", id);
                 }
                 if (s.Status == "awakening" && GameEngine.HasTalent(s, "dreams_of_rlyeh"))
-                    foreach (string id in new[] { Farm }.Concat(Targets))
+                    foreach (string id in new[] { home }.Concat(Targets))
                     {
                         var r = s.Regions[id];
                         double keep = r.Site.Invested ? Derived.SiteRequirement(r) + 20 : 60;
@@ -264,6 +277,16 @@ namespace Awakening.Core.Dev
                 bool walk = !GameEngine.HasTalent(s, "great_procession") || CthulhuRite.ProcessionRegions(s) >= Balance.ProcessionPublicRegions || s.ElapsedMonths >= ProcessionWait;
                 if (s.Status == "alignment" && Derived.ReadySites(s) >= 3 && walk) s = CthulhuRite.StartAwakening(s).State;
                 ReadPages(() => s, act, prefer);
+                // Compare one suspension with the same race, after funding the rite and answering its pages.
+                if (sabotage && s.Status == "awakening" && !Stories.Chosen(s, "sabotage"))
+                {
+                    int seal = Containment.FinishMonth(s);
+                    if (seal >= 0 && seal < Balance.Deadline)
+                    {
+                        string target = GameData.RegionIds.FirstOrDefault(id => GameEngine.PreviewAction(s, "sabotage", id).Ok);
+                        if (target != null) s = Perform(s, "sabotage", target, ledger);
+                    }
+                }
                 onMonth?.Invoke(s);
                 s = GameEngine.AdvanceSimulation(s, 1);
             }

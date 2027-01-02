@@ -99,6 +99,81 @@ namespace Awakening.UI
             Debug.Log("UI_CHECK: independent objective and command victory");
         }
 
+        static IEnumerator CheckInquiry(GameController game)
+        {
+            game.State = DevelopmentScenarios.InquiryState("relic");
+            game.ShowGame();
+            var screen = (GameScreen)game.CurrentScreen;
+            screen.ShowPendingPage();
+            yield return Layout();
+            Check(screen.Dialogs.Kind == "story" && game.ClockHeld && screen.Dialogs.Query<ChoiceRow>().ToList().Count == 3,
+                "the first altar stops time for the three relic choices");
+            Choose(screen.Dialogs, "decision-allow_inquiry");
+            yield return Layout();
+            int due = game.State.InspectorDue;
+            var clear = DevelopmentScenarios.InquiryState("trail-clear");
+            Check(Notes.HasTrail(game.State) && !Notes.HasTrail(clear) && clear.InspectorDue == due
+                && clear.Awareness == game.State.Awareness && clear.Influence == game.State.Influence,
+                "clearing the clue keeps the visit, awareness and resources");
+            screen.Select("oceania");
+            screen.Panel.LayoutSetGroup("DEEP");
+            screen.Panel.LayoutExplain("intercept");
+            yield return Layout();
+            var decoy = GameEngine.PreviewAction(game.State, "intercept", "oceania");
+            Check(decoy.Ok && Copy(screen.Panel.Q("order-detail")).Contains(decoy.Effect), "a false trail previews the new destination and deadline");
+            game.Act("recruit", "oceania");
+            Check(game.State.InspectorRegion == "africa" && !game.State.Cthulhu().ClueDiverted, "a gathering leaves the visit alone");
+            game.Act("intercept", "oceania");
+            Check(game.State.InspectorRegion == "oceania" && game.State.InspectorDue == due && game.State.Cthulhu().ClueDiverted,
+                "a decoy redirects the visit without resetting its deadline");
+
+            foreach (string scenario in new[] { "revelation", "translation" })
+            {
+                game.State = DevelopmentScenarios.InquiryState(scenario);
+                game.ShowGame();
+                screen = (GameScreen)game.CurrentScreen;
+                screen.ShowPendingPage();
+                yield return Layout();
+                Check(screen.Dialogs.Query<ChoiceRow>().ToList().Count == (scenario == "revelation" ? 1 : 4),
+                    scenario + " offers each answer exactly once");
+                Choose(screen.Dialogs, scenario == "revelation" ? "decision-read_wire" : "decision-let_pass");
+            }
+
+            game.State = DevelopmentScenarios.InquiryState("relic");
+            game.State.Status = "alignment";
+            game.State.ElapsedMonths = Balance.PreparationMonths;
+            game.ShowGame();
+            screen = (GameScreen)game.CurrentScreen;
+            yield return Layout();
+            Choose(screen.Dialogs, "decision-wake_relic");
+            Check(screen.Dialogs.Kind == "alignment" && game.ClockHeld, "a discovery on alignment day returns to the paused rite decision");
+            screen.Dialogs.Close();
+
+            game.State = DevelopmentScenarios.InquiryState("seal");
+            game.ShowGame();
+            screen = (GameScreen)game.CurrentScreen;
+            yield return Layout();
+            var dossier = screen.Q<Button>("open-inquiry");
+            Check(Displayed(dossier) && dossier.text.Contains("6 mo"), "the chart names the seal deadline");
+            Check(Notes.RiteMarginLine(game.State, Forecast.Margin(game.State)) == "8 months to finish · Seal in 6 months",
+                "the timetable compares both deadlines instead of promising spare months");
+            ((Action)dossier.userData)();
+            yield return Layout();
+            Check(Copy(screen.Dialogs).Contains("Awakening in 8 mo") && Copy(screen.Dialogs).Contains("30/48"),
+                "the dossier compares both deadlines");
+            ((Action)screen.Dialogs.Q<Button>("deep-europe").userData)();
+            yield return Layout();
+            Check(screen.Selected == "europe" && screen.Panel.LayoutActionVisible("sabotage"), "a circle without a cell still opens Deep");
+            screen.Dialogs.OpenPower("sabotage", "europe");
+            yield return Layout();
+            Check(Copy(screen.Dialogs).Contains("closes in 9 mo") && game.State.Dread == 30,
+                "sabotage previews the extra time before spending Dread");
+            screen.Dialogs.Close();
+            game.Act("sabotage", "europe");
+            Check(Containment.FinishMonth(game.State) == 219 && game.State.Dread == 0, "the new forecast matches the order");
+            Debug.Log("UI_CHECK: relic, trail, Bell, the seal and disruption without a local cell");
+        }
+
         static void Check(bool ok, string message)
         {
             if (!ok) throw new InvalidOperationException("UI_CHECK_FAILED: " + message);
@@ -437,10 +512,20 @@ namespace Awakening.UI
             s.Cthulhu().FinalProgress = 9;
             Page("rite_waking", "patience");
             Verify("consume", "africa");
-            Check(checkedIds.SetEquals(s.God.Actions.Keys), "unverified prices: " + string.Join(", ", s.God.Actions.Keys.Except(checkedIds)));
             s.Regions["europe"].Threat = new Threat { Kind = "occult", Severity = 1, DueMonth = 103 };
             Check(Notes.Deadlines(s)[0].id == "europe" && Notes.DispatchLoss(s, "europe", false, true).Contains("Altar"),
                 "at equal deadlines the interrupted altar takes precedence");
+            s = DevelopmentScenarios.InquiryState("relic");
+            Page("relic", "allow_inquiry");
+            s = DevelopmentScenarios.InquiryState("trail");
+            Verify("intercept", "africa");
+            s = DevelopmentScenarios.InquiryState("revelation");
+            Page("revelation", "read_wire");
+            s = DevelopmentScenarios.InquiryState("translation");
+            Page("translation", "let_pass");
+            s = DevelopmentScenarios.InquiryState("seal");
+            Verify("sabotage", "europe");
+            Check(checkedIds.SetEquals(s.God.Actions.Keys), "unverified prices: " + string.Join(", ", s.God.Actions.Keys.Except(checkedIds)));
             Debug.Log($"UI_CHECK: {checkedIds.Count} action prices against Core");
         }
 
@@ -517,7 +602,7 @@ namespace Awakening.UI
             Check(promptTexts.Any(t => t.Contains("Smaller regions need fewer followers to sustain a ritual site")), "placing subtitle explains the site support requirement");
             Check(!promptTexts.Any(t => t.Contains("small regions are easier to hold")), "placing subtitle no longer pushes starting in a small region");
             var africa = screen.Map.LayoutLabels.Single(label => label.text == GameData.Regions["africa"].Name);
-            Check(screen.Map.LayoutPicksValid(), "visible labels select their own region");
+            Check(screen.Map.LayoutWrongPick() == null, "visible labels select their own region");
             Vector2 edge = new Vector2(africa.worldBound.xMax - 2, africa.worldBound.center.y);
             Send(screen, EventType.MouseDown, edge);
             yield return Layout();
@@ -617,7 +702,25 @@ namespace Awakening.UI
             Check(Notes.ActiveGoal(gState).Overdue, "goal 4 overdue at the site cutoff");
             gState.Regions["africa"].Site.Invested = true;
             gState.Regions["europe"].Site.Invested = true;
-            Check(Notes.ActiveGoal(gState) == null, "goals clear once three sites are funded");
+            var g5 = Notes.ActiveGoal(gState);
+            Check(g5.Id == "three_watch" && g5.DeadlineMonth == Balance.PreparationMonths && g5.Detail.Contains("0 of 3 ready"), "goal 5 asks for three ready altars before alignment");
+            gState.Cthulhu().Watch = CthulhuRite.FullWatch - 1;
+            Check(Notes.ActiveGoal(gState).Detail.Contains("23/24 mo kept") && Notes.ActiveGoal(gState).Detail.Contains("(2 of 3)"), "goal 5 counts the watch and its reward");
+            var watched = gState.Clone();
+            watched.ElapsedMonths = Balance.PreparationMonths - 24;
+            watched.Influence = 200;
+            foreach (string id in new[] { "oceania", "africa", "europe" })
+            {
+                watched.Regions[id].Site.Progress = Balance.SiteMonths;
+                watched.Regions[id].Population.Followers = 3 * Derived.SiteRequirement(watched.Regions[id]);
+                watched.Regions[id].Exposure = 50;
+            }
+            watched.Regions["africa"].Threat = new Threat { Kind = "raid", Severity = 1, DueMonth = watched.ElapsedMonths + 5 };
+            var scatter = GameEngine.PreviewAction(watched, "scatter", "africa");
+            string scatterRisk = Prose.ActionRisk(watched, "scatter", "africa", scatter);
+            Check(scatterRisk.Contains("watch of three altars breaks: 7 mo. lost"), $"Scatter warns that it breaks the watch: {Derived.ReadySites(watched)} ready, {scatter.Reason} {scatterRisk}");
+            gState.Cthulhu().Watch = CthulhuRite.FullWatch;
+            Check(Notes.ActiveGoal(gState) == null, "goals clear once the watch is complete");
             Press(goalsBox, "HIDE");
             yield return Layout();
             Check(game.Settings.HideGoals && !Kit.IsVisible(goalsBox), "HIDE persists HideGoals and hides goals card");
@@ -1355,6 +1458,7 @@ namespace Awakening.UI
             Debug.Log("UI_CHECK: cornered threat, dispatch actions, diversion, and touch confirmation");
 
             CheckOrderTerms();
+            yield return CheckInquiry(game);
             // Madness UI (ledger Dread/mo, region panel MadnessText + quickened site + action previews), threat grace, and Easy 20-month sites.
             var madState = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("easy", "madness-ui"), "africa").State;
             madState.ElapsedMonths = 96;
@@ -1550,17 +1654,21 @@ namespace Awakening.UI
 
             foreach (string outcome in new[] { "won", "lost" })
             {
-                game.State = Awakening.Core.Dev.Playthrough.Play("early", outcome == "won" ? "measure-3" : "measure-21", Balance.Deadline);
+                game.State = outcome == "won"
+                    ? Awakening.Core.Dev.Playthrough.Play("early", "measure-3")
+                    : Awakening.Core.Dev.Playthrough.Play("terror", "measure-22");
                 Check(game.State.Status == outcome, outcome + " harness seed ends as " + outcome);
                 game.Lab.StartRun(GameController.Capture(GameEngine.CreateGameState("normal", "ending")));
-                game.Lab.EmitEvent("run_finished", new Dictionary<string, object> { ["outcome"] = outcome, ["reason"] = outcome == "won" ? "awakened" : "deadline" }, GameController.Capture(game.State), "ended");
+                game.Lab.EmitEvent("run_finished", new Dictionary<string, object> { ["outcome"] = outcome, ["reason"] = game.State.ResultCode }, GameController.Capture(game.State), "ended");
                 game.ShowGame();
                 yield return Layout();
                 screen = (GameScreen)game.CurrentScreen;
                 Check(screen.Dialogs.Kind == "end" && game.ClockHeld, outcome + " opens ending");
                 var ending = Notes.Ending(game.State);
                 if (outcome == "lost")
-                    Check(game.State.Cthulhu().FinalProgress > 0 && !ending.Checks.Single(c => c.name == "Final rite").ok, "a partial chant has no success diamond");
+                    Check(game.State.ResultCode == "contained" && game.State.Cthulhu().FinalProgress > 0
+                        && !ending.Checks.Single(c => c.name == "Final rite").ok && Copy(screen.Dialogs).Contains("The Seal Holds"),
+                        "containment names the seal and gives a partial chant no success diamond");
                 Check(!string.IsNullOrEmpty(ending.Fact), outcome + " derives a dated ending fact");
                 Check(screen.Dialogs.Query<Label>().ToList().Any(l => l.text.Contains(ending.Fact)), outcome + " displays dated ending fact");
                 Check(Find(screen.Dialogs, "Walk this world again") != null && Find(screen.Dialogs, "New Chronicle") != null, outcome + " offers retry and new world");
@@ -1834,6 +1942,16 @@ namespace Awakening.UI
             Press(screen.Dialogs, "New Chronicle");
             yield return Layout();
             Check(game.State == null && game.CurrentScreen is StartScreen && !game.ClockHeld, "New World returns to start screen");
+            var annals = game.CurrentScreen.Q("annals");
+            string recorded = $"{game.Annals.EndingCount} of {Annals.EndingTotal} endings";
+            Check(game.Annals.HasEnding("conceded") && endLabels.Any(t => t.Contains(recorded)), "a finished run enters the record and its ending says so");
+            Check(annals != null && !Kit.IsVisible(annals), "past chronicles start folded");
+            Press(game.CurrentScreen, "+ Past chronicles · " + recorded);
+            yield return Layout();
+            Check(Kit.IsVisible(annals) && Copy(annals).Contains("The Stars Passed Unanswered") && Copy(annals).Contains("Not yet recorded")
+                && !Copy(annals).Contains(Notes.EndingTitle("blank_file")), "past chronicles name the endings reached and hide the others");
+            Press(game.CurrentScreen, "− Hide past chronicles");
+            Check(!Kit.IsVisible(annals), "past chronicles fold again");
             yield return CheckWitness(game);
             for (float waited = 0; !game.Music.Ready && waited < 20; waited += Time.unscaledDeltaTime) yield return null;
             Check(game.Music.Ready && game.Music.Clips.Count == 30, "music: every layer was synthesised");

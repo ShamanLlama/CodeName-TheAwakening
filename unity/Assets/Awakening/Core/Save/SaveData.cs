@@ -25,6 +25,7 @@ namespace Awakening.Core.Save
         public SaveSettings Settings = new SaveSettings();
         public bool TutorialComplete;
         public Dictionary<string, object> LastResult;
+        public Annals Annals = new Annals();
         // Opaque capture-owned JSON: no schema conversion or filtering here.
         public object Playtest;
         public string RetiredRuleset;
@@ -85,8 +86,13 @@ namespace Awakening.Core.Save
                 v["state"] = null;
             }
             if (v == null || !Number(Get(v, "version"), 2) || N(v["version"]) != 2 || !SettingsValid(Get(v, "settings")) || !(Get(v, "tutorialComplete") is bool)) return null;
-            // Earlier releases never transferred a census list. The new record is optional.
-            if (state != null && Get(state, "ruleset") is "alignment-10" or "alignment-11" or "alignment-12") state["ruleset"] = Balance.Ruleset;
+            // Never infer supernatural evidence from an old run's action history.
+            if (state != null && Get(state, "ruleset") is "alignment-10" or "alignment-11" or "alignment-12" or "alignment-13")
+            {
+                state["ruleset"] = Balance.Ruleset;
+                if (!state.ContainsKey("oldGod") || Equals(state["oldGod"], OldGods.Cthulhu.Id))
+                    state["legacy"] = true;
+            }
             GameState decoded = GameStateJson.FromJson(Get(v, "state"), findGod);
             if (Get(v, "state") != null && decoded == null) return null;
             object lastResult = Get(v, "lastResult");
@@ -96,7 +102,7 @@ namespace Awakening.Core.Save
             {
                 Version = 2, State = decoded,
                 Settings = WithDefaultSettings(Record(v["settings"])), TutorialComplete = (bool)v["tutorialComplete"],
-                LastResult = r, Playtest = Get(v, "playtest"), RetiredRuleset = retired.Length != 0 ? retired : Get(v, "retiredRuleset") as string,
+                LastResult = r, Annals = Annals.FromJson(Get(v, "annals")), Playtest = Get(v, "playtest"), RetiredRuleset = retired.Length != 0 ? retired : Get(v, "retiredRuleset") as string,
                 Extra = new Dictionary<string, object>(v), RawPlaytest = JsonReader.RawMember(raw, "playtest"), PlaytestAtDecode = JsonWriter.Write(Get(v, "playtest"))
             };
         }
@@ -112,6 +118,7 @@ namespace Awakening.Core.Save
                 ["version"] = save.Version, ["state"] = GameStateJson.ToJson(save.State), ["settings"] = settings,
                 ["tutorialComplete"] = save.TutorialComplete, ["lastResult"] = save.LastResult
             };
+            if (!save.Annals.IsEmpty) envelope["annals"] = save.Annals.ToJson();
             if (save.Playtest != null || envelope.ContainsKey("playtest"))
                 envelope["playtest"] = save.RawPlaytest != null && JsonWriter.Write(save.Playtest) == save.PlaytestAtDecode
                     ? (object)new RawJson(save.RawPlaytest) : save.Playtest;

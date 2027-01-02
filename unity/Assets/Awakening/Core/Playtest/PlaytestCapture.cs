@@ -21,7 +21,7 @@ namespace Awakening.Core.Playtest
         public const int MaxSessions = 64;
         public const int MaxBodyBytes = 65536;
         public const int BatchEvents = 32;
-        public const string Adapter = "awakening-8";
+        public const string Adapter = "awakening-9";
         static readonly Regex IdPattern = new Regex("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", RegexOptions.CultureInvariant);
         readonly Func<double> _unixSeconds;
         readonly Func<byte[]> _randomBytes;
@@ -111,7 +111,7 @@ namespace Awakening.Core.Playtest
         public static Dictionary<string, object> Fresh() => Map("version", 1, "choices", Map(), "testers", Map(), "runs", Map(), "active", "", "signature", "", "staging", new List<object>(), "jobs", new List<object>(), "losses", 0, "receipt", Map());
         public static Dictionary<string, object> EmptyClock() => Map("elapsed_ms", 0, "simulation_ms", 0, "planning_ms", 0, "background_ms", 0, "excluded_ms", 0);
         // A migrated game can keep its progress, but cannot extend a capture from another ruleset.
-        public static string Signature(CaptureState state) => state == null ? "" : JsonWriter.Write(new List<object> { state.Seed, state.Difficulty, state.ElapsedMonths, state.NextLogId, state.Status, state.Ruleset });
+        public static string Signature(CaptureState state) => state == null ? "" : JsonWriter.Write(new List<object> { state.Seed, state.Difficulty, state.ElapsedMonths, state.NextLogId, state.Status, state.Ruleset, state.Legacy });
         public static bool ValidEndpoint(object value, bool debugBuild = false)
         {
             if (!(value is string text) || !text.EndsWith("/api/playtests/v1/batches/", StringComparison.Ordinal)) return false;
@@ -213,7 +213,7 @@ namespace Awakening.Core.Playtest
             runs[id] = Map("context", context, "endpoint", _config["endpoint"], "sequence", 0, "session_id", NewId(), "clock", EmptyClock(), "sessions", 1, "comments", 0, "closed", false, "stopped", false, "seen", Map(), "last_event", Map(), "last_session_id", "");
             _data["active"] = id;
             SessionLive = true;
-            EmitEvent(fromStart ? "run_started" : "capture_started", Map("difficulty", state.Difficulty, "seed", state.Seed, "ruleset", state.Ruleset), state);
+            EmitEvent(fromStart ? "run_started" : "capture_started", Map("difficulty", state.Difficulty, "seed", state.Seed, "ruleset", state.Ruleset, "legacy", state.Legacy), state);
             EmitEvent("session_started", Map("mode", fromStart ? "new" : "partial"), state);
             _data["signature"] = Signature(state);
             Urgent = true;
@@ -383,6 +383,6 @@ namespace Awakening.Core.Playtest
         internal int StagedCount => _queue.StagedCount;
         public static bool ValidStore(object value, bool debugBuild = false) =>
             PlaytestStoreContract.Validate(value, debugBuild, out _, out _);
-        public static bool ValidEvent(object value) => PlaytestEventContract.ValidEvent(value, Adapter, stored: false);
+        public static bool ValidEvent(object value) => PlaytestEventContract.ValidEvent(value, Adapter);
     }
 }

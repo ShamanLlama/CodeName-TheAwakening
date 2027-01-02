@@ -69,7 +69,7 @@ namespace Awakening.UI
             {
                 ("CULT", new[] { "recruit", "expand", "reveal", "hide", "conceal", "bury", "counter", "scatter", "silence" }),
                 ("RITES", new[] { "sacrifice", "manifest", "prepare", "restore", "consume" }.Where(god.Actions.ContainsKey).ToArray()),
-                ("DEEP", god.Powers.Where(id => id != "consume").ToArray()),
+                ("DEEP", god.Powers.Where(id => id != "consume").OrderByDescending(id => id == "intercept" || id == "sabotage").ToArray()),
                 ("OMENS", new[] { "exploit", "convert", "reveal_figure" }.Where(god.Actions.ContainsKey).ToArray()),
             }.Where(group => group.actions.Length > 0).ToArray();
             _screen = screen;
@@ -732,6 +732,13 @@ namespace Awakening.UI
             if (!placing && s.God == OldGods.Cthulhu && (Group == "DEEP" || Group == "RITES"))
                 _brief.text += $"\n{Derived.ReadySites(s)} ready · Ward {s.Cthulhu().Ward}/{Deep.WardMonths}. " +
                     (Group == "DEEP" ? "One altar sends dreams, two link cells, three turn inquiries aside." : "Each month with a ready altar before alignment weaves the ward.");
+            if (!over && Notes.HasInquiry(s))
+            {
+                if (Group == "DEEP" || Group == "CULT" && Notes.HasTrail(s))
+                    _brief.text += "\n" + Investigation.Report(s);
+                if (Containment.Progress(s, Region) >= 0)
+                    _brief.text += "\n" + Containment.RegionReport(s, Region) + (Group == "DEEP" ? "" : " · See Deep");
+            }
             FillStats(s, r);
             _population.Population = r.Population;
             FillPopulationHint(r);
@@ -789,12 +796,16 @@ namespace Awakening.UI
                 row.button.SetEnabled(preview.Ok || Kit.Touch);
                 // Rows that can never apply here are left out: worship already in its state, a cell
                 // that already exists, or an answer to a threat when there is none.
-                // Without a cell only Establish a cell applies; the note below says so once.
+                // Some Deep orders can reach a shore with no cell, even when the purse is short.
                 bool hidden = id == "reveal" && r.Public || id == "hide" && !r.Public || id == "expand" && r.Population.Followers > 0
                     || Notes.Responses.Contains(id) && r.Threat == null
                     || id == "consume" && Stories.Phase(s) != 3
                     || id == "corrupt" && s.InspectorRegion != Region
-                    || id != "expand" && id != "whisper" && r.Population.Followers <= 0 && !preview.Ok;
+                    || id == "intercept" && (!Notes.HasTrail(s) || s.Cthulhu().ClueDiverted
+                        || s.Cthulhu().ClueRegion != Region && !Investigation.CanDivert(s, Region))
+                    || id == "sabotage" && (!Notes.HasInquiry(s) || Containment.Progress(s, Region) != Containment.Months
+                        || s.ElapsedMonths + Containment.Interruption <= Balance.PreparationMonths)
+                    || id != "expand" && id != "whisper" && id != "intercept" && id != "sabotage" && r.Population.Followers <= 0 && !preview.Ok;
                 Kit.SetVisible(row.button, !hidden);
                 if (hidden && _selectedId == id) _selectedId = "";
                 if (hidden && _previewId == id) _previewId = "";
@@ -823,7 +834,7 @@ namespace Awakening.UI
                 }
                 bool marked = !haltsRite && !dreamAdvances && !restoreHighlight && goalAction == id;
                 row.button.EnableInClassList("aw-goal", marked);
-                row.title.text = Prose.ActionName(_game.State.God, id);
+                row.title.text = Prose.OrderName(s, id, Region);
                 Fonts.Apply(row.title, preview.Ok ? Fonts.BodyBold : Fonts.Body);
                 row.title.style.color = !preview.Ok ? Palette.Faint : haltsRite ? Palette.Danger : dreamAdvances ? Palette.Omen : Palette.Text;
                 Fonts.Apply(row.cost, preview.Ok ? Fonts.TypeBold : Fonts.Type);
@@ -979,7 +990,11 @@ namespace Awakening.UI
                 _dispatch.Add(Kit.Body("A dispersed cell or a local truce protects you if it lasts until he arrives.", 15, Palette.Muted));
                 if (s.God == OldGods.Cthulhu)
                 {
-                    Responses(s, new[] { "corrupt", "prophecy" }.Where(id => Derived.ReadySites(s) >= Deep.Tier(id)));
+                    if (Notes.HasTrail(s))
+                        _dispatch.Add(Kit.Body(Investigation.Report(s), 16, Palette.Omen, Fonts.BodyBold));
+                    Responses(s, new[] { "intercept", "corrupt", "prophecy" }
+                        .Where(id => id == "intercept" ? Notes.HasTrail(s) && !s.Cthulhu().ClueDiverted && s.Cthulhu().ClueRegion == Region
+                            : Derived.ReadySites(s) >= Deep.Tier(id)));
                 }
             }
             else if (_section == "threat" && r.Threat != null)
@@ -1119,6 +1134,7 @@ namespace Awakening.UI
             var local = new List<string>();
             if (loss.PreparationLost > 0) local.Add($"Site prep −{loss.PreparationLost} mo");
             if (loss.ExposureAdded > 0) local.Add("Exposure +" + Js.Num(Math.Round(loss.ExposureAdded, 2)));
+            if (loss.AwarenessAdded > 0) local.Add("Awareness +" + Js.Num(Math.Round(loss.AwarenessAdded, 2)));
             if (local.Count > 0) costs += (!loss.InterruptsSite && !loss.DestroysCell ? " · " : "\n") + string.Join(" · ", local);
             var figures = Kit.Body((Kit.Compact ? "" : "Loss · ") + costs, 15, Palette.Text);
             figures.name = "threat-losses";
@@ -1474,7 +1490,7 @@ namespace Awakening.UI
             _detail.RemoveFromHierarchy();
             // Pointer previews also have a tooltip at the row. Keep the list still under the cursor.
             _actions.Insert(_previewId != "" ? _actions.childCount : _actions.IndexOf(_rows[DetailId].button) + 1, _detail);
-            if (_previewId != "") _detail.Add(Kit.Body(Prose.ActionName(_game.State.God, DetailId), 18, Palette.Text, Fonts.DisplaySc));
+            if (_previewId != "") _detail.Add(Kit.Body(Prose.OrderName(_game.State, DetailId, Region), 18, Palette.Text, Fonts.DisplaySc));
             // The full price stays in view even when something else blocks the action.
             string price = OrderCost(DetailId, preview);
             if (price != "FREE" && !preview.Ok)

@@ -6,6 +6,11 @@ Tres sitios rituales preparados y sostenidos son la base para ganar. Todo el res
 economía y la defensa existe para financiar esos sitios, mantenerlos vivos y completar el rito
 antes del cierre de la alineación.
 
+**Prototipo local 0.16.0 · D29.** [La carrera durante la alineación](02_Game_Design/Contrarritual.md#la-carrera-durante-la-alineación)
+describe un segundo rito que las logias solo pueden iniciar si descubren cómo restaurar
+el sello. El pronóstico compara ambos plazos y el efecto de interrumpir un círculo.
+Cada 6 meses con un altar listo antes de la alineación retienen un punto de ese sello.
+
 ## Apoyo regional (`Derived.SiteRequirement` / `Derived.Supported`)
 
 El [sacrificio y el censo](02_Game_Design/Experiencia_y_loops.md#quién-paga-el-costo) anticipan
@@ -68,7 +73,7 @@ que ninguna partida completa el árbol. Cada talento tomado registra y muestra l
 
 | Rama | Raíz (tier 1) | Medios excluyentes (tier 2) | Remate (tier 3) — cambia cómo cierras |
 | --- | --- | --- | --- |
-| **Congregation** | *Swelling flock* (+35 % reclutamiento automático) | *Open worship* (público ×2,5, inmune al lastre y sin awareness por tamaño/goteo/revelar) vs. *Martyrs* (1 Dread por cada 3 bajas de amenaza) | **The Great Procession:** con 5+ regiones públicas al iniciar, el rito pide **8 meses** (no 12); durante el rito cada región pública suma +0,3 awareness/mes y no puede ocultarse |
+| **Congregation** | *Swelling flock* (+35 % reclutamiento automático) | *Open worship* (público ×2,5, inmune al lastre y sin awareness por tamaño/goteo/revelar) vs. *Martyrs* (1 Dread por cada 3 bajas de amenaza; cada golpe deja a las células vecinas 8 meses sin amenazas nuevas, 0.16.0) | **The Great Procession:** con 5+ regiones públicas al iniciar, el rito pide **8 meses** (no 12); durante el rito cada región pública suma +0,3 awareness/mes y no puede ocultarse |
 | **Hidden hand** | *Quiet friends* (+2 meses aviso, obstruir ⅔) | *Sleeper cells* (dispersar dura 5 meses, no 8) vs. *Contingency* (`restore` devuelve todos los meses sin exposición) | **The world forgets** (invocable 1 vez): **−25 awareness** y disuelve todas las amenazas, dispersando toda la red 6 meses (detiene el rito si corre) |
 | **Harbinger** | *Red altars* (sacrificio 35 Dread, manifestar 15, silenciar 13/sev.) | *Mute witnesses* (silenciar suma +2 awareness/sev., no +3) vs. *Scapegoats* (amenaza que golpea quita 1 awareness/sev.) | **Dreams of R'lyeh:** sacrificios dejan doble Madness; regiones con 30+ contagian +2/mes a vecinas con célula; durante el rito cada sacrificio que deja 3 sitios apoyados adelanta el rito **1 mes** (**2** con 30+ Madness) a +2 awareness |
 

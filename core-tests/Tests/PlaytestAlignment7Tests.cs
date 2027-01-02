@@ -36,7 +36,7 @@ namespace Awakening.Core.Tests
         {
             var game = Session();
             Assert.Equal(Balance.Ruleset, O(Events(game).First(), "data")["ruleset"]);
-            Assert.Equal("awakening-8", O(game.Lab.Active(), "context")["adapter"]);
+            Assert.Equal("awakening-9", O(game.Lab.Active(), "context")["adapter"]);
             game.SetParticipation(false); game.SetParticipation(true);
             var partial = Events(game).First();
             Assert.Equal("capture_started", partial["type"]);
@@ -57,7 +57,7 @@ namespace Awakening.Core.Tests
             Assert.False(restored.Corrupt);
             Assert.True(restored.Restore()); restored.Resume(rig.State);
             Assert.Equal(original, Item(restored.Data, "jobs", 0)["body"]);
-            Assert.Equal("awakening-8", O(restored.Active(), "context")["adapter"]);
+            Assert.Equal("awakening-9", O(restored.Active(), "context")["adapter"]);
             var start = O(Item(restored.Data, "staging", 0), "event");
             Assert.Equal("capture_started", start["type"]);
             Assert.True(PlaytestCapture.ValidEvent(start));
@@ -167,7 +167,7 @@ namespace Awakening.Core.Tests
         [Fact]
         public void ValidatorEnforcesAllNewRequiredFieldsRangesAndForbiddenFields()
         {
-            var snapshot = Observation("month_snapshot", M("awareness", 0, "influence", 0, "dread", 0, "followers", 100, "cells", 1, "funded_sites", 0, "ready_sites", 0, "talents", 0, "unused_slots", 0, "bury_uses", 0, "yields", M(), "madness", M("africa", 0, "europe", 100), "madness_dread", 0, "quickened_sites", 8));
+            var snapshot = Observation("month_snapshot", M("awareness", 0, "influence", 0, "dread", 0, "followers", 100, "cells", 1, "funded_sites", 0, "ready_sites", 0, "talents", 0, "unused_slots", 0, "bury_uses", 0, "yields", M(), "madness", M("africa", 0, "europe", 100), "madness_dread", 0, "quickened_sites", 8, "knowledge", 0, "circles", 0, "containment", 0));
             void Reject(Dictionary<string, object> source, Action<Dictionary<string, object>> mutate)
             {
                 Assert.True(PlaytestCapture.ValidEvent(source));
@@ -225,7 +225,7 @@ namespace Awakening.Core.Tests
             int index = 0;
             foreach (Dictionary<string, object> job in A(game.Lab.Data, "jobs"))
             {
-                Assert.Equal("awakening-8", Body(job)["adapter"]);
+                Assert.Equal("awakening-9", Body(job)["adapter"]);
                 Assert.All(A(Body(job), "events"), e => Assert.True(PlaytestCapture.ValidEvent(e), JsonWriter.Write(e)));
                 string output = Environment.GetEnvironmentVariable("AWAKENING_PLAYTEST_BATCH_OUTPUT");
                 if (string.IsNullOrEmpty(output)) continue;

@@ -49,7 +49,7 @@ namespace Awakening.Core.Rules
             int preparation = id == "prepare" ? Forecast.NewSiteMonths(state, r) : 0;
             int siteMonths = SiteMonths(state);
             if (reason.Length == 0 && id == "prepare" && state.ElapsedMonths + preparation > LatestStart(state))
-                reason = F("Too late: preparation needs {0} more months and the final rite needs {1}, but only {2} remain.", preparation, RiteMonthsFor(state), Math.Max(0, Balance.Deadline - state.ElapsedMonths));
+                reason = F("Too late: preparation needs {0} more months and the final rite needs {1}, but only {2} remain.", preparation, MonthsToHold(state), Math.Max(0, Balance.Deadline - state.ElapsedMonths));
             if (reason.Length == 0 && Threats.Responses.Contains(id) && r.Threat == null) reason = "No approaching threat in this region.";
             if (reason.Length == 0 && id == "exploit" && (r.Opportunity == null || !new[] { "nightmare", "eclipse" }.Contains(r.Opportunity.Kind))) reason = state.God.Victory.UsesRite ? "Requires an active nightmare or eclipse." : "Requires an active nightmare.";
             if (reason.Length == 0 && id == "exploit" && r.Opportunity != null && r.Opportunity.Kind == "eclipse" && (!r.Site.Invested || r.Site.Progress >= siteMonths)) reason = "An eclipse needs an unfinished ritual site.";
@@ -122,10 +122,11 @@ namespace Awakening.Core.Rules
                     effect = F("Commit {0} Dread and {1} Influence, then pay {2} Influence/month and keep local support for {3} months. Each further site costs more.",
                         costDread, costInfluence, Js.Num(Balance.SiteUpkeep), siteMonths);
                     risk = "Upkeep " + Js.Num(Balance.SiteUpkeep) + " Influence/month while funded; unpaid months stall the site. Site remains exposed, even underground. An occult response is scheduled.";
-                    if (state.ElapsedMonths > LatestSiteStart(state)) risk += F(" Keep up the acceleration: at least {0} preparation months, then a {1}-month final rite.", preparation, RiteMonthsFor(state));
+                    if (state.ElapsedMonths > LatestSiteStart(state)) risk += F(" Keep up the acceleration: at least {0} preparation months, then a {1}-month final rite.", preparation, MonthsToHold(state));
                     break;
                 case "reveal_figure": risk = "+25 Exposure, +8 awareness; 12 months of recruitment backlash. Secret benefits end."; break;
-                case "recruit": effect = "+" + Js.Fixed(Math.Min(state.God.Gathering(r, regionId), Derived.Recruitable(r)), 0) + " followers; +" + Js.Num(Balance.RecruitExposure) + " Exposure."; break;
+                case "recruit":
+                    effect = "+" + Js.Fixed(Math.Min(state.God.Gathering(r, regionId), Derived.Recruitable(r)), 0) + " followers; +" + Js.Num(Balance.RecruitExposure) + " Exposure."; break;
                 case "exploit": effect = !state.God.Victory.UsesRite || r.Opportunity?.Kind == "nightmare" ? "+30 Dread once, up to the resource cap." : "+8 months of site preparation once."; break;
             }
             return new ActionPreview { Ok = reason.Length == 0, Reason = reason, Influence = costInfluence, Dread = costDread, Followers = costFollowers, GraceMonths = grace, Awareness = costAwareness, Effect = effect, OtherRisk = risk, RiteWarning = riteWarning };

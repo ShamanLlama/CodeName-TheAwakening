@@ -2,6 +2,10 @@
 
 **Versión 1.0 · 2026-12-27 · Agenda de Cthulhu (`alignment-13`, local).**
 
+**Prototipo local 0.16.0 · D29.** [El primer altar y la reliquia](../02_Game_Design/Contrarritual.md#el-primer-altar-y-la-reliquia)
+abre la investigación de Vale. *They Know His Name* anuncia el descubrimiento de Cthulhu.
+[El último manuscrito](../02_Game_Design/Contrarritual.md#el-último-manuscrito) pone en juego el tercer círculo.
+
 ## Premisa e identidad del jugador (D04)
 
 Juegas como un Old God (Dios Antiguo). Hoy encarnas a Cthulhu y, con el

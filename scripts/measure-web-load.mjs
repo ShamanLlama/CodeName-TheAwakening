@@ -6,7 +6,7 @@
 // The build is served locally the way itch.io serves it: plain files gzipped on the fly
 // (`itch`), or Unity's pre-compressed files with Content-Encoding set (`precompressed`).
 // Each run uses a fresh browser context, so it is a first visit with an empty cache.
-// Ready means: Godot's loading overlay (#status) is removed; Unity logs AWAKENING_READY.
+// Both project templates remove #status when the engine has opened the game.
 // Prints one JSON object per run and a summary. Emulation, not a physical phone.
 import { createServer } from 'node:http';
 import { createReadStream, statSync, existsSync } from 'node:fs';
@@ -80,20 +80,14 @@ for (const mbps of speeds) {
     served = 0;
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
-    let unityReady;
-    const unitySignal = new Promise((ok) => { unityReady = ok; });
     page.on('console', (m) => {
-      if (m.text().includes('AWAKENING_READY')) unityReady();
       if (m.type() === 'error') errors.push(m.text());
     });
     const started = Date.now();
     await page.goto(url, { waitUntil: 'commit' });
     const timeout = 240000;
-    if (kind === 'godot') {
-      await page.waitForFunction(() => document.readyState === 'complete' && !document.getElementById('status'), null, { timeout, polling: 100 });
-    } else {
-      await Promise.race([unitySignal, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), timeout))]);
-    }
+    await page.waitForFunction(() => document.readyState === 'complete'
+      && document.querySelector('canvas') && !document.getElementById('status'), null, { timeout, polling: 100 });
     const seconds = (Date.now() - started) / 1000;
     await page.waitForTimeout(500);
     const result = { kind, serve, mbps, run: run + 1, seconds: Number(seconds.toFixed(2)), megabytes: Number((served / 1e6).toFixed(2)), errors: errors.slice(0, 5) };

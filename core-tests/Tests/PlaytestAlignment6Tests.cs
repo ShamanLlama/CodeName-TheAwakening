@@ -138,14 +138,14 @@ namespace Awakening.Core.Tests
         }
 
         static List<Dictionary<string, object>> Events(GameSession game) => A(game.Lab.Data, "staging").Cast<Dictionary<string, object>>().Select(e => O(e, "event")).ToList();
-        static void Export(GameSession game, string name)
+        internal static void Export(GameSession game, string name)
         {
             Assert.True(string.IsNullOrEmpty(game.Lab.Warning), game.Lab.Warning);
             while (A(game.Lab.Data, "staging").Count != 0) game.Lab.SealBatch();
             int index = 0;
             foreach (Dictionary<string, object> job in A(game.Lab.Data, "jobs"))
             {
-                Assert.Equal("awakening-8", Body(job)["adapter"]);
+                Assert.Equal("awakening-9", Body(job)["adapter"]);
                 Assert.All(A(Body(job), "events"), e => Assert.True(PlaytestCapture.ValidEvent(e), JsonWriter.Write(e)));
                 string output = Environment.GetEnvironmentVariable("AWAKENING_PLAYTEST_BATCH_OUTPUT");
                 if (string.IsNullOrEmpty(output)) continue;
@@ -205,6 +205,7 @@ namespace Awakening.Core.Tests
         public void RealScatteringHaltsTheRiteAndDreamSacrificesReportBothOutcomes()
         {
             bool scattered = false, sacrificed = false;
+            // This seed leaves a live threat at the first altar when the rite opens.
             var game = Play("terror", "measure-0", g =>
             {
                 if (scattered || g.State.Status != "awakening") return;

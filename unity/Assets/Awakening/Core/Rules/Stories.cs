@@ -38,6 +38,14 @@ namespace Awakening.Core.Rules
             Rules.Define("bait", "Leave the file", "+25 Dread and +15 Exposure in the marked cell."),
             Rules.Define("broadcast", "Sing their names", "Up to 100 recruits here and +6 awareness."),
             Rules.Define("blackout", "Cut the wires", "Lose 5 awareness. The saboteurs leave 15 Exposure here."),
+            Rules.Define("kill_witnesses", "Silence the witnesses", "Destroy the testimony. +6 awareness.", followers: 40),
+            Rules.Define("allow_inquiry", "Let Vale investigate", "Keep the congregation. Vale can verify the relic on his next visit."),
+            Rules.Define("wake_relic", "Wake the relic", "Erase Vale’s testimony in a dream. +20 Madness here.", dread: 25),
+            Rules.Define("read_wire", "Read the wire", "Vale now prioritizes altars. Intercept the next clue before the lodges learn the seal."),
+            Rules.Define("take_manuscript", "Steal the translation", "The lodge needs six extra months to replace the manuscript.", influence: 50),
+            Rules.Define("summon_storm", "Call a storm", "Forty lives to stop the ship. Delay Europe by 12 months.", followers: 40),
+            Rules.Define("turn_bell", "Corrupt Professor Bell", "A false translation delays Europe by 18 months. +20 Madness here.", dread: 45),
+            Rules.Define("let_pass", "Let the ship pass", "Keep your resources. Europe can finish its circle on time."),
             Rules.Define("feed_dream", "Feed the sleepers", "+45 Dread and +5 awareness."),
             Rules.Define("veil_dream", "Veil this altar", "No fresh inquiry here for 5 months. Existing threats remain."),
             Rules.Define("ward", "Break the ward", "Spend the ward to avert the coordinated strike."),
@@ -48,7 +56,7 @@ namespace Awakening.Core.Rules
         };
 
         /// <summary>Every page id, as playtest records name them.</summary>
-        public static readonly string[] PageIds = { "pact", "sleepless_ward", "painter", "census", "thirteenth_visitor", "broken_watch", "wireless_choir", "rite_dreams", "rite_breach", "rite_waking" };
+        public static readonly string[] PageIds = { "pact", "sleepless_ward", "painter", "census", "thirteenth_visitor", "broken_watch", "wireless_choir", "relic", "revelation", "translation", "rite_dreams", "rite_breach", "rite_waking" };
         public static readonly string[] Patrons = { "Ilse Marrow, the contralto", "Corvin Ashgrove, the tragedian", "Teodora Linn, the violinist" };
         public const string PactTitle = "The Salon and the Steamer", WardTitle = "The Sleepless Ward", PainterTitle = "The Painter of the Drowned City",
             CensusTitle = "The Census of the Missing", VisitorTitle = "The Thirteenth Visitor";
@@ -104,6 +112,24 @@ namespace Awakening.Core.Rules
         {
             if (!GameEngine.IsActive(s)) return null;
             bool Done(params string[] ids) => ids.Any(id => Chosen(s, id));
+            var p = s.Cthulhu();
+            if (!p.Legacy && p.RelicRegion != "")
+            {
+                if (!Investigation.Answered(s))
+                    return new Page("relic", "The Relic Beneath the Altar",
+                        "A worshipper dug a stone from beneath the altar. His bed lies empty. Three photographs and a parcel wait in Vale’s office. From inside, a voice recites the names of those present.",
+                        p.RelicRegion, "kill_witnesses", "allow_inquiry", "wake_relic");
+                if (p.Knowledge >= 3 && !Chosen(s, "read_wire"))
+                    return new Page("revelation", "They Know His Name",
+                        "A telegram from the British Museum carries a word no living scholar should know. Cthulhu. The lodges are translating the remaining inscriptions.",
+                        p.EvidenceRegions[2], "read_wire");
+                if (p.Knowledge == 4 && !Done("take_manuscript", "summon_storm", "turn_bell", "let_pass")
+                    && p.CircleProgress.Count(n => n == Containment.Months) == 2
+                    && Containment.Progress(s, "europe") >= 0 && Containment.Progress(s, "europe") < Containment.Months)
+                    return new Page("translation", "The Last Translation",
+                        $"Two circles stand. Professor Arthur Bell sails for London with the final inscription. In {Containment.Months - Containment.Progress(s, "europe")} months the European lodge can finish the third circle.",
+                        LargestCell(s) ?? p.RelicRegion, "take_manuscript", "summon_storm", "turn_bell", "let_pass");
+            }
             if (s.Status == "playing")
             {
                 if (Next(s) is (string next, _, int month) && (s.ElapsedMonths >= month || next == "pact" && CanOfferPactEarly(s) && s.Influence >= Balance.PactInfluence))
@@ -207,6 +233,17 @@ namespace Awakening.Core.Rules
             var r = s.Regions[id];
             switch (action)
             {
+                case "kill_witnesses":
+                case "summon_storm":
+                    p.Effect += " " + Derived.SupportAfterLoss(r, p.Followers);
+                    break;
+                case "allow_inquiry":
+                    string target = s.InspectorRegion == "" ? id : s.InspectorRegion;
+                    p.Effect = $"Vale visits {GameData.Regions[target].Name} in {InquiryMonths(s)} mo. Proof raises occult knowledge to Suspicion. Gather elsewhere to divert him once.";
+                    break;
+                case "wake_relic":
+                    p.Effect = $"Vale loses the relic clue. Madness here {Js.Num(r.Madness)} → {Js.Num(Math.Min(100, r.Madness + 20))}.";
+                    break;
                 case "claim_patron":
                     p.Effect = $"{PatronName(s)} earns you +{Js.Num(Balance.PatronInfluence)} Influence a month in secret and can later hasten an altar here. +5 Exposure."
                         + (s.ElapsedMonths >= Balance.ClosedShoreMonths || s.Regions[s.Cthulhu().PactRegion].Population.Followers > 0 ? "" : $" The captain closes {GameData.Regions[s.Cthulhu().PactRegion].Name}: a cell there costs {Balance.ClosedShoreCost} Influence for {Balance.ClosedShoreMonths - s.ElapsedMonths} months.");
@@ -243,6 +280,9 @@ namespace Awakening.Core.Rules
             if (p.Followers > 0 && r.Population.Followers < p.Followers + Balance.FleshKeep) p.Reason = $"Need {p.Followers + Balance.FleshKeep} local followers.";
             return p.Reason != "";
         }
+        // Keep an appointment already promised by the census or watch, including a paid respite.
+        static int InquiryMonths(GameState s) => s.InspectorRegion != "" ? s.InspectorDue - s.ElapsedMonths
+            : Math.Max(12, s.InspectorDue - s.ElapsedMonths);
         static int VisitorToll(RegionState r) => (int)Math.Min(30, Math.Floor(r.Population.Followers / 2));
 
         static void Apply(GameState before, GameState s, string action, string id, ActionPreview preview)
@@ -250,7 +290,9 @@ namespace Awakening.Core.Rules
             int followers = preview.Followers;
             var r = s.Regions[id];
             if (followers > 0) s.Telemetry.Sacrificed += Derived.LoseFollowers(r, followers);
-            if (s.Status == "playing") s.Cthulhu().AgendaMonth = s.ElapsedMonths;
+            // The investigation has its own deadlines and must not postpone the original agenda.
+            if (s.Status == "playing" && Current(before)?.Id is not ("relic" or "revelation" or "translation"))
+                s.Cthulhu().AgendaMonth = s.ElapsedMonths;
             if (action == "inspire" || action == "ordain" || action == "burn_canvas")
             {
                 s.Cthulhu().PainterRegion = id;
@@ -290,6 +332,23 @@ namespace Awakening.Core.Rules
                 case "bait": GameEngine.GrantDread(s, 25); r.Exposure = Derived.ClampPct(r.Exposure + 15); break;
                 case "broadcast": Derived.Recruit(r, 100); Notice(6); break;
                 case "blackout": Notice(-5); r.Exposure = Derived.ClampPct(r.Exposure + 15); break;
+                case "kill_witnesses": Notice(6); break;
+                case "allow_inquiry":
+                    if (s.InspectorRegion == "")
+                    {
+                        s.InspectorRegion = id;
+                        s.InspectorDue = s.ElapsedMonths + InquiryMonths(before);
+                    }
+                    Investigation.Open(s, true);
+                    break;
+                case "wake_relic":
+                case "turn_bell":
+                    r.Madness = Derived.ClampPct(r.Madness + 20);
+                    if (action == "turn_bell") s.Cthulhu().TranslationDue = s.ElapsedMonths + 18;
+                    break;
+                case "take_manuscript": s.Cthulhu().TranslationDue = s.ElapsedMonths + 6; break;
+                case "summon_storm": s.Cthulhu().TranslationDue = s.ElapsedMonths + 12; break;
+                case "read_wire": case "let_pass": break;
                 case "feed_dream": GameEngine.GrantDread(s, 45); Notice(5); break;
                 case "veil_dream": r.ThreatGraceUntil = Math.Max(r.ThreatGraceUntil, s.ElapsedMonths + Balance.ThreatGraceMonths); break;
                 case "ward": s.Cthulhu().Ward = 0; break;
@@ -325,10 +384,28 @@ namespace Awakening.Core.Rules
             }
         }
 
-        public static string Ending(GameState s) =>
-            s.Cthulhu().RiteMonthsRequired == Balance.ProcessionRiteMonths ? "The procession walks into the surf. By morning every church bell rings underwater."
-            : GameEngine.HasTalent(s, "dreams_of_rlyeh") ? "The dreamers open their eyes together. The sea is inside the house."
-            : GameEngine.HasTalent(s, "world_forgets") ? "Vale opens the last file. Every page is blank, including the one bearing his name."
-            : "A black stair rises through the foam. The faithful hear the first breath.";
+        /// <summary>Which of the four awakenings a won run tells.</summary>
+        public static string Finale(GameState s) => s.Cthulhu().RiteMonthsRequired == Balance.ProcessionRiteMonths ? "procession"
+            : GameEngine.HasTalent(s, "dreams_of_rlyeh") ? "dreams" : GameEngine.HasTalent(s, "world_forgets") ? "blank_file" : "black_stair";
+        public static string Ending(GameState s)
+        {
+            string ending = Finale(s) switch
+            {
+                "procession" => "The procession walks into the surf. By morning every church bell rings underwater.",
+                "dreams" => "The dreamers open their eyes together. The sea is inside the house.",
+                "blank_file" => "Vale opens the last file. Every page is blank, including the one bearing his name.",
+                _ => "A black stair rises through the foam. The faithful hear the first breath.",
+            };
+            if (s.Cthulhu().Legacy || !Investigation.Answered(s)) return ending;
+            string memory = Chosen(s, "turn_bell") ? "Bell’s false inscription shines beneath the waves."
+                : Chosen(s, "summon_storm") ? "Forty drowned voices call Bell’s ship home."
+                : Chosen(s, "take_manuscript") ? "The missing translation lies beneath the altar."
+                : Chosen(s, "let_pass") ? "Bell reads his translation aloud. The seal will not hold."
+                : Chosen(s, "kill_witnesses") ? "The forty witnesses speak again."
+                : Chosen(s, "wake_relic") ? "The stone wakes in Vale’s hand."
+                : s.Regions.Values.Any(cell => cell.Revealed) ? "The faithful gather in the streets where Vale once photographed them."
+                : "Vale opens the parcel. The voice knows his name.";
+            return ending + " " + memory;
+        }
     }
 }

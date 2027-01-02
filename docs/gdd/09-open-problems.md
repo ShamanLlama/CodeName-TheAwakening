@@ -2,6 +2,12 @@
 
 **27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
+## Prueba pendiente de D29
+
+[Pruebas del contrarritual](02_Game_Design/Contrarritual.md#qué-comprobar-en-el-prototipo). Evaluar si el primer
+altar cambia dónde se recluta, si se puede evitar el descubrimiento y si se entiende qué
+bando terminará primero. Mantener la derrota a 100 de Awareness en esta prueba.
+
 ## Prueba pendiente de D28
 
 En Normal, presentar dos situaciones con África como mayor célula y Oceanía con altar financiado.
@@ -47,8 +53,9 @@ inteligente al jugador.
    - En Hard, *late* gana casi lo mismo que en Normal (31 vs. 35/48).
    - En Easy, *Harbinger* con `Dreams of R'lyeh` dispara la Madness en cadena (Dread al tope,
      awareness mediana 93).
-   - Tres nodos del árbol (`Martyrs`, `Mute witnesses`, `Contingency`) no tienen política de
-     bot que los recorra (solo pruebas unitarias).
+   - `Mute witnesses` y `Contingency` no tienen política de bot que los recorra (solo pruebas
+     unitarias). `Martyrs` se midió fuera del repositorio en 0.16.0, con una política que deja
+     caer los golpes donde no hay altar.
 4. **Oportunidades infrautilizadas.** `exploit`, `convert` y `reveal_figure` pasaron de 0 usos
    en `alignment-1` a 2–5 usos por partida en `0.3.x`, pero siguen compitiendo con poca
    visibilidad frente a las amenazas (solo aparece una cada 12 meses y la cadena de figuras

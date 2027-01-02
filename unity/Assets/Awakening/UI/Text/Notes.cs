@@ -115,7 +115,7 @@ namespace Awakening.UI
         public static string RiteDoomedCause(GameState s, RiteMargin margin)
         {
             if (margin.ProcessionInfluenceShortfall is int shortfall) return CthulhuRite.ProcessionAdvice(s, shortfall);
-            int riteMonths = CthulhuRite.RiteMonthsFor(s);
+            int riteMonths = CthulhuRite.MonthsToHold(s);
             if (s.ElapsedMonths > margin.LatestStart)
             {
                 int left = Math.Max(0, Balance.Deadline - s.ElapsedMonths);
@@ -165,6 +165,8 @@ namespace Awakening.UI
         {
             Func<int, string> mo = n => n + (compact ? " mo" : n == 1 ? " month" : " months");
             int now = s.ElapsedMonths;
+            int seal = Containment.FinishMonth(s);
+            string sealTime = seal < 0 ? "" : $"Seal in {mo(seal - now)}";
             if (margin.ProcessionInfluenceShortfall is int shortfall) return CthulhuRite.ProcessionAdvice(s, shortfall);
             if (margin.Started)
             {
@@ -176,6 +178,7 @@ namespace Awakening.UI
                     string unit = compact ? "mo" : need == 1 ? "month" : "months";
                     return $"{need} supported {unit} needed · {mo(left)} left";
                 }
+                if (seal >= 0) return $"{mo(Math.Max(1, need))} to finish · {sealTime}";
                 int slack = left - need;
                 string buffer = margin.Fits ? $"{mo(slack)} to spare" : $"{mo(-slack)} short";
                 return $"{mo(need)} to finish · {buffer}";
@@ -186,7 +189,7 @@ namespace Awakening.UI
                 if (wait == 0)
                 {
                     if (!margin.Fits) return $"Too late to begin · {mo(-margin.Margin)} short";
-                    string buffer = mo(margin.Margin) + " to spare";
+                    string buffer = seal >= 0 ? sealTime : mo(margin.Margin) + " to spare";
                     int missing = Balance.RequiredSites - Derived.ReadySites(s);
                     if (missing > 0)
                         return $"Restore support at {missing} {(missing == 1 ? "site" : "sites")} · {buffer}";
@@ -196,7 +199,7 @@ namespace Awakening.UI
                 string begin = wait == 0 ? "Rite can begin now" : $"Rite can begin in {mo(wait)}";
                 if (!margin.Fits) return $"{begin} · {mo(-margin.Margin)} too late";
                 if (margin.Margin < 0) return $"{begin} · needs acceleration ({mo(-margin.Margin)})";
-                return $"{begin} · {mo(margin.Margin)} to spare";
+                return seal >= 0 ? $"{begin} · {sealTime}" : $"{begin} · {mo(margin.Margin)} to spare";
             }
             string head = $"{margin.Sites.Count} funded · {Derived.ReadySites(s)} ready";
             int fundLeft = GameEngine.LatestSiteStart(s) - now;
@@ -300,9 +303,22 @@ namespace Awakening.UI
             return Hints[id];
         }
 
+        /// <summary>The name an ending carries on its own sheet and in the record of past chronicles.</summary>
+        public static string EndingTitle(string id) => id switch
+        {
+            "black_stair" => "The Black Stair",
+            "procession" => "Bells Under Water",
+            "dreams" => "The Sea Inside the House",
+            "blank_file" => "The Blank File",
+            "contained" => "The Seal Holds",
+            "world_awareness" => "The World Knows",
+            "conceded" => "The Stars Passed Unanswered",
+            _ => "The Alignment Has Passed",
+        };
+
         /// <summary>
         /// Chained milestones for the first runs. Each names the case-file action it needs and counts
-        /// its deadline in months; the last one shares the timetable's site cutoff.
+        /// its deadline in months; the fourth shares the timetable's site cutoff and the last ends at alignment.
         /// </summary>
         public static List<GoalStep> FirstRunGoals(GameState s)
         {
@@ -320,7 +336,7 @@ namespace Awakening.UI
             bool firstSiteDone = sites >= 1;
             bool threeSitesDone = sites >= Balance.RequiredSites;
 
-            return new List<GoalStep>
+            var goals = new List<GoalStep>
             {
                 new GoalStep
                 {
@@ -363,6 +379,22 @@ namespace Awakening.UI
                     Action = "prepare",
                 },
             };
+            if (!s.Cthulhu().Legacy)
+            {
+                int ahead = CthulhuRite.HeadStart(s), most = CthulhuRite.MaxHeadStart(s), ready = Derived.ReadySites(s);
+                string progress = ready < Balance.RequiredSites && s.Cthulhu().Watch == 0
+                    ? $"{ready} of {Balance.RequiredSites} ready"
+                    : $"{Math.Min(s.Cthulhu().Watch, most * CthulhuRite.WatchMonths)}/{most * CthulhuRite.WatchMonths} mo kept";
+                goals.Add(new GoalStep
+                {
+                    Id = "three_watch",
+                    Title = "Keep three altars ready",
+                    Detail = $"{progress} · Every {CthulhuRite.WatchMonths} unbroken mo puts the rite 1 mo ahead ({ahead} of {most}) · {Left(Balance.PreparationMonths)}",
+                    DeadlineMonth = Balance.PreparationMonths,
+                    Done = threeSitesDone && ahead >= most,
+                });
+            }
+            return goals;
         }
 
         /// <summary>The current incomplete milestone during preparation, or null once all are met.</summary>
@@ -465,7 +497,7 @@ namespace Awakening.UI
             {
                 case "swelling_flock": return $"Automatic recruitment +{Js.Num(Math.Round(Balance.SwellingFlockRecruitment * 100))}%.";
                 case "open_worship": return $"Public recruitment ×{Js.Num(Balance.OpenWorshipRecruitment)} instead of ×{Js.Num(Balance.PublicRecruitment)}. Awareness no longer slows it. Going public adds no Awareness.";
-                case "martyrs": return $"Faithful lost to threats feed Dread (1 per {Js.Num(Math.Round(1.0 / Balance.MartyrDreadPerFollower))}).";
+                case "martyrs": return $"Faithful lost to threats feed Dread (1 per {Js.Num(Math.Round(1.0 / Balance.MartyrDreadPerFollower))}). Each blow hushes bordering cells for {Balance.MartyrGraceMonths} mo.";
                 case "great_procession": return $"Start with {Balance.ProcessionPublicRegions}+ open realms for a {Balance.ProcessionRiteMonths} mo rite. Each adds +{Js.Num(Balance.ProcessionAwareness)} Awareness/mo. No retreat.";
                 case "quiet_friends": return $"Threat warning +{Balance.QuietFriendsWarning} mo. Obstruct costs one third less. Each severity costs {Balance.CounterSeverityCost * 2 / 3} Influence instead of {Balance.CounterSeverityCost}.";
                 case "sleeper_cells": return $"Scatter lasts {Balance.SleeperScatterMonths} mo instead of {Balance.ScatterMonths} mo.";
@@ -686,6 +718,11 @@ namespace Awakening.UI
             }
         }
 
+        internal static bool HasInquiry(GameState s) => s.Progress is CthulhuProgress c && !c.Legacy
+            && (c.RelicRegion != "" || c.ClueRegion != "" || c.Knowledge > 0);
+
+        internal static bool HasTrail(GameState s) => HasInquiry(s) && s.Cthulhu().ClueRegion != "";
+
         public static string Dispatch(GameState s, string id, bool vale)
         {
             string kind = vale ? "VALE" : ThreatTag[s.Regions[id].Threat.Kind];
@@ -711,7 +748,7 @@ namespace Awakening.UI
             Population p = r.Population;
             (string, string) found = ("", "");
             if (s.God == OldGods.Cthulhu && s.God.Powers.Contains(id) && Deep.Tier(id) > Derived.ReadySites(s)) return (Deep.Tier(id) == 1 ? "NEED 1 ALTAR" : $"NEED {Deep.Tier(id)} ALTARS", preview.Reason);
-            if (id != "expand" && id != "whisper" && p.Followers <= 0)
+            if (id != "expand" && id != "whisper" && id != "intercept" && id != "sabotage" && p.Followers <= 0)
             {
                 found = ("NO CELL HERE", "Establish a cult here first.");
             }
@@ -806,6 +843,16 @@ namespace Awakening.UI
         {
             if (!s.God.Victory.UsesRite)
                 return new Ending { Cause = s.ResultReason, Fact = s.ResultCode == "deadline" ? "" : DatedFact(s) };
+            if (s.ResultCode == "contained")
+            {
+                var sealedCity = new Ending { Cause = s.ResultReason, Fact = DatedFact(s) };
+                int months = CthulhuRite.RiteMonthsFor(s);
+                sealedCity.Checks.Add((false, "Final rite", $"{s.Cthulhu().FinalProgress} of {months} months"));
+                sealedCity.Advice.Add("Intercept Vale’s evidence before the lodges can reconstruct the seal.");
+                sealedCity.Advice.Add($"Raise an altar sooner. Ready before alignment, it holds back one point of the seal every {Containment.VigilMonths} months.");
+                sealedCity.Advice.Add("Open the circle marks on the chart to compare the time a disruption would buy.");
+                return sealedCity;
+            }
             var result = new Ending { Fact = DatedFact(s) };
             RiteStatus rite = Forecast.Rite(s);
             int req = rite.Required;
@@ -868,6 +915,12 @@ namespace Awakening.UI
         public static string DatedFact(GameState s)
         {
             if (!s.God.Victory.UsesRite) return s.God.Victory.Goal(s);
+            if (s.ResultCode == "contained")
+            {
+                var lodges = GameData.RegionIds.Where(id => Containment.Progress(s, id) == Containment.Months
+                    && s.Cthulhu().SuspendedUntil[Array.IndexOf(GameData.RegionIds, id)] < s.ElapsedMonths);
+                return $"{Format.Date(s.ElapsedMonths)} · The final marks came from {string.Join(" · ", lodges.Select(id => GameData.Regions[id].Name))}.";
+            }
             RiteStatus rite = Forecast.Rite(s);
             int req = rite.Required;
             int latestStart = CthulhuRite.LatestStart(s);

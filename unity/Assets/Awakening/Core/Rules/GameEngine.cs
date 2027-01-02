@@ -76,6 +76,7 @@ namespace Awakening.Core.Rules
             var r = state.Regions[regionId];
             switch (id)
             {
+                case "expand": return Balance.CellAwareness * Math.Max(0, GameData.RegionIds.Count(c => state.Regions[c].Population.Followers > 0) + 1 - Balance.QuietCells);
                 case "reveal": return r.Revealed || HasTalent(state, "open_worship") ? 0.0 : Balance.RevealAwareness;
                 case "manifest": return Derived.ManifestAwareness(regionId);
                 case "prepare": return Balance.SiteAwareness;
@@ -281,6 +282,7 @@ namespace Awakening.Core.Rules
             r.Cooldowns[id] = next.ElapsedMonths + action.Cooldown;
             next.Awareness = Derived.ClampPct(next.Awareness + preview.Awareness);
             action.Rules.Apply(state, next, id, regionId, preview);
+            if (next.God.Victory.UsesRite && !next.Cthulhu().Legacy) Investigation.CheckAltar(next, state);
             Derived.AddLog(next, action.Name + " · " + GameData.Regions[regionId].Name + ". " + preview.Effect);
             return Success(next);
         }
@@ -383,6 +385,8 @@ namespace Awakening.Core.Rules
                 victory.AdvanceMonth(next);
                 // A completed objective wins ties with discovery or the last month.
                 if (victory.IsSatisfied(next)) Finish(next, "awakened", victory.VictoryReason);
+                else if (victory.UsesRite && next.Cthulhu().Containment >= Containment.Goal)
+                    Finish(next, "contained", "The lodges completed the Elder Sign. The seal holds and Cthulhu sleeps.");
                 else if (next.Awareness >= 100) Finish(next, "world_awareness", victory.AwarenessReason);
                 else if (next.ElapsedMonths >= Balance.Deadline) Finish(next, "deadline", victory.DeadlineReason(next));
                 if (IsOver(next)) break;

@@ -681,7 +681,7 @@ namespace Awakening.UI.Map
         {
             if (State == null) return false;
             bool over = GameEngine.IsOver(State);
-            int marks = GameData.RegionIds.Sum(id => (over ? 0 : (State.Regions[id].Threat != null ? 1 : 0) + (State.Regions[id].Opportunity != null ? 1 : 0)) + (State.Regions[id].Site.Invested ? 1 : 0));
+            int marks = GameData.RegionIds.Sum(id => (over ? 0 : (State.Regions[id].Threat != null ? 1 : 0) + (State.Regions[id].Opportunity != null ? 1 : 0) + (HasCircle(id) ? 1 : 0)) + (State.Regions[id].Site.Invested ? 1 : 0));
             bool grouped = ShowLabels && (!IsFreeView || marks > 3 && (Kit.Compact || contentRect.height < 340));
             foreach (string id in GameData.RegionIds)
             {
@@ -747,7 +747,7 @@ namespace Awakening.UI.Map
                 RegionState r = State.Regions[id];
                 key.Add((_regionLabels[id].count.text.Length, _regionLabels[id].madness.text.Length));
                 if (!over && r.Threat != null) key.Add((Geo.ThreatPosition(State.Seed, id, r.Threat), _threatLabels[id].text.Length));
-                key.Add((!over && r.Opportunity != null, r.Site.Invested, r.Site.Invested && GameEngine.MadnessQuickens(State, id)));
+                key.Add((!over && r.Opportunity != null, !over && HasCircle(id), r.Site.Invested, r.Site.Invested && GameEngine.MadnessQuickens(State, id)));
             }
             if (ValeExpected) key.Add((State.InspectorRegion, _valeTag.text.Length));
             return key.ToHashCode();
@@ -974,7 +974,8 @@ namespace Awakening.UI.Map
             return !Shown(north) || !Shown(south) || north.worldBound.center.y < south.worldBound.center.y;
         }
 
-        internal bool LayoutPicksValid()
+        /// <summary>What the first visible label or marker that answers a tap for something else is, or null.</summary>
+        internal string LayoutWrongPick()
         {
             bool Matches(Label label, string id, string section = "")
             {
@@ -988,22 +989,22 @@ namespace Awakening.UI.Map
             foreach (var pair in _regionLabels)
             {
                 var labels = pair.Value;
-                if (!Matches(labels.title, pair.Key) || !Matches(labels.count, pair.Key) || !Matches(labels.madness, pair.Key)) return false;
+                if (!Matches(labels.title, pair.Key) || !Matches(labels.count, pair.Key) || !Matches(labels.madness, pair.Key)) return pair.Key + " label";
             }
             foreach (var pair in _threatLabels)
-                if (!Matches(pair.Value, pair.Key, "threat")) return false;
-            if (ValeExpected && !Matches(_valeTag, State.InspectorRegion, "vale")) return false;
+                if (!Matches(pair.Value, pair.Key, "threat")) return pair.Key + " threat tag";
+            if (ValeExpected && !Matches(_valeTag, State.InspectorRegion, "vale")) return "Vale tag";
             foreach (var marker in _markers)
             {
-                if (contentRect.Contains(marker.at) && Pick(marker.at) != (marker.region, marker.section)) return false;
+                if (contentRect.Contains(marker.at) && Pick(marker.at) != (marker.region, marker.section)) return $"{marker.region} {marker.section} marker picks {Pick(marker.at)}";
                 if (marker.section != "threat" || IsFreeView || !ShowLabels || Selected != "") continue;
                 var tag = _threatLabels[marker.region];
                 if (!Shown(tag) || !_groupBounds.TryGetValue(marker.region, out Rect group) ||
-                    !group.Contains(this.WorldToLocal(tag.worldBound.center))) return false;
+                    !group.Contains(this.WorldToLocal(tag.worldBound.center))) return marker.region + " threat tag away from its group";
             }
             foreach (var line in _leaders)
-                if (line.threat && !_markers.Any(m => m.region == line.region && m.section == "threat" && m.at == line.from)) return false;
-            return true;
+                if (line.threat && !_markers.Any(m => m.region == line.region && m.section == "threat" && m.at == line.from)) return line.region + " guide line";
+            return null;
         }
 #endif
 
@@ -2232,11 +2233,29 @@ namespace Awakening.UI.Map
                 switch (marker.section)
                 {
                     case "threat": DrawThreat(p, marker.at, region.Threat); break;
+                    case "deep": DrawCircle(p, marker.at, marker.region); break;
                     case "rites": DrawSite(p, marker.at, marker.region, region); break;
                     case "vale": DrawWatch(p, marker.at, State.InspectorDue - State.ElapsedMonths); break;
                     case "omens": DrawOmen(p, marker.at + new Vector2(0, Kit.Still ? 0f : Mathf.Sin(_time * 2.2f) * 2.5f)); break;
                 }
             }
+        }
+
+        bool HasCircle(string id) => Notes.HasInquiry(State) && Containment.Progress(State, id) >= 0;
+
+        void DrawCircle(Painter2D p, Vector2 at, string id)
+        {
+            float progress = Containment.Progress(State, id) / (float)Containment.Months;
+            bool paused = State.Cthulhu().SuspendedUntil[Array.IndexOf(GameData.RegionIds, id)] > State.ElapsedMonths;
+            Color color = paused ? Palette.LampDim : Palette.DangerBright;
+            Draw2D.Circle(p, at, 13, Palette.Text);
+            Draw2D.Ring(p, at, 11, Palette.Alpha(color, 0.4f), 1.5f);
+            if (progress > 0) Draw2D.Arc(p, at, 11, -Mathf.PI / 2, -Mathf.PI / 2 + Mathf.PI * 2 * progress, color, 2.5f);
+            // A pair of upright bars replaces the cross during a suspension.
+            float x = paused ? 3 : 5;
+            float bottom = paused ? x : -x;
+            Draw2D.Line(p, at + new Vector2(x, -5), at + new Vector2(bottom, 5), color, 2.2f);
+            Draw2D.Line(p, at + new Vector2(-x, -5), at + new Vector2(-bottom, 5), color, 2.2f);
         }
 
         void DrawSite(Painter2D p, Vector2 at, string id, RegionState r)
@@ -2881,7 +2900,14 @@ namespace Awakening.UI.Map
                     {
                         int side = 0;
                         while (side < slips.Length && !Free(new Rect(spot + slips[side], slip))) side++;
-                        price += side < slips.Length ? side * 4f : 8000f;
+                        price += side < slips.Length ? side * 4f : 6000f;
+                        // With no room left, the slip may crowd lettering but never cover another mark's tap.
+                        if (side == slips.Length)
+                        {
+                            side = 0;
+                            while (side < slips.Length && !Uncovers(new Rect(spot + slips[side], slip))) side++;
+                            if (side == slips.Length) price += 2000f;
+                        }
                         slot = slips[side % slips.Length];
                         // The slip would name whatever region it lies on.
                         (int own, int sea) = LandGrain.Census(new Rect(ToWorld(spot + slot), slip / _zoom), Array.IndexOf(GameData.RegionIds, id), GroundColumns, 0.2f, 0.8f);
@@ -2902,6 +2928,8 @@ namespace Awakening.UI.Map
                 }
                 return true;
             }
+            bool Uncovers(Rect rect) => contentRect.Contains(rect.min) && contentRect.Contains(rect.max)
+                && !_markers.Any(m => Draw2D.Grow(rect, 2f).Contains(m.at));
             bool Free(Rect rect)
             {
                 bool clear = view.Contains(rect.min) && view.Contains(rect.max);
@@ -2934,6 +2962,9 @@ namespace Awakening.UI.Map
                 foreach (var marker in _markers)
                     if (marker.section == "rites") _sweeps.Add(Sweep(EyeCenter, marker.at, 0.18f, 10, EyeRadius * 0.81f));
             if (ValeExpected) Moor(State.InspectorRegion, "vale", ToScreen(Geo.Anchor(State.InspectorRegion)) + new Vector2(6, 66) * _zoom, 18);
+            if (!over)
+                foreach (string id in GameData.RegionIds)
+                    if (HasCircle(id)) Moor(id, "deep", ToScreen(Geo.Anchor(id)) + new Vector2(-34, -21) * spread, 18);
             if (!over)
                 foreach (string id in GameData.RegionIds)
                     if (State.Regions[id].Opportunity != null)

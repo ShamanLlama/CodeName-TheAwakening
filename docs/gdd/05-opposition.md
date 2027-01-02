@@ -5,6 +5,10 @@
 El mundo no es una IA rival independiente, sino un sistema de presión determinista
 (`Director.Tick`) que reacciona a lo visible y arriesgado que se vuelve tu culto.
 
+**Prototipo local 0.16.0 · D29.** [De las pistas al sello](02_Game_Design/Contrarritual.md#de-las-pistas-al-sello)
+explica cómo una prueba verificada permite a las logias descubrir cómo contener
+a Cthulhu. El jugador puede impedir el hallazgo o sabotear los círculos en el mapa.
+
 ## El censo y la visita de Vale
 
 Al callar, el jugador cita a Vale en la congregación activa más numerosa en 12 meses.
@@ -93,9 +97,17 @@ distintas:
   evalúa las tres respuestas; si no puedes obstruir ni silenciar en ese momento, la UI marca la
   amenaza como acorralada (solo queda dispersar o soportar el golpe).
 - **Soportar el golpe (`Director.ResolveWorld`):** aplica `Threats.Consequences` (la misma
-  función que muestra el pronóstico), suma +5 exposición, registra en `Site.Recoverable` los
-  meses perdidos por una amenaza ocultista (para `restore`), y activa *Martyrs* (+Dread por
-  bajas) o *Scapegoats* (−awareness por severidad) si están tomados.
+  función que muestra el pronóstico), suma +5 exposición. En una célula sin altar, el golpe sale
+  en los periódicos y suma `2 × (severidad − 1)` de awareness mundial: nada con severidad 1, +2 con
+  severidad 2 y +4 con severidad 3 (`Balance.UnansweredAwareness`). Con altar el precio sigue siendo
+  su preparación y su apoyo. El pronóstico lo muestra antes de que caiga. Después registra en
+  `Site.Recoverable` los meses perdidos por una amenaza ocultista (para `restore`), y activa
+  *Martyrs* (+Dread por bajas) o *Scapegoats* (−1 de awareness por severidad, que se resta de lo
+  anterior) si están tomados.
+- **Células mártires (0.16.0):** con *Martyrs*, cada golpe que cuesta fieles deja 8 meses sin
+  amenazas aleatorias nuevas a las células vecinas (`Balance.MartyrGraceMonths`). La célula
+  golpeada no recibe ese respiro. La decisión es qué célula junto a los altares se entrega y
+  cuáles se defienden. Las amenazas ya anunciadas siguen su curso.
 - **Disolución global:** invocar *The world forgets* cancela todas las amenazas activas del mapa
   a cambio de dispersar toda la red 6 meses.
 

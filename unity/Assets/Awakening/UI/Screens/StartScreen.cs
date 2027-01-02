@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Awakening.Core.Rules;
+using Awakening.Core.Save;
 using Awakening.Platform;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -257,6 +259,26 @@ namespace Awakening.UI
                 var r = game.LastResult;
                 _form.Add(SheetUI.Body($"Prior chronicle: {(r.TryGetValue("won", out var won) && won is bool yes && yes ? "awakened" : "silenced")} in {Format.Date(Convert.ToInt32(r["month"]))} · seed {r["seed"]}", 15, Palette.Muted, Fonts.Italic));
             }
+            if (game.Annals.EndingCount > 0)
+            {
+                var past = PastChronicles(game.Annals);
+                Kit.SetVisible(past, false);
+                string PastLabel() => $"+ Past chronicles · {game.Annals.EndingCount} of {Annals.EndingTotal} endings";
+                Button open = null;
+                open = SheetUI.Link(PastLabel(), () =>
+                {
+                    _game.Sfx.Play("click");
+                    bool show = !Kit.IsVisible(past);
+                    Kit.SetVisible(past, show);
+                    open.text = show ? "− Hide past chronicles" : PastLabel();
+                });
+                open.name = "open-annals";
+                open.AddToClassList("aw-link--action");
+                open.style.alignSelf = Align.FlexStart;
+                open.style.minHeight = TouchHeight(28);
+                _form.Add(open);
+                _form.Add(past);
+            }
             if (!GameStorage.IsWeb && !Kit.Touch && !Application.isEditor)
                 _form.Add(SheetUI.Button("Quit to desktop", () =>
                 {
@@ -274,6 +296,33 @@ namespace Awakening.UI
                 credit.style.bottom = 6;
                 Add(credit);
             }
+        }
+
+        /// <summary>Endings reached and talents carried to an ending. An ending not yet reached stays a blank line.</summary>
+        static Stack PastChronicles(Annals annals)
+        {
+            var box = Kit.VBox(Kit.Compact ? 4 : 6);
+            box.name = "annals";
+            void Group(string title, IReadOnlyList<string> endings)
+            {
+                box.Add(SheetUI.Caption($"{title} · {endings.Count(annals.HasEnding)} of {endings.Count}"));
+                foreach (string id in endings)
+                {
+                    bool seen = annals.HasEnding(id);
+                    box.Add(SheetUI.Body(seen ? Notes.EndingTitle(id) : "— Not yet recorded", 16, seen ? Palette.Text : Palette.Muted, seen ? Fonts.BodyBold : Fonts.Italic));
+                }
+            }
+            Group("Awakenings", Annals.Awakenings);
+            Group("Defeats", Annals.Defeats);
+            var tree = OldGods.Cthulhu.Tree;
+            box.Add(SheetUI.Caption("Talents carried to an ending"));
+            foreach (var branch in tree.Branches.Values)
+            {
+                var talents = tree.Talents.Values.Where(t => t.Branch == branch.Id).ToList();
+                var seen = talents.Where(t => annals.HasTalent(t.Id)).Select(t => t.Name).ToList();
+                box.Add(SheetUI.Body($"{branch.Name} · {seen.Count} of {talents.Count}{(seen.Count == 0 ? "" : "\n" + string.Join(", ", seen))}", 15, seen.Count == 0 ? Palette.Muted : Palette.Text));
+            }
+            return box;
         }
 
         static string ContinueSummary(GameState saved)

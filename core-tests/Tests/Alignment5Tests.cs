@@ -210,6 +210,27 @@ namespace Awakening.Core.Tests
         }
 
         [Fact]
+        public void MartyrsBuyQuietForNeighbouringCells()
+        {
+            GameState Cells(GameState s)
+            {
+                foreach (string id in new[] { "europe", "latin_america", "oceania" }) Derived.Recruit(s.Regions[id], 200);
+                s.Regions["latin_america"].ThreatGraceUntil = 60;
+                return s;
+            }
+            var hit = Land(Cells(With(At(40), "swelling_flock", "martyrs")), "africa", "raid", 1);
+            Assert.Equal(Balance.MartyrGraceMonths, GameEngine.ThreatGraceLeft(hit, "europe"));
+            Assert.Equal(60, hit.Regions["latin_america"].ThreatGraceUntil); // A longer respite stands.
+            // Not the struck cell, nor a cell with no border to it, nor a region without a cell.
+            foreach (string id in new[] { "africa", "oceania", "middle_east" }) Assert.Equal(0, GameEngine.ThreatGraceLeft(hit, id));
+            Assert.Contains("neighbouring cells draw no new threat for 8 months", hit.Log.Last().Message);
+            Assert.NotNull(GameStateJson.FromJson(GameStateJson.ToJson(hit)));
+
+            Assert.Equal(0, GameEngine.ThreatGraceLeft(Land(Cells(At(40)), "africa", "raid", 1), "europe"));
+            Assert.DoesNotContain("sated", Land(With(At(40), "swelling_flock", "martyrs"), "africa", "raid", 1).Log.Last().Message);
+        }
+
+        [Fact]
         public void QuietFriendsKeepTheHiddenHandDoctrine()
         {
             var s = With(At(40), "quiet_friends");
@@ -257,12 +278,14 @@ namespace Awakening.Core.Tests
         {
             var s = With(At(40), "red_altars", "scapegoats"); s.Awareness = 30.0;
             var hit = Land(s, "africa", "investigation", 3);
-            Assert.Equal(30.0 - 3 * Balance.ScapegoatSeverityAwareness, hit.Awareness);
+            // A severity 3 blow to a cell without an altar also makes the papers.
+            double news = 2 * Balance.UnansweredAwareness;
+            Assert.Equal(30.0 + news - 3 * Balance.ScapegoatSeverityAwareness, hit.Awareness);
             Assert.Contains("Scapegoats take the blame", hit.Log.Last().Message);
             var plain = With(At(40), "red_altars"); plain.Awareness = 30.0;
-            Assert.Equal(30.0, Land(plain, "africa", "investigation", 3).Awareness);
+            Assert.Equal(30.0 + news, Land(plain, "africa", "investigation", 3).Awareness);
             var clean = With(At(40), "red_altars", "scapegoats"); clean.Awareness = 0.0;
-            Assert.Equal(0.0, Land(clean, "africa", "investigation", 3).Awareness);
+            Assert.Equal(0.0, Land(clean, "africa", "investigation", 1).Awareness);
         }
 
         // ---- Bury the record ----
@@ -499,7 +522,7 @@ namespace Awakening.Core.Tests
             var decoded = SaveData.DecodeSave(raw);
             Assert.NotNull(decoded); Assert.Null(decoded.State);
             Assert.Equal(55.0, decoded.Settings.Volume); Assert.Equal(new[] { "first-site" }, decoded.Settings.Hints); Assert.True(decoded.TutorialComplete);
-            Assert.Equal("Your unfinished run used older rules (alignment-4) and cannot continue under alignment-13. Settings and playtest records are kept; start a new run.",
+            Assert.Equal("Your unfinished run used older rules (alignment-4) and cannot continue under alignment-14. Settings and playtest records are kept; start a new run.",
                 SaveData.TakeRetiredNotice(decoded));
         }
 

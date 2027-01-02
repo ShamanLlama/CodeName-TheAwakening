@@ -48,6 +48,7 @@ para impedir acumularlo sin límite antes de los sitios caros.
 3. **Pesadilla compartida (`nightmare` + `exploit`):** oportunidad puntual que entrega un
    bloque de Dread.
 4. **Talento *Martyrs*:** cada amenaza que golpea otorga 1 Dread por cada 3 seguidores perdidos.
+   Desde 0.16.0 también deja 8 meses sin amenazas nuevas a las células vecinas.
 
 **En qué se gasta Dread:** manifestaciones (`manifest`: 20, o 15 con *Red altars*), silenciar
 amenazas (`silence`: 20 por severidad, o 13 con *Red altars*), financiar sitios con precio

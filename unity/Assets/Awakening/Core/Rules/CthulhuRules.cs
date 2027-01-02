@@ -81,8 +81,11 @@ namespace Awakening.Core.Rules
 
         public override void OnMonth(GameState s)
         {
+            if (s.Status != "awakening") Investigation.CheckAltar(s);
             if (s.ElapsedMonths <= Balance.PreparationMonths && s.Cthulhu().Ward < Deep.WardMonths && Derived.ReadySites(s) > 0)
                 s.Cthulhu().Ward++;
+            Containment.KeepVigil(s);
+            KeepWatch(s);
             if (Stories.ProphetDread(s) > 0) GrantDread(s, 1);
             if (HasTalent(s, "dreams_of_rlyeh")) DreamSpread(s);
         }

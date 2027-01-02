@@ -20,6 +20,7 @@ namespace Awakening.Core.Rules
 
         public override void AdvanceMonth(GameState s)
         {
+            Containment.Advance(s);
             if (InProcession(s)) s.Awareness = Derived.ClampPct(s.Awareness + Balance.ProcessionAwareness * ProcessionRegions(s));
             if (s.Status == "awakening" && Derived.ReadySites(s) >= Balance.RequiredSites)
                 s.Cthulhu().FinalProgress = Math.Min(s.Cthulhu().RiteMonthsRequired, s.Cthulhu().FinalProgress + 1);
@@ -48,7 +49,30 @@ namespace Awakening.Core.Rules
             if (Started(s)) return s.Cthulhu().RiteMonthsRequired;
             return HasTalent(s, "great_procession") && MissingPublicRegions(s) == 0 ? Balance.ProcessionRiteMonths : Balance.FinalMonths;
         }
-        public static int LatestStart(GameState s) => Balance.Deadline - RiteMonthsFor(s);
+        /// <summary>Unbroken months with three ready altars before alignment that put the rite one month ahead, and the most that count.</summary>
+        public const int WatchMonths = 8, FullWatch = Balance.FinalMonths / 4 * WatchMonths;
+        /// <summary>Most months the watch can put the rite ahead: a quarter of it, so its first phase is always played.</summary>
+        public static int MaxHeadStart(GameState s) => RiteMonthsFor(s) / 4;
+        static int HeadStart(GameState s, int required) => Math.Min(required / 4, s.Cthulhu().Watch / WatchMonths);
+        public static int HeadStart(GameState s) => HeadStart(s, RiteMonthsFor(s));
+        /// <summary>Supported months the rite asks for once begun, after the watch's head start.</summary>
+        public static int MonthsToHold(GameState s) => RiteMonthsFor(s) - HeadStart(s);
+        internal static void KeepWatch(GameState s)
+        {
+            var p = s.Cthulhu();
+            if (p.Legacy || s.ElapsedMonths > Balance.PreparationMonths || p.Watch >= FullWatch) return;
+            if (Derived.ReadySites(s) >= Balance.RequiredSites)
+            {
+                if (++p.Watch % WatchMonths == 0)
+                    Derived.AddLog(s, F("Three altars have kept their watch for {0} months. The dreamer stirs sooner.", p.Watch));
+            }
+            else if (p.Watch % WatchMonths > 0)
+            {
+                Derived.AddLog(s, F("An altar falls silent and the watch is broken. {0} months are lost.", p.Watch % WatchMonths));
+                p.Watch -= p.Watch % WatchMonths;
+            }
+        }
+        public static int LatestStart(GameState s) => Balance.Deadline - MonthsToHold(s);
         public static string ProcessionAdvice(GameState s, int shortfall = 0)
         {
             if (shortfall > 0) return F("The Great Procession needs {0} more Influence this month.", shortfall);
@@ -63,7 +87,7 @@ namespace Awakening.Core.Rules
         // from a closed window, spent seals or unavailable cells. Do not count future income.
         internal static int? ProcessionShortfall(GameState s, int start)
         {
-            if (start > Balance.Deadline - Balance.ProcessionRiteMonths) return null;
+            if (start > Balance.Deadline - Balance.ProcessionRiteMonths + HeadStart(s, Balance.ProcessionRiteMonths)) return null;
             int? talent = CapstoneCost(s, "great_procession");
             if (!talent.HasValue) return null;
             int needed = MissingPublicRegions(s);
@@ -110,7 +134,7 @@ namespace Awakening.Core.Rules
             if (state.ElapsedMonths <= LatestStart(state)) return "";
             if (ProcessionShortfall(state, state.ElapsedMonths) is int missing)
                 return ProcessionAdvice(state, missing);
-            return F("Fewer than {0} months remain. The final rite can no longer finish in time.", RiteMonthsFor(state));
+            return F("Fewer than {0} months remain. The final rite can no longer finish in time.", MonthsToHold(state));
         }
         public static CommandResult StartAwakening(GameState state)
         {
@@ -122,11 +146,13 @@ namespace Awakening.Core.Rules
             int required = RiteMonthsFor(state);
             next.Status = "awakening";
             next.Cthulhu().RiteMonthsRequired = required;
+            next.Cthulhu().FinalProgress = HeadStart(state);
+            int hold = MonthsToHold(state);
             next.Cthulhu().RiteSites = GameData.RegionIds.Where(id => SiteReady(next, next.Regions[id])).ToList();
             AddYield(next, "great_procession", Balance.FinalMonths - required);
             Derived.AddLog(next, required < Balance.FinalMonths
-                ? F("The Great Procession begins: {0} regions walk in the open. Maintain three supported sites for {1} months.", ProcessionRegions(next), required)
-                : F("The final rite begins. Maintain three supported sites for {0} months.", required));
+                ? F("The Great Procession begins: {0} regions walk in the open. Maintain three supported sites for {1} months.", ProcessionRegions(next), hold)
+                : F("The final rite begins. Maintain three supported sites for {0} months.", hold));
             return Success(next);
         }
     }

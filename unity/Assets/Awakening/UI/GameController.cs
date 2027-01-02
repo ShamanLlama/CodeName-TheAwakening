@@ -50,6 +50,7 @@ namespace Awakening.UI
         public SaveSettings Settings => Session.Settings;
         public bool TutorialComplete { get => Session.TutorialComplete; set => Session.TutorialComplete = value; }
         public Dictionary<string, object> LastResult { get => Session.LastResult; set => Session.LastResult = value; }
+        public Annals Annals => Session.Annals;
         public bool Blocked { get => Session.Blocked; set => Session.Blocked = value; }
         public string StorageNotice { get => Session.StorageNotice; set => Session.StorageNotice = value; }
         public PlaytestCapture Lab => Session.Lab;
@@ -91,9 +92,10 @@ namespace Awakening.UI
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             _shot = DevelopmentScenarios.ShotArgs();
 #endif
-            if (_shot.Count > 0) Application.runInBackground = true;
-            if (_shot.Count > 0) QualitySettings.vSyncCount = 0;
-            Kit.Posed = _shot.Count > 0 && !_shot.ContainsKey("motion");
+            bool automated = _shot.Count > 0 && !_shot.ContainsKey("interactive");
+            if (automated) Application.runInBackground = true;
+            if (automated) QualitySettings.vSyncCount = 0;
+            Kit.Posed = automated && !_shot.ContainsKey("motion");
             Kit.Touch = GameStorage.TouchScreen() || _shot.ContainsKey("touch");
             var camera = new GameObject("Camera").AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
@@ -216,8 +218,8 @@ namespace Awakening.UI
             }
             bool inGame = Session.Screen == SessionScreen.Game;
             if (Music != null) Music.Follow(State, inGame, inGame && Session.Holds == 0 && State != null && GameEngine.IsActive(State) && State.Speed > 0);
-            if (_shot.Count > 0) return;
-            Storage.Poll();
+            if (_shot.Count == 0) Storage.Poll();
+            else if (!_shot.ContainsKey("interactive")) return;
             _outbox?.Process();
             if (_screen is GameScreen screen) screen.ShowPendingPage();
             Session.Process(Time.unscaledDeltaTime, Storage.Failed);

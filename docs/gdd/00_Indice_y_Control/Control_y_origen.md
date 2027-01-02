@@ -1,6 +1,6 @@
 # Control, origen y adaptación
 
-**Revisión documental 0.7 · 2026-12-27 · Prototipo 0.15.0 · `alignment-13`**
+**Revisión documental 0.8 · 2027-01-01 · Demo 0.15.1 · `alignment-13`**
 **Proyecto:** The Awakening of Cthulhu · **Estudio:** Lucid Labworks Studio.
 **Responsable de aprobar visión y alcance:** dirección del proyecto.
 
@@ -14,7 +14,8 @@
 
 La versión de trabajo es Markdown en `docs/gdd/`. El [índice](../README.md) es la
 entrada canónica. El [consolidado](../../GDD_consolidado.md) reúne los capítulos para
-lectura continua. La revisión 0.7 documenta las reglas `alignment-13` de la demo
+lectura continua. La revisión 0.8 incorpora [D29](../02_Game_Design/Contrarritual.md) como prototipo
+local 0.16.0 y conserva las reglas de la demo 0.15.1. La revisión 0.7 documenta las reglas `alignment-13` de la demo
 0.15.0. El [informe de propuestas](../02_Game_Design/Propuestas_de_diseno.md)
 conserva el diagnóstico de 0.14.1 y distingue las alternativas de la decisión D28.
 
@@ -80,6 +81,7 @@ beta pública ni la verificación en teléfono físico o ejecutable de Windows.
 | 2026-11-23 | 0.5 | `alignment-7`, D21–D24 y revisión general | Madness como recurso, Dreams of R'lyeh antes del rito, respiro de 5 meses tras responder y Easy con sitios de 20 meses (juego 0.9.0) |
 | 2026-11-25 | 0.6 | Consolidación de capítulos `01`–`06` a `alignment-7`, corrección de desfases (`0.9.0`/`0.9.1`, demo público), ratificación de D18–D24 como implementadas, cierre de D04 (juegas como el Old God), A–H como futuras features y decisiones D06, D13, D25 y D26 (con costos de equipo en Ecuador) | Dejar una lectura limpia y única de lo implementado frente a las futuras mejoras, fijar identidad del jugador, filosofía de balance single-player y los dos caminos (itch.io base vs. Unity Grant $50k) |
 | 2026-12-27 | 0.7 | Integración de la agenda D27 y del prototipo D28. Se incorporan las seis propuestas y los criterios de evaluación | Distinguir la demo, el prototipo local y las alternativas pendientes |
+| 2027-01-01 | 0.8 | D29. Visibilidad del culto, conocimiento sobrenatural y contrarritual | Registrar la progresión de la oposición y distinguir las decisiones de diseño de los valores de prueba |
 
 Al resolver una pregunta, actualizar su ficha y el
 [registro de decisiones](Decisiones_pendientes.md), indicando respuesta, fecha,

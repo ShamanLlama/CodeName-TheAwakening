@@ -10,5 +10,6 @@ namespace Awakening.Core.Playtest
         public int ElapsedMonths;
         public int NextLogId;
         public bool IsOver;
+        public bool Legacy;
     }
 }

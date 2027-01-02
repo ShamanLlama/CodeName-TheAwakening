@@ -44,6 +44,17 @@ namespace Awakening.Core.Rules
                 if (r.Threat != null && r.Threat.DueMonth <= state.ElapsedMonths)
                 {
                     var threat = r.Threat;
+                    if (threat.Kind == "occult")
+                    {
+                        // A joint search at the same address produces a single piece of evidence.
+                        if (Investigation.HasClue(state) && state.InspectorRegion == id && state.InspectorDue == state.ElapsedMonths)
+                        {
+                            Investigation.Intercept(state);
+                            // Vale joined this search. His next appointment is still scheduled in Tick.
+                            state.InspectorRegion = "";
+                        }
+                        Investigation.Verify(state, id, "occult inquiry");
+                    }
                     var c = Threats.Consequences(state, r);
                     double loss = Derived.LoseFollowers(r, c.Followers);
                     state.Telemetry.RaidLosses += loss;
@@ -54,17 +65,23 @@ namespace Awakening.Core.Rules
                         if (c.PreparationLost > 0) r.Site.Recoverable = c.PreparationLost;
                     }
                     r.Exposure = Derived.ClampPct(r.Exposure + 5);
+                    state.Awareness = Derived.ClampPct(state.Awareness + c.AwarenessAdded);
                     r.Threat = null;
                     string detail = "";
                     if (c.DestroysCell) detail = state.God.Victory.UsesRite ? " The cell and any ritual site are destroyed." : " The cell is destroyed.";
                     else if (c.PreparationLost != 0) detail = F(" Ritual loses {0} preparation months.", c.PreparationLost);
                     if (!c.DestroysCell && c.InterruptsSite) detail += " Ritual support is interrupted.";
+                    if (c.AwarenessAdded > 0) detail += " The blow makes the papers: +" + Js.Num(Math.Round(c.AwarenessAdded, 2)) + " world awareness.";
                     if (GameEngine.HasTalent(state, "martyrs") && loss > 0)
                     {
                         double before = state.Dread;
                         GameEngine.GrantDread(state, Js.RoundHalfUp(loss * Balance.MartyrDreadPerFollower));
                         GameEngine.AddYield(state, "martyrs", state.Dread - before);
                         if (state.Dread > before) detail += " The martyrs feed the dark: +" + Js.Fixed(state.Dread - before, 0) + " Dread.";
+                        // The hunters have their bodies: a cell left to them buys quiet for the altars beside it.
+                        var spared = GameData.Regions[id].Adjacent.Select(near => state.Regions[near]).Where(near => near.Population.Followers > 0).ToList();
+                        foreach (var near in spared) near.ThreatGraceUntil = Math.Max(near.ThreatGraceUntil, state.ElapsedMonths + Balance.MartyrGraceMonths);
+                        if (spared.Count > 0) detail += F(" The hunters are sated: neighbouring cells draw no new threat for {0} months.", Balance.MartyrGraceMonths);
                     }
                     if (GameEngine.HasTalent(state, "scapegoats") && state.Awareness > 0)
                     {

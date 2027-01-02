@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Awakening.Core.Rules;
+using Awakening.Core.Save;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -186,6 +187,9 @@ namespace Awakening.UI
         public void Open(string kind, string origin = "", string focus = "")
         {
             if (kind == "alignment" && !_game.State.God.Victory.UsesRite) return;
+            // A discovery can arrive on the same closing as alignment. Resolve it before offering the rite.
+            if (kind == "alignment" && _game.State.God.CurrentPage(_game.State) != null) kind = "story";
+            if (kind == "inquiry" && (!Notes.HasInquiry(_game.State) || !GameEngine.IsActive(_game.State))) return;
             if (kind == "invoke" && !_game.State.God.Tree.IsInvokable(_invokeTalentId))
             {
                 _invokeTalentId = _game.State.God.Tree.InvokableTalentIds.FirstOrDefault(id => GameEngine.InvokeReason(_game.State, id) == "");
@@ -230,6 +234,7 @@ namespace Awakening.UI
                     break;
                 case "invoke": InvokeConfirm(); break;
                 case "deadlines": Deadlines(); break;
+                case "inquiry": Inquiry(); break;
                 case "regions": Regions(); break;
                 case "chronicle": Chronicle(); break;
                 case "guide": Guide(); break;
@@ -438,6 +443,7 @@ namespace Awakening.UI
                     _content.Add(SheetUI.Body($"The dream advances the rite by {Format.Months(months)}.", 16, Palette.Omen));
             }
             else _content.Add(SheetUI.Body(list ? p.Effect : Prose.ActionEffect(_game.State, _power, _target, p), 18, Palette.Text));
+            if (_power == "sabotage") _content.Add(SheetUI.Body(RaceForecast(_game.State), 16, Palette.Omen));
             string risk = Prose.ActionRisk(_game.State, _power, _target, p);
             if (risk != "") _content.Add(SheetUI.Body(risk, 17, Palette.Danger));
             string verb = list ? "Submit list" : _power == "sacrifice" ? "Sacrifice" : "Invoke";
@@ -495,6 +501,9 @@ namespace Awakening.UI
             {
                 "pact" or "painter" or "census" => page.Id,
                 "sleepless_ward" => "ward",
+                "relic" => "vale",
+                "revelation" => "sleeper",
+                "translation" => "pact",
                 "thirteenth_visitor" => "visitor",
                 _ => ""
             });
@@ -542,6 +551,7 @@ namespace Awakening.UI
                     if (lists) { Open("census", "story"); return; }
                     Close();
                     _game.Act(action, region);
+                    if (_game.State.Status == "alignment") Open("alignment");
                 });
                 row.name = "decision-" + action + (action == "veil_dream" ? "-" + region : "");
                 if (lists) row.Fact("Terms", $"Choose which cell loses {Balance.CensusFollowers} faithful. A cell outside {GameData.Regions[region].Name} also gains up to +{Js.Num(Balance.CensusTransferExposure)} Exposure.");
@@ -569,11 +579,11 @@ namespace Awakening.UI
             Title(victory.UsesRite ? "How the Sleeper Wakes" : $"How to awaken {s.God.Name}", size: 36);
             var steps = new[]
             {
-                ("Establish your cult", "Plant a cell to earn Influence each month. Open Cult in a neighboring region to seed the next cell."),
+                ("Establish your cult", $"Plant a cell to earn Influence each month. Open Cult in a neighboring region to seed the next cell. Past {Balance.QuietCells}, each new cell adds world awareness."),
                 victory.UsesRite ? ("Prepare three sites", $"In Rites, sacrifice {Balance.SacrificeFollowers} followers for {GameEngine.SacrificeDread(s)} Dread. Fund each altar and keep 25% local support for {Format.Months(GameEngine.SiteMonths(s))}.")
                     : (victory.Title, victory.Goal(s)),
                 ("Avoid discovery", "Exposure attracts local threats. Open a dispatch to respond. At 100% world awareness, the cult falls."),
-                victory.UsesRite ? ("Wake the Sleeper", $"From {Format.Date(Balance.PreparationMonths)}, spend {Balance.FinalDread} Dread and hold three ready sites for {CthulhuRite.RiteMonthsFor(s)} months. Finish by {Format.Date(Balance.Deadline)}.")
+                victory.UsesRite ? ("Wake the Sleeper", $"From {Format.Date(Balance.PreparationMonths)}, spend {Balance.FinalDread} Dread and hold three ready sites for {CthulhuRite.MonthsToHold(s)} months. Finish by {Format.Date(Balance.Deadline)}.")
                     : ("Watch the calendar", $"Complete your objective by {Format.Date(Balance.Deadline)}."),
             };
             Stack pair = null;
@@ -611,6 +621,8 @@ namespace Awakening.UI
             more.Add(SheetUI.Body("Dashed lines show neighboring regions. Select a red warning to see responses or a violet diamond to review an omen.", 16));
             if (s.God == OldGods.Cthulhu)
                 more.Add(SheetUI.Body($"Solid lines connect funded sites to the eye. Select a site seal to open Rites. Ready sites unlock Deep powers. Keep a site ready for {Deep.WardMonths} months before alignment to ward off the breach. Open Vale’s dispatch to lead him away or buy him off.", 16));
+            if (s.Progress is CthulhuProgress campaign && !campaign.Legacy)
+                more.Add(SheetUI.Body("Open the lodges’ dossier from the dispatches to track Vale’s clues. Crossed rings mark containment circles. Select one to see its progress and review Deep orders.", 16));
             if (!Kit.Touch)
             {
                 more.Add(Keys());
@@ -663,6 +675,12 @@ namespace Awakening.UI
             row.Add(Section("Regions", "regions"));
             row.Add(Section("Chronicle", "chronicle"));
             column.Add(row);
+            if (!over && Notes.HasInquiry(_game.State))
+            {
+                var dossier = Kit.HBox(8);
+                dossier.Add(Section("The lodges’ dossier", "inquiry"));
+                column.Add(dossier);
+            }
             row = Kit.HBox(8);
             row.Add(Section("Settings", "settings"));
             row.Add(Section("How to Play", "guide"));
@@ -1091,6 +1109,62 @@ namespace Awakening.UI
             }
         }
 
+        static string RaceForecast(GameState s)
+        {
+            var rite = Forecast.Rite(s);
+            string chant = rite.Started && rite.Blockers.Count > 0 ? "Rite halted · restore three altars."
+                : !rite.Started && CthulhuRite.AwakeningReason(s) != "" ? Prose.AwakeningReason(s)
+                : $"Awakening in {Math.Max(1, rite.Required - rite.Progress)} mo if {(rite.Started ? "the altars hold" : "you begin now and hold")}.";
+            return Containment.Report(s) + "\n" + chant;
+        }
+
+        void Inquiry()
+        {
+            var s = _game.State;
+            var progress = s.Cthulhu();
+            _width = 700;
+            Title("The lodges’ dossier", Palette.Omen, 34);
+            _content.Add(SheetUI.Body(Investigation.Report(s), 18, Palette.Text, Fonts.BodyBold));
+            if (progress.Knowledge < 4)
+            {
+                _content.Add(SheetUI.Body("Awareness measures public suspicion. The lodges need verified clues to learn how to seal R’lyeh. Concealment cannot erase what they have learned.", 16));
+                if (Notes.HasTrail(s))
+                {
+                    string clue = progress.ClueRegion;
+                    _content.Add(SheetUI.Body(progress.ClueDiverted
+                        ? "Vale followed a decoy. The clue went cold, but his deadline stands."
+                        : $"A false trail laid in another cell leads Vale there for {Balance.DecoyInfluence} Influence. Whispers where he is bound delay him.", 16, Palette.Muted));
+                    if (!progress.ClueDiverted) DeepLink(clue, "Review evidence");
+                }
+            }
+            if (progress.EvidenceRegions.Count > 0)
+                _content.Add(SheetUI.Body("Verified in " + string.Join(" · ", progress.EvidenceRegions.Select(id => GameData.Regions[id].Name)), 15, Palette.Muted, Fonts.Italic));
+            if (Containment.Report(s) != "")
+            {
+                _content.Add(Kit.Rule());
+                _content.Add(SheetUI.Body(RaceForecast(s), 18, Palette.Danger, Fonts.BodyBold));
+                _content.Add(SheetUI.Body($"Each active circle adds one point a month during alignment. At {Containment.Goal} the seal closes. You win a tie. An altar ready before alignment holds back one point every {Containment.VigilMonths} months. The ward guards against the Breach alone.", 16));
+                foreach (string id in GameData.RegionIds)
+                {
+                    string circle = Containment.RegionReport(s, id);
+                    if (circle != "") DeepLink(id, circle);
+                }
+            }
+
+            void DeepLink(string id, string detail)
+            {
+                var link = Secondary(GameData.Regions[id].Name + " · " + detail, () =>
+                {
+                    Close();
+                    _screen.Panel.Group = "DEEP";
+                    _screen.Select(id);
+                });
+                link.name = "deep-" + id;
+                link.style.whiteSpace = WhiteSpace.Normal;
+                _content.Add(link);
+            }
+        }
+
         void Deadlines()
         {
             var s = _game.State;
@@ -1119,6 +1193,13 @@ namespace Awakening.UI
                 button.name = vale ? "dispatch-vale" : "dispatch-" + id;
                 list.Add(button);
                 list.Add(SheetUI.Body(vale ? Prose.ValeRisk(s) : Prose.ThreatDescribe(s, s.Regions[id]), 16));
+            }
+            if (Notes.HasInquiry(s) && GameEngine.IsActive(s))
+            {
+                var inquiry = Secondary(Investigation.Report(s), () => Open("inquiry", "deadlines"));
+                inquiry.name = "open-inquiry";
+                inquiry.style.whiteSpace = WhiteSpace.Normal;
+                list.Add(inquiry);
             }
             if (Notes.Herald(s) is (string title, int left, string stake))
             {
@@ -1173,14 +1254,15 @@ namespace Awakening.UI
         void Alignment()
         {
             var s = _game.State;
-            int riteMonths = CthulhuRite.RiteMonthsFor(s);
+            int riteMonths = CthulhuRite.MonthsToHold(s), ahead = CthulhuRite.HeadStart(s);
             bool hasProcession = GameEngine.HasTalent(s, "great_procession");
-            bool processionReady = hasProcession && riteMonths < Balance.FinalMonths;
+            bool processionReady = hasProcession && CthulhuRite.RiteMonthsFor(s) < Balance.FinalMonths;
             _width = Kit.Compact ? 1060 : 620;
             Illustrate("alignment");
             Title("The Stars Are Right", Palette.Cult);
             string intro = $"{Format.Months(Balance.Deadline - s.ElapsedMonths)} before the heavens part in {Format.Date(Balance.Deadline)}. "
-                + (processionReady && !Kit.Compact ? $"The Great Procession shortens the rite to {riteMonths} months. Time is paused." : "The clock stands still.");
+                + (processionReady && !Kit.Compact ? $"The Great Procession shortens the rite to {riteMonths} months. Time is paused." : "The clock stands still.")
+                + (ahead > 0 ? $" Your watch over three altars puts the rite {Format.Months(ahead)} ahead: {riteMonths} remain." : "");
             _content.Add(Kit.Body(intro, 17, Palette.Text, Fonts.Italic));
             var checks = Kit.VBox(Kit.Compact ? 5 : 8);
             var terms = Kit.VBox(Kit.Compact ? 8 : 16);
@@ -1238,9 +1320,16 @@ namespace Awakening.UI
                 RiteMargin margin = Forecast.Margin(s);
                 terms.Add(Kit.Body(Notes.RiteWarningHeadline(margin) + ". " + Notes.RiteDoomedCause(s, margin), 16, Palette.Danger, Fonts.BodyBold));
             }
-            else if (reason != "")
+            else if (reason != "" && Containment.Report(s) == "")
             {
                 terms.Add(Kit.Body(Prose.AwakeningReason(s), 16, Palette.Warn, Fonts.BodyBold));
+            }
+            if (Notes.HasInquiry(s) && Containment.Report(s) != "")
+            {
+                terms.Add(Kit.Body(RaceForecast(s), 16, Palette.Danger, Fonts.BodyBold));
+                var link = Secondary("Inspect the circles", () => Open("inquiry", "alignment"));
+                link.name = "open-inquiry";
+                terms.Add(link);
             }
             if (s.Progress is CthulhuProgress dreams) terms.Add(Kit.Body($"Ward {dreams.Ward}/{Deep.WardMonths} · At the breach, spend the ward to prevent a strike or risk losing altar plans.", 16, Palette.Omen));
             string beginText = processionReady ? $"Begin the Great Procession · {riteMonths} mo · 100 Dread" : "Begin the Final Rite · 100 Dread";
@@ -1363,7 +1452,7 @@ namespace Awakening.UI
                     style.alignItems = Align.FlexEnd;
                     _box.style.marginRight = Length.Percent(Kit.Compact ? 3 : 6);
                 }
-                _content.Add(SheetUI.Caption(Format.Date(s.ElapsedMonths) + " · " + (cthulhu ? "R'lyeh rises" : s.God.Victory.Title), Palette.Cult));
+                _content.Add(SheetUI.Caption(Format.Date(s.ElapsedMonths) + " · " + (cthulhu ? Notes.EndingTitle(Annals.EndingOf(s)) : s.God.Victory.Title), Palette.Cult));
                 Title(s.God.Name + " Awakens", Palette.Cult, Kit.Compact ? 48 : 60);
                 Label Narrative(string copy, int size, Color ink, string face) => Kit.Compact
                     ? Kit.Body(copy, size, ink, face) : SheetUI.Body(copy, size, ink, face);
@@ -1374,9 +1463,8 @@ namespace Awakening.UI
             else
             {
                 if (cthulhu) Illustrate("lost");
-                Title(aware ? "The World Knows"
-                    : !s.God.Victory.UsesRite ? (conceded ? "Defeat Conceded" : "Time Has Run Out")
-                    : conceded ? "The Stars Passed Unanswered" : "The Alignment Has Passed", Palette.Danger);
+                Title(!s.God.Victory.UsesRite && !aware ? (conceded ? "Defeat Conceded" : "Time Has Run Out")
+                    : Notes.EndingTitle(s.ResultCode), Palette.Danger);
                 _content.Add(SheetUI.Caption(Format.Date(s.ElapsedMonths)));
                 _content.Add(SheetUI.Body(story.Cause, 18, Palette.Text, Fonts.BodyBold));
                 if (!string.IsNullOrEmpty(story.Fact)) _content.Add(SheetUI.Body(story.Fact, 16, Palette.Muted, Fonts.Italic));
@@ -1432,7 +1520,8 @@ namespace Awakening.UI
                 grid.Add(row);
             }
             _content.Add(grid);
-            _content.Add(SheetUI.Body($"Seed {s.Seed} · {GameData.Difficulties[s.Difficulty].Name}", 14, Palette.Muted, Fonts.TypeBold));
+            _content.Add(SheetUI.Body($"Seed {s.Seed} · {GameData.Difficulties[s.Difficulty].Name}"
+                + (_game.Annals.HasEnding(Annals.EndingOf(s)) ? $" · {_game.Annals.EndingCount} of {Annals.EndingTotal} endings recorded" : ""), 14, Palette.Muted, Fonts.TypeBold));
             _comment.Show(_game, _content);
             string difficulty = s.Difficulty;
             string seed = s.Seed;

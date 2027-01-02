@@ -66,7 +66,7 @@ namespace Awakening.Core.Rules
                 result.Margin = result.LatestStart - result.EarliestStart;
             }
             if (GameEngine.IsOver(state)) result.Fits = state.Status == "won";
-            else if (result.Started) result.Fits = state.ElapsedMonths <= result.LatestStart + state.Cthulhu().FinalProgress;
+            else if (result.Started) result.Fits = state.ElapsedMonths + state.Cthulhu().RiteMonthsRequired - state.Cthulhu().FinalProgress <= Balance.Deadline;
             else
             {
                 best.Sort();
@@ -132,7 +132,7 @@ namespace Awakening.Core.Rules
         static RitualForecast Timetable(GameState state)
         {
             int ready = Derived.ReadySites(state);
-            int riteMonths = CthulhuRite.RiteMonthsFor(state);
+            int riteMonths = CthulhuRite.MonthsToHold(state);
             if (state.Status == "awakening")
             {
                 int remaining = state.Cthulhu().RiteMonthsRequired - state.Cthulhu().FinalProgress;

@@ -50,6 +50,28 @@ namespace Awakening.Core.Tests
             Assert.Same(sacrificed, GameEngine.PerformAction(sacrificed, "sacrifice", "africa").State);
         }
         [Fact]
+        public void EveryCellPastTheFourthCostsMoreWorldAwareness()
+        {
+            var s = Start();
+            s.Influence = 1000;
+            void Seed(string region, double price)
+            {
+                Assert.Equal(price, GameEngine.PreviewAction(s, "expand", region).Awareness);
+                var result = GameEngine.PerformAction(s, "expand", region);
+                Assert.True(result.Ok);
+                Assert.Equal(s.Awareness + price, result.State.Awareness);
+                s = result.State;
+            }
+            Seed("latin_america", 0); Seed("middle_east", 0); Seed("oceania", 0);
+            Seed("south_asia", 2); Seed("europe", 4); Seed("east_asia", 6); Seed("north_america", 8);
+
+            // The price follows the cells held now, so replacing a lost one never charges for the ones before it.
+            Derived.LoseFollowers(s.Regions["oceania"], 1000);
+            Assert.Equal(8, GameEngine.PreviewAction(s, "expand", "oceania").Awareness);
+            foreach (string id in new[] { "south_asia", "europe", "east_asia", "north_america" }) Derived.LoseFollowers(s.Regions[id], 1000);
+            Assert.Equal(0, GameEngine.PreviewAction(s, "expand", "oceania").Awareness);
+        }
+        [Fact]
         public void WaitingGrantsNoDreadAndIgnoresBadMonthCounts()
         {
             var s = Start();
@@ -232,6 +254,30 @@ namespace Awakening.Core.Tests
             var harbinger = Threatened(2); harbinger.Talents.Add("red_altars");
             Assert.Equal(2 * Balance.SilenceSeverityDreadTerror, GameEngine.PreviewAction(harbinger, "silence", "africa").Dread);
             Assert.False(GameEngine.PreviewAction(Start(), "silence", "africa").Ok);
+        }
+        [Theory]
+        [InlineData(1, false, 0)]
+        [InlineData(2, false, 2)]
+        [InlineData(3, false, 4)]
+        [InlineData(3, true, 0)]
+        public void AnUnansweredBlowMakesTheNewsUnlessAnAltarPaysForIt(int severity, bool altar, double added)
+        {
+            double Landed(bool threatened)
+            {
+                var s = Threatened(severity);
+                var r = s.Regions["africa"];
+                if (altar) r.Site = new Site { Invested = true, Progress = 3 };
+                r.Threat.DueMonth = s.ElapsedMonths + 1;
+                if (threatened)
+                {
+                    Assert.Equal(added, Threats.Consequences(s, r).AwarenessAdded);
+                    Assert.Equal(added > 0, Threats.Describe(s, r).Contains("world awareness +" + added));
+                }
+                else r.Threat = null;
+                // The two months differ only in the blow. Rounding absorbs the followers it takes.
+                return GameEngine.AdvanceSimulation(s, 1).Awareness;
+            }
+            Assert.Equal(added, Landed(true) - Landed(false), 1);
         }
         [Fact]
         public void GoingPublicAlarmsTheWorldOnlyTheFirstTime()

@@ -73,6 +73,41 @@ namespace Awakening.Core.Tests
         }
 
         [Fact]
+        public void EndingsAndTalentsAreRecordedOnceAndOutliveTheRun()
+        {
+            var rig = new SessionRig(); var game = rig.Game;
+            rig.Start();
+            game.State.Talents.Add("quiet_friends");
+            game.Advance(Balance.LatestRiteStart + 1);
+            Assert.DoesNotContain("\"annals\"", rig.Writes.Last());
+            game.Concede();
+            Assert.True(game.Annals.HasEnding("conceded") && game.Annals.HasTalent("quiet_friends"));
+            Assert.Equal(1, game.Annals.EndingCount);
+
+            // Reload the finished run, then abandon it and begin another: nothing repeats and nothing is lost.
+            string finished = rig.Writes.Last();
+            var reloaded = new SessionRig(false, SaveData.DecodeSave(finished));
+            reloaded.Game.ShowGame();
+            Assert.Equal(finished.Split("\"conceded\"").Length, reloaded.Writes.Last().Split("\"conceded\"").Length);
+            reloaded.Game.Abandon();
+            reloaded.Game.Begin("normal", "next");
+            reloaded.Game.Place("africa");
+            var after = SaveData.DecodeSave(reloaded.Writes.Last()).Annals;
+            Assert.True(after.HasEnding("conceded") && after.HasTalent("quiet_friends"));
+            Assert.Equal(1, after.EndingCount);
+
+            // A run that ended in an older version enters the record when it is loaded.
+            var old = new GameSession(new SaveEnvelope { State = game.State }, null, () => 0, _ => 1);
+            Assert.True(old.Annals.HasEnding("conceded"));
+        }
+        [Theory]
+        [InlineData("early", "resume", "procession")]
+        [InlineData("late", "dagon", "blank_file")]
+        [InlineData("terror", "the-deep", "dreams")]
+        public void EachCapstoneTellsItsOwnAwakening(string strategy, string seed, string ending) =>
+            Assert.Equal(ending, Annals.EndingOf(Playthrough.Play(strategy, seed)));
+
+        [Fact]
         public void TakingATalentSavesLogsAndRefusesWithTheEnginesReason()
         {
             var rig = new SessionRig(); var game = rig.Game;
@@ -199,7 +234,7 @@ namespace Awakening.Core.Tests
             Assert.All(jobs, job =>
             {
                 var body = Body(job);
-                Assert.Equal("awakening-8", body["adapter"]);
+                Assert.Equal("awakening-9", body["adapter"]);
                 Assert.All(A(body, "events"), e => Assert.True(PlaytestCapture.ValidEvent(e)));
             });
             string output = Environment.GetEnvironmentVariable("AWAKENING_PLAYTEST_BATCH_OUTPUT");

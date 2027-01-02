@@ -28,6 +28,8 @@ namespace Awakening.Core.Rules
                 Followers = followers, Remaining = remaining, DestroysCell = destroysCell, PreparationLost = preparationLost,
                 IncomeLost = destroysCell ? Derived.RegionIncome(region) : followers * Balance.InfluencePerFollower,
                 ExposureAdded = has ? Math.Min(5.0, 100.0 - region.Exposure) : 0.0,
+                AwarenessAdded = has && !region.Site.Invested
+                    ? Math.Min(Balance.UnansweredAwareness * (threat.Severity - 1), 100.0 - state.Awareness) : 0.0,
                 InterruptsSite = has && region.Site.Invested && (remaining < Derived.SiteRequirement(region)
                     || region.Site.Progress >= GameEngine.SiteMonths(state) && region.Site.Progress - preparationLost < GameEngine.SiteMonths(state))
             };
@@ -41,6 +43,7 @@ namespace Awakening.Core.Rules
             if (c.DestroysCell) effects.Add(region.Site.Invested ? "cell and ritual site destroyed" : "cell destroyed");
             else if (c.InterruptsSite) effects.Add("site cannot support the final rite");
             if (c.ExposureAdded != 0) effects.Add("Exposure +" + Js.Num(c.ExposureAdded));
+            if (c.AwarenessAdded != 0) effects.Add("world awareness +" + Js.Num(c.AwarenessAdded));
             return string.Join(" · ", effects) + ".";
         }
         /// <summary>

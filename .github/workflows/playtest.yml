@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: dzuritaa/playtest-lab
-          ref: 58fe00c6f6444d72661ab3b2f86757625aeb7d69
+          ref: 4cf9b714689b7babaf7ab36edd7d54d0a5542341
           path: lab
           persist-credentials: false
       - uses: astral-sh/setup-uv@v6

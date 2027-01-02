@@ -5,7 +5,7 @@ using static Awakening.Core.Json.JsonFields;
 namespace Awakening.Core.Rules
 {
     /// <summary>Keep the original save-v2 keys so existing Cthulhu games resume at exactly the same page.</summary>
-    public sealed class CthulhuProgress : GodProgress
+    public sealed partial class CthulhuProgress : GodProgress
     {
         public string PainterRegion = "";
         public int PainterReturn;
@@ -30,6 +30,9 @@ namespace Awakening.Core.Rules
         {
             var copy = (CthulhuProgress)MemberwiseClone();
             copy.RiteSites = new List<string>(RiteSites);
+            copy.CircleProgress = (int[])CircleProgress.Clone();
+            copy.SuspendedUntil = (int[])SuspendedUntil.Clone();
+            CloneInvestigation(copy);
             return copy;
         }
 
@@ -48,6 +51,12 @@ namespace Awakening.Core.Rules
                 state.Add("censusFrom", CensusFrom);
                 state.Add("censusFor", CensusFor);
             }
+            state.Add("legacy", Legacy);
+            if (!Legacy)
+            {
+                WriteInvestigation(state);
+                WriteCircles(state);
+            }
             state.Add("ward", Ward);
             state.Add("dreamRiteMonths", DreamRiteMonths);
         }
@@ -56,7 +65,8 @@ namespace Awakening.Core.Rules
         // Otherwise a mismatched record could load and silently discard progress on the next save.
         internal static bool IsAbsentFrom(Dictionary<string, object> data)
         {
-            if (data["status"] is "alignment" or "awakening"
+            if (data.ContainsKey("legacy") || data.ContainsKey("circles") || data.ContainsKey("containment") || data.ContainsKey("vigil") || data.ContainsKey("watch")
+                || !InvestigationAbsent(data) || data["status"] is "alignment" or "awakening"
                 || data.ContainsKey("riteMonthsRequired") || data.ContainsKey("riteSites") || data.ContainsKey("finalProgress")
                 || data.ContainsKey("painterRegion") || data.ContainsKey("painterReturn") || data.ContainsKey("pactRegion")
                 || data.ContainsKey("patron") || data.ContainsKey("agendaMonth") || data.ContainsKey("ward")
@@ -128,7 +138,11 @@ namespace Awakening.Core.Rules
             AgendaMonth = (int)N(v["agendaMonth"]);
             Ward = (int)N(v["ward"]);
             DreamRiteMonths = (int)N(v["dreamRiteMonths"]);
-            return true;
+            if (!(Get(v, "legacy") is bool legacy)) return false;
+            Legacy = legacy;
+            if (legacy) return ReadInvestigation(v) && !v.ContainsKey("circles") && !v.ContainsKey("containment") && !v.ContainsKey("vigil") && !v.ContainsKey("watch")
+                && !Equals(Get(v, "resultCode"), "contained");
+            return ReadInvestigation(v) && ReadCircles(v);
         }
     }
 

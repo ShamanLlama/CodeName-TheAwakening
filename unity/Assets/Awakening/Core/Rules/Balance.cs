@@ -4,7 +4,7 @@ namespace Awakening.Core.Rules
 {
     public static class Balance
     {
-        public const string Ruleset = "alignment-13";
+        public const string Ruleset = "alignment-14";
         public const int PreparationMonths = 200;
         public const int AlignmentMonths = 24;
         public const int FinalMonths = 12;
@@ -23,6 +23,9 @@ namespace Awakening.Core.Rules
         public const int RecruitAmount = 60;
         public const double RecruitExposure = 10.0;
         public const int ExpandAmount = 35;
+        /// <summary>alignment-14: cells the cult can seed unnoticed. Each one past these draws CellAwareness more than the last.</summary>
+        public const int QuietCells = 4;
+        public const double CellAwareness = 2.0;
         public const int SacrificeFollowers = 40;
         public const int SacrificeDread = 25;
         public const int ManifestationDeniers = 65;
@@ -38,6 +41,11 @@ namespace Awakening.Core.Rules
         public const double ThreatLossShare = 0.08;
         public const int RaidLossFloor = 8;
         public const int ThreatLossFloor = 6;
+        /// <summary>alignment-14: a blow taken by a cell without an altar makes the news, by this much for each severity past the first.</summary>
+        public const double UnansweredAwareness = 2.0;
+        /// <summary>alignment-14: a false trail for Vale, laid in another cell.</summary>
+        public const int DecoyInfluence = 10;
+        public const double DecoyExposure = 10.0;
         public const int CounterSeverityCost = 30;
         public const int ScatterMonths = 8;
         public const double ScatterExposure = 10.0;
@@ -82,6 +90,8 @@ namespace Awakening.Core.Rules
         public const int RedAltarsManifestDread = 15;
         public const double OpenWorshipRecruitment = 2.5;
         public const double MartyrDreadPerFollower = 1.0 / 3.0;
+        /// <summary>alignment-14, Martyrs: months the neighbouring cells draw no new threat after one lands.</summary>
+        public const int MartyrGraceMonths = 8;
         public const int SleeperScatterMonths = 5;
         public const double MuteWitnessesSeverityAwareness = 2.0;
         public const double ScapegoatSeverityAwareness = 1.0;

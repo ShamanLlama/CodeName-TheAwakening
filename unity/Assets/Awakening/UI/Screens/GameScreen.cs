@@ -45,6 +45,7 @@ namespace Awakening.UI
         string _invokableId = "";
         Stack _threats;
         Stack _dispatchRow;
+        Button _inquiry;
         Stack _toasts;
         Stack _banner, _bannerMain, _bannerActions, _bannerHeadRow, _desktopFoot, _prompt;
         Label _ritePhaseAction;
@@ -371,7 +372,7 @@ namespace Awakening.UI
                     OpenDialog("regions");
                     return true;
                 case KeyCode.A:
-                    if (Notes.Deadlines(_game.State).Count > 0 || Notes.Herald(_game.State) != null) OpenDialog("deadlines");
+                    if (Notes.Deadlines(_game.State).Count > 0 || Notes.Herald(_game.State) != null || Notes.HasInquiry(_game.State)) OpenDialog("deadlines");
                     return true;
                 case KeyCode.F:
                     if (_game.State.Status == "alignment") OpenDialog("alignment");
@@ -712,7 +713,7 @@ namespace Awakening.UI
             awareness.name = "awareness";
             awareness.tooltip = !_game.State.God.Victory.UsesRite
                 ? "Awareness rises with cult growth and open worship. At 100% the network is hunted to extinction."
-                : "How far waking humanity suspects the truth. It rises with your share of mankind, with open worship, and with consecrated sites.\nIt chokes tribute and recruitment. At 100% the network is hunted to extinction.";
+                : "How widely the cult is known. It rises with your share of mankind, with open worship, and with consecrated sites.\nIt chokes tribute and recruitment. At 100% the network is hunted to extinction.";
             _awarenessCaption = Line(Kit.Label(Kit.Compact ? "AWARENESS" : "WORLD AWARENESS", Kit.Compact ? 14 : 13, Palette.LampDim, Fonts.TypeBold), CaptionLine);
             _awareness = new AwarenessGauge();
             awareness.Add(_awarenessCaption);
@@ -791,6 +792,14 @@ namespace Awakening.UI
             _threats = Kit.HBox(Kit.Compact ? 6 : 12);
             _threats.name = "threat-stack";
             _dispatchRow.Add(_threats);
+            Action openInquiry = () => OpenDialog("inquiry");
+            _inquiry = Kit.Plate("", openInquiry);
+            _inquiry.name = "open-inquiry";
+            _inquiry.style.width = 148;
+            MakeFocusable(_inquiry, openInquiry);
+            TouchPlate(_inquiry, 34f, TouchTarget);
+            Kit.SetVisible(_inquiry, false);
+            _dispatchRow.Add(_inquiry);
             Stack ticker = Kit.VBox(0);
             _tickerBox = ticker;
             ticker.style.flexGrow = 1;
@@ -1447,6 +1456,8 @@ namespace Awakening.UI
             RitualForecast forecast = Forecast.Ritual(s);
             string forecastCopy = s.Status == "alignment" && ready >= Balance.RequiredSites && s.Dread < Balance.FinalDread
                 ? Prose.AwakeningReason(s) : Prose.ForecastText(forecast.Message);
+            string seal = over ? "" : Containment.Report(s);
+            if (seal != "") forecastCopy += "\n" + seal;
             _sitesBox.tooltip = riteHalted
                 ? "RITE HALTED — " + Notes.RiteHaltedSummary(riteStatus) + "\n" + forecastCopy
                 : forecastCopy;
@@ -1555,7 +1566,9 @@ namespace Awakening.UI
                 int slack = left - need;
                 string title = CthulhuRite.InProcession(s) ? "Great Procession" : "Final rite";
                 string buffer = margin.Fits ? $"{slack} mo to spare" : $"{-slack} mo short";
-                _bannerHead.text = $"{title} · {riteStatus.Progress} of {riteStatus.Required} mo · {buffer}";
+                _bannerHead.text = Containment.FinishMonth(s) >= 0
+                    ? $"{title} · {Notes.RiteMarginLine(s, margin, true)}"
+                    : $"{title} · {riteStatus.Progress} of {riteStatus.Required} mo · {buffer}";
             }
             else
             {
@@ -1710,8 +1723,8 @@ namespace Awakening.UI
             Kit.SetVisible(_rite, s.Status == "alignment");
             string reason = CthulhuRite.AwakeningReason(s);
             bool ready = string.IsNullOrEmpty(reason);
-            int riteMonths = CthulhuRite.RiteMonthsFor(s);
-            bool procession = GameEngine.HasTalent(s, "great_procession") && riteMonths < Balance.FinalMonths;
+            int riteMonths = CthulhuRite.MonthsToHold(s);
+            bool procession = GameEngine.HasTalent(s, "great_procession") && CthulhuRite.RiteMonthsFor(s) < Balance.FinalMonths;
             _rite.EnableInClassList("aw-on", ready);
             if (!ready)
             {
@@ -1822,6 +1835,7 @@ namespace Awakening.UI
         {
             altarRisk = DispatchRisksAltar(s, id, vale);
             string loss = Notes.DispatchLoss(s, id, vale, Kit.Compact || cornered);
+            if (vale && Notes.HasTrail(s)) loss = (s.Cthulhu().ClueDiverted ? "Decoy" : "Clue") + " · " + loss;
             if (cornered)
             {
                 subName = "threat-cornered-" + id;
@@ -1909,6 +1923,26 @@ namespace Awakening.UI
                 meta[i] = (title, subDisplay, subColor, subName, altarRisk, cw);
             }
 
+            // Keep the nearest dispatch and its overflow control accessible in a narrow case file.
+            float dispatchRoom = entries.Count == 0 ? (herald == null ? 0 : 360) :
+                meta[0].cardWidth + (totalItems > 1 ? cardGap + allWidth : 0);
+            float inquiryRoom = _inquiry.style.width.value.value + _dispatchRow.Gap;
+            bool inquiry = Notes.HasInquiry(s) && GameEngine.IsActive(s) && inner >= dispatchRoom + inquiryRoom;
+            Kit.SetVisible(_inquiry, inquiry);
+            if (inquiry)
+            {
+                inner -= inquiryRoom;
+                string seal = Containment.Report(s);
+                int finish = seal == "" ? -1 : Containment.FinishMonth(s);
+                string copy = finish >= 0 ? $"Seal in {finish - s.ElapsedMonths} mo"
+                    : seal != "" ? $"Seal {s.Cthulhu().Containment}/{Containment.Goal}"
+                    : $"Occult {s.Cthulhu().Knowledge}/4";
+                SetPlateText(_inquiry, copy);
+                _inquiry.EnableInClassList("aw-plate--danger", finish >= 0);
+                _inquiry.EnableInClassList("aw-plate--omen", finish < 0);
+                _inquiry.tooltip = Investigation.Report(s) + (seal == "" ? "" : "\n" + seal) + "\nOpen the lodges’ dossier";
+            }
+
             int shown = 0;
             float used = 0f;
             for (int i = 0; i < entries.Count; i++)
@@ -1942,7 +1976,8 @@ namespace Awakening.UI
             float reserved = used + (hasAll ? (cards > 0 ? cardGap : 0f) + allWidth : 0f);
             bool showTicker = inner - reserved - (cards > 0 || hasAll ? (Kit.Compact ? 6f : 16f) : 0f) >= 340f;
             Kit.SetVisible(_tickerBox, showTicker);
-            string Tooltip(string region, bool inspector) => inspector ? Prose.ValeRisk(s) :
+            string Tooltip(string region, bool inspector) => inspector ? Prose.ValeRisk(s)
+                + (Notes.HasTrail(s) ? "\n" + Investigation.Report(s) : "") :
                 Prose.ThreatName(s.Regions[region].Threat.Kind) + "\nIf ignored: " + Prose.ThreatDescribe(s, s.Regions[region]);
             string key = shown + "|" + string.Join("|", entries.Select((item, i) =>
                 $"{item.id}:{item.vale}:{item.months}:{meta[i].sub}:{meta[i].altarRisk}:{Tooltip(item.id, item.vale)}")) + "|" + showHerald + herald + "|" + hasAll + listed;

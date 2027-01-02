@@ -146,6 +146,7 @@ Fuente de verdad: `Balance.cs` y `GameData.cs`. Solo se listan los valores nuevo
 | `SwellingFlockRecruitment` | 0,35 | Raíz de Congregation (antes la doctrina) |
 | `OpenWorshipRecruitment` | 2,5 | Multiplicador de reclutamiento público con Open worship (`PublicRecruitment` sigue en 2) |
 | `MartyrDreadPerFollower` | 1/3 | Dread por seguidor perdido ante una amenaza con Martyrs, redondeado |
+| `MartyrGraceMonths` (`alignment-14`) | 8 | Meses sin amenazas nuevas para las células vecinas tras un golpe con Martyrs |
 | `FaithAmongFaithsShare` | 0,5 | Parte de la awareness por tamaño del culto que queda con A faith among faiths |
 | `QuietFriendsWarning` | 2 | Meses de aviso extra de la raíz de Hidden hand (antes la doctrina) |
 | `SleeperScatterMonths` | 5 | Meses dispersa con Sleeper cells (`ScatterMonths` sigue en 8) |

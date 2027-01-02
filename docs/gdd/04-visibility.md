@@ -2,6 +2,10 @@
 
 **27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
+**Prototipo local 0.16.0 · D29.** [Lo que sabe el mundo](02_Game_Design/Contrarritual.md#lo-que-sabe-el-mundo)
+distingue la visibilidad de la organización de las pruebas que permiten descifrar el rito.
+La demo conserva la derrota al llegar a 100 de Awareness.
+
 Cada orden puede dejar evidencia en una región, aumentar el conocimiento mundial o hacer ambas cosas.
 
 | | **Exposure (Exposición)** | **Awareness (Conocimiento global)** |
@@ -36,10 +40,16 @@ Es la condición de derrota contra el crecimiento codicioso. Sube por tres vías
    (`Balance.AwarenessPerCapita`). Con el talento **Open worship**, los seguidores de las
    células públicas dejan de contarse en este término (`Derived.OpenWorshipShare`).
 2. **Actos llamativos (mostrados como precio rojo en la UI vía `GameEngine.AwarenessCost`):**
+   - `expand` (fundar una célula): las cuatro primeras no suman. La quinta suma **+2**, la sexta
+     **+4**, la séptima **+6** y la octava **+8** (`Balance.QuietCells`, `Balance.CellAwareness`).
+     Cuenta las células activas en ese momento. *Desde 0.16.0.*
    - `reveal` (hacerse público): **+5 solo la primera vez** en cada región (0 con *Open
      worship*).
    - `manifest`: **6 a 10** según el `Mysticism` de la región.
    - `prepare` (financiar sitio) y `reveal_figure`: **+8**.
+   - Una amenaza sin responder en una célula sin altar: **+2 por cada punto de severidad después
+     del primero**, o sea 0, +2 o +4 (`Balance.UnansweredAwareness`). Con altar no suma.
+     *Desde 0.16.0.*
    - `silence` (silenciar amenaza): **+3 por severidad** (**+2** con *Mute witnesses*).
    - `sacrifice` durante el rito con *Dreams of R'lyeh* (cuando adelanta el rito): **+2**.
 3. **Visibilidad sostenida mensual:** sitios financiados, células públicas (0 con *Open
@@ -69,7 +79,8 @@ A diferencia de las primeras versiones, hoy existen varias palancas con costes d
 3. **Talentos:**
    - **Open worship** (*Congregation*): evita el goteo y el conteo por tamaño de las células
      públicas y elimina el +5 al revelarse.
-   - **Scapegoats** (*Harbinger*): cada amenaza que golpea baja la awareness en `1 × severidad`.
+   - **Scapegoats** (*Harbinger*): cada amenaza que golpea baja la awareness en `1 × severidad`. En una
+     célula sin altar el saldo queda en −1, 0 o +1 según la severidad.
    - **The world forgets** (*Hidden hand*, remate invocable una vez): quita **−25 de awareness**
      y disuelve todas las amenazas activas, dispersando toda la red durante 6 meses.
 4. **Reducir el culto (`sacrifice`):** no resta awareness acumulada, pero reduce el goteo futuro.

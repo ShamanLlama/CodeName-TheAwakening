@@ -16,6 +16,35 @@ namespace Awakening.Core.Tests
             var save = SaveData.DefaultSave(); save.State = state;
             return SaveData.EncodeSave(save);
         }
+        [Theory]
+        [InlineData("null")]
+        [InlineData("7")]
+        [InlineData("[]")]
+        [InlineData("{\"endings\":{},\"talents\":\"martyrs\"}")]
+        public void ADamagedRecordNeverCostsTheSave(string annals)
+        {
+            string raw = Envelope(GameEngine.CreateGameState("normal", "annals"));
+            Assert.Equal(0, SaveData.DecodeSave(raw).Annals.EndingCount);
+            var save = SaveData.DecodeSave(raw.Insert(1, "\"annals\":" + annals + ","));
+            Assert.Equal("annals", save.State.Seed);
+            Assert.Equal(0, save.Annals.EndingCount);
+        }
+        [Fact]
+        public void ARecordKeepsItsValidEntriesAndIgnoresRepeats()
+        {
+            string raw = Envelope(null).Insert(1, "\"annals\":{\"endings\":[\"deadline\",3,\"deadline\",null,\"a_future_ending\"],\"talents\":[\"martyrs\",{}]},");
+            var save = SaveData.DecodeSave(SaveData.EncodeSave(SaveData.DecodeSave(raw)));
+            Assert.Equal(1, save.Annals.EndingCount);
+            Assert.True(save.Annals.HasEnding("deadline") && save.Annals.HasEnding("a_future_ending") && save.Annals.HasTalent("martyrs"));
+        }
+        [Fact]
+        public void RetiringAnOldRunKeepsTheRecord()
+        {
+            string raw = Envelope(EngineTests.Start()).Replace(Balance.Ruleset, "alignment-5").Insert(1, "\"annals\":{\"endings\":[\"deadline\"]},");
+            var save = SaveData.DecodeSave(raw);
+            Assert.Null(save.State);
+            Assert.True(save.Annals.HasEnding("deadline"));
+        }
         [Fact]
         public void AwarenessLossSurvivesReload()
         {
@@ -76,14 +105,23 @@ namespace Awakening.Core.Tests
         [InlineData("alignment-10")]
         [InlineData("alignment-11")]
         [InlineData("alignment-12")]
+        [InlineData("alignment-13")]
         public void PreviousLocalRulesResumeWithoutLosingProgress(string previous)
         {
-            var state = Playthrough.Play("late", "measure-0", 97);
+            var state = EngineTests.Start();
+            state.Cthulhu().Legacy = true;
+            state = GameEngine.AdvanceSimulation(state, 97);
             var original = GameStateJson.ToJson(state);
             state.Ruleset = previous;
-            var loaded = SaveData.DecodeSave(Envelope(state));
+            // Before D29 these records had no legacy marker or investigation fields.
+            var raw = Envelope(state).Replace(",\"legacy\":true", "");
+            Assert.DoesNotContain("\"legacy\"", raw);
+            var loaded = SaveData.DecodeSave(raw);
             Assert.Null(loaded.RetiredRuleset);
             GoldenTraces.RequireEqual(original, GameStateJson.ToJson(loaded.State));
+            var again = SaveData.DecodeSave(SaveData.EncodeSave(loaded)).State;
+            Assert.True(again.Cthulhu().Legacy);
+            Assert.False(EngineTests.Start().Cthulhu().Legacy);
         }
 
         [Fact]
@@ -204,7 +242,7 @@ namespace Awakening.Core.Tests
             Assert.Equal(1.3, decoded.Settings.UiScale);
             Assert.True(decoded.Settings.ReducedMotion);
             Assert.Equal(new[] { "first-site" }, decoded.Settings.Hints);
-            Assert.Equal("Your unfinished run used older rules (alignment-3) and cannot continue under alignment-13. Settings and playtest records are kept; start a new run.",
+            Assert.Equal("Your unfinished run used older rules (alignment-3) and cannot continue under alignment-14. Settings and playtest records are kept; start a new run.",
                 SaveData.TakeRetiredNotice(decoded));
         }
         [Fact]

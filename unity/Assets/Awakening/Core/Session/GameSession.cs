@@ -43,6 +43,7 @@ namespace Awakening.Core.Session
         public SaveSettings Settings;
         public bool TutorialComplete;
         public Dictionary<string, object> LastResult;
+        public Annals Annals => _save.Annals;
         public bool Blocked;
         public string StorageNotice = "";
         public PlaytestCapture Lab { get; }
@@ -78,6 +79,8 @@ namespace Awakening.Core.Session
             Settings = SaveData.WithDefaultSettings(save.Settings);
             TutorialComplete = save.TutorialComplete;
             LastResult = save.LastResult;
+            // A run that ended before this record existed still counts.
+            Annals.Record(State);
             Blocked = blocked;
             Lab = lab ?? new PlaytestCapture();
             _observations = new PlaytestObservations(Lab);
@@ -273,6 +276,7 @@ namespace Awakening.Core.Session
                 if (ReferenceEquals(State, previous)) break;
                 _observations.Transition(previous, State);
                 if (GameEngine.IsOver(State) || previous.Status == "playing" && State.Status == "alignment") break;
+                if (State.God.CurrentPage(State)?.Id is "relic" or "revelation" or "translation") break;
             }
             if (ReferenceEquals(State, before)) return;
             LabSync();
@@ -280,6 +284,7 @@ namespace Awakening.Core.Session
             if (before.Status != State.Status && GameEngine.IsOver(State))
             {
                 LastResult = SaveData.ResultFor(State);
+                Annals.Record(State);
             }
             Commit();
             Events?.Invoke(fresh);
@@ -300,7 +305,11 @@ namespace Awakening.Core.Session
 
         void FinishCommand()
         {
-            if (GameEngine.IsOver(State)) LastResult = SaveData.ResultFor(State);
+            if (GameEngine.IsOver(State))
+            {
+                LastResult = SaveData.ResultFor(State);
+                Annals.Record(State);
+            }
             LabSync();
             Commit();
             LogEntry last = State.Log[State.Log.Count - 1];

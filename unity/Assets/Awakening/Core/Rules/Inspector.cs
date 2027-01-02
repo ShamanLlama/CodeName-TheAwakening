@@ -12,17 +12,20 @@ namespace Awakening.Core.Rules
 
         internal static void Follow(GameState s, string id)
         {
-            if (s.InspectorRegion == "" && s.InspectorDue > s.ElapsedMonths) return;
+            if (Investigation.HasClue(s) || s.InspectorRegion == "" && s.InspectorDue > s.ElapsedMonths) return;
             if (s.InspectorRegion == "") s.InspectorDue = s.ElapsedMonths + 12;
             s.InspectorRegion = id;
+            Investigation.Open(s);
             Derived.AddLog(s, $"Inspector Vale traces a dream to {GameData.Regions[id].Name}. He arrives in {s.InspectorDue - s.ElapsedMonths} months.");
         }
 
         /// <summary>A page puts Vale on this trail at once, even while he was bought off.</summary>
         internal static void Summon(GameState s, string id, int months)
         {
+            Investigation.Intercept(s);
             s.InspectorRegion = id;
             s.InspectorDue = s.ElapsedMonths + months;
+            Investigation.Open(s);
             Derived.AddLog(s, $"Inspector Vale takes the road to {GameData.Regions[id].Name}. He arrives in {months} months.");
         }
 
@@ -36,7 +39,9 @@ namespace Awakening.Core.Rules
             if (here != "")
             {
                 var r = s.Regions[here];
-                if (Derived.Present(r) && GameEngine.ThreatGraceLeft(s, here) == 0)
+                bool reached = Derived.Present(r) && GameEngine.ThreatGraceLeft(s, here) == 0;
+                Investigation.Visit(s, reached);
+                if (reached)
                 {
                     r.Exposure = Derived.ClampPct(r.Exposure + 12);
                     if (r.Site.Invested && r.Site.Progress > 0)
@@ -52,7 +57,9 @@ namespace Awakening.Core.Rules
             }
             // Follow a neighbouring file before taking a fresh lead overseas.
             var candidates = GameData.RegionIds.Where(id => id != here && Derived.Present(s.Regions[id]));
-            string target = candidates.OrderByDescending(id => here != "" && GameData.Regions[here].Adjacent.Contains(id))
+            bool revealed = s.Progress is CthulhuProgress p && p.Knowledge >= 3;
+            string target = candidates.OrderByDescending(id => revealed && s.Regions[id].Site.Invested)
+                .ThenByDescending(id => here != "" && GameData.Regions[here].Adjacent.Contains(id))
                 .ThenByDescending(id => Evidence(s.Regions[id])).FirstOrDefault();
             s.InspectorRegion = "";
             s.InspectorDue = 0;

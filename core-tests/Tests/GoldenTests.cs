@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Awakening.Core.Dev;
 using Awakening.Core.Rules;
+using Awakening.Core.Save;
 using Xunit;
 
 namespace Awakening.Core.Tests
@@ -70,6 +71,13 @@ namespace Awakening.Core.Tests
             plain.Remove("resultCode");
             plain.Remove("talents");
             plain.Remove("buryUses");
+            // alignment-14 adds empty lodge records before the first cell.
+            Assert.False((bool)plain["legacy"]);
+            Assert.Empty((Dictionary<string, object>)plain["circles"]);
+            Assert.Equal(0, plain["containment"]);
+            plain.Remove("legacy");
+            plain.Remove("circles");
+            plain.Remove("containment");
             foreach (string key in new[] { "talentYield", "capstonesUsed", "riteMonthsRequired", "riteSites", "dreamRiteMonths", "ward", "inspectorDue", "inspectorRegion", "painterRegion", "painterReturn", "pactRegion", "patron", "agendaMonth" }) plain.Remove(key);
             var telemetry = (Dictionary<string, object>)plain["telemetry"];
             telemetry.Remove("madnessDread"); telemetry.Remove("quickenedMonths");
@@ -113,7 +121,51 @@ namespace Awakening.Core.Tests
         }
         [Theory]
         [MemberData(nameof(PolicyRuns))]
-        public void PlaythroughPolicyReachesRecordedEndings(string strategy, string seed, object expected) => GoldenTraces.RequireEqual(expected, GoldenTraces.PlainState(Playthrough.Play(strategy, seed)), strategy + "/" + seed);
+        public void PlaythroughPolicyReachesRecordedEndings(string strategy, string seed, object expected)
+        {
+            var state = Playthrough.Play(strategy, seed);
+            GoldenTraces.RequireEqual(expected, GoldenTraces.PlainState(state), strategy + "/" + seed);
+            var save = SaveData.DefaultSave();
+            save.State = state;
+            var loaded = SaveData.DecodeSave(SaveData.EncodeSave(save));
+            Assert.NotNull(loaded);
+            GoldenTraces.RequireEqual(expected, GoldenTraces.PlainState(loaded.State), strategy + "/" + seed + " reloaded");
+        }
+
+        [Fact]
+        public void PairedPoliciesReachBothSidesOfTheSealRace()
+        {
+            const string seed = "measure-4566";
+            var secrecy = Playthrough.Play("secrecy", seed);
+            Assert.Equal("awakened", secrecy.ResultCode);
+            Assert.True(secrecy.ActionCounts["intercept"] > 0);
+            Assert.DoesNotContain("reveal", secrecy.ActionCounts.Keys);
+            Assert.All(secrecy.Cthulhu().CircleProgress, progress => Assert.Equal(-1, progress));
+
+            var race = Playthrough.Play("race", seed);
+            Assert.Equal("contained", race.ResultCode);
+            Assert.Equal(Containment.Goal, race.Cthulhu().Containment);
+            Assert.DoesNotContain("sabotage", race.ActionCounts.Keys);
+            var sabotage = Playthrough.Play("sabotage", seed);
+            Assert.Equal("awakened", sabotage.ResultCode);
+            Assert.Equal(1, sabotage.ActionCounts["sabotage"]);
+            Assert.Equal(Balance.Deadline, sabotage.ElapsedMonths);
+            Assert.True(sabotage.Cthulhu().Containment < Containment.Goal);
+        }
+
+        [Fact]
+        public void MeasureAddsPairedPoliciesOnlyOnRequest()
+        {
+            var output = new StringWriter(CultureInfo.InvariantCulture);
+            Measure.Run(1, output);
+            Assert.DoesNotContain("paired with race", output.ToString());
+            Assert.EndsWith("/3", output.ToString().TrimEnd());
+            output.GetStringBuilder().Clear();
+            Measure.Run(1, output, includeD29: true);
+            Assert.Contains("first active circle", output.ToString());
+            Assert.Contains("paired with race", output.ToString());
+            Assert.EndsWith("/6", output.ToString().TrimEnd());
+        }
         [Fact]
         public void GoldenReplayIgnoresChileCulture()
         {

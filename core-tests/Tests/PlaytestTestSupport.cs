@@ -31,7 +31,9 @@ namespace Awakening.Core.Tests
             var job = Item(saved, "jobs", 0);
             var body = Body(job);
             body["adapter"] = adapter;
-            O(Item(body, "events", 0), "data")["ruleset"] = ruleset;
+            var start = O(Item(body, "events", 0), "data");
+            start["ruleset"] = ruleset;
+            start.Remove("legacy");
             job["body"] = JsonWriter.Write(body);
             return saved;
         }

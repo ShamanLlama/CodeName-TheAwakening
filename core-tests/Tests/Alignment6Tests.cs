@@ -79,7 +79,8 @@ namespace Awakening.Core.Tests
         [Fact]
         public void RepairInMonth211StillWinsBeforeTheDeadline()
         {
-            var state = Playthrough.Play("late", "measure-0", 200);
+            // Replay the pre-D29 route so Vale still damages Oceania at the recorded date.
+            var state = Playthrough.Play("late", "measure-0", 200, s => s.Cthulhu().Legacy = true);
             void Act(string action, string region)
             {
                 var result = GameEngine.PerformAction(state, action, region);
@@ -712,8 +713,8 @@ namespace Awakening.Core.Tests
             var hit = Land(s, "africa", "investigation", 3);
             Assert.Equal(3.0, GameEngine.TalentYieldOf(hit, "scapegoats"));
             Assert.Equal("3 world awareness lifted so far", GameEngine.TalentYieldText(hit, "scapegoats"));
-            var calm = With(At(40), "red_altars", "scapegoats"); calm.Awareness = 1.0;
-            Assert.Equal(1.0, GameEngine.TalentYieldOf(Land(calm, "africa", "investigation", 3), "scapegoats"));
+            var calm = With(At(40), "red_altars", "scapegoats"); calm.Awareness = 0.5;
+            Assert.Equal(0.5, GameEngine.TalentYieldOf(Land(calm, "africa", "investigation", 1), "scapegoats"));
         }
 
         [Fact]
@@ -904,7 +905,7 @@ namespace Awakening.Core.Tests
             var decoded = SaveData.DecodeSave(raw);
             Assert.NotNull(decoded); Assert.Null(decoded.State);
             Assert.Equal(70.0, decoded.Settings.Volume); Assert.Equal(1.25, decoded.Settings.UiScale); Assert.True(decoded.TutorialComplete);
-            Assert.Equal("Your unfinished run used older rules (alignment-5) and cannot continue under alignment-13. Settings and playtest records are kept; start a new run.",
+            Assert.Equal("Your unfinished run used older rules (alignment-5) and cannot continue under alignment-14. Settings and playtest records are kept; start a new run.",
                 SaveData.TakeRetiredNotice(decoded));
             Assert.Contains("alignment-5", SaveData.RetiredRulesets);
         }
@@ -947,7 +948,7 @@ namespace Awakening.Core.Tests
                 Assert.Equal(capstones[strategy], Playthrough.TalentPlans[strategy][2]);
                 int used = 0, won = 0;
                 // Emergencies that call for World forgets grew rarer with alignment-9 and again with alignment-10's longer warnings.
-                int samples = strategy == "late" ? 64 : 8;
+                int samples = strategy == "late" ? 128 : 8;
                 for (int i = 0; i < samples; i++)
                 {
                     var end = Playthrough.Play(strategy, "measure-" + i);

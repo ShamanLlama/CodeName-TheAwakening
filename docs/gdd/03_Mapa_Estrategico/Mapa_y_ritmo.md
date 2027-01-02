@@ -16,7 +16,8 @@ expresa en órdenes, sin prometer una fecha de llegada.
 La partida se desarrolla en un mapa mundial de ocho regiones conectadas. Las conexiones
 limitan la expansión mientras exista alguna célula activa. Si toda la red cae, `expand`
 permite reconstruir en cualquier región elegible siempre que haya recursos y población
-reclutable. No hay secuencia de niveles lineales.
+reclutable. Desde 0.16.0, cada célula después de la cuarta suma Awareness mundial, 2 puntos
+más cada vez, así que ocupar todo el mapa es una apuesta y no el plan por defecto. No hay secuencia de niveles lineales.
 
 Las capacidades son abstracciones de juego (fotografía de
 [GameData.cs](../../../unity/Assets/Awakening/Core/Rules/GameData.cs) al 2026-11-25; no

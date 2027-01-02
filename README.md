@@ -6,6 +6,7 @@ The game is set in a lamp-lit cult archive from 1908 to 1926: the map is an old 
 
 ## Status
 
+- **Local 0.16.0** (`alignment-14`) adds [D29](docs/gdd/02_Game_Design/Contrarritual.md) to new Cthulhu games. A false trail, paid for in another cell, can draw Vale away from a clue. Four verified leads let the lodges race to seal R’lyeh. Existing campaigns keep their original ending rules. Every cell past the fourth adds world awareness when it is seeded: 2, 4, 6, then 8. Serious threats left unanswered in cells without an altar add awareness too. Three altars kept ready before the alignment shorten the final rite by up to three months. The start screen keeps a record of the eight endings, with no effect on the rules.
 - **Version 0.15.1** (`alignment-13`) is live on itch.io. The interface is redrawn as an engraved 1908 archive, and every order states what it brings, costs and loses before you confirm it. Rules and saves are those of 0.15.0. Changes per build are in the [version log](docs/playtests/versiones.md).
 - **Engine:** Unity 6.3 LTS (6000.3.25f1) since 0.5.0. Versions 0.2.0–0.4.0 were made in Godot 4.7. They stay in `godot/` and on the `godot` branch until that version is retired.
 - **Release:** a free, short, complete game, released mainly on **Steam** as a desktop build (Linux now, Windows later).

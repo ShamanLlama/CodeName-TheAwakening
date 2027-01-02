@@ -128,6 +128,8 @@ namespace Awakening.Core.Tests
             s.Status = "playing"; s.Cthulhu().Ward = 47;
             var aligned = GameEngine.AdvanceSimulation(s, 1);
             Assert.Equal(48, aligned.Cthulhu().Ward);
+            Assert.Equal("relic", Stories.Current(aligned).Id);
+            aligned = Act(aligned, "allow_inquiry", Stories.Current(aligned).Region);
             var rite = CthulhuRite.StartAwakening(aligned).State;
             Assert.Equal(1, Stories.Phase(rite));
             var dream = Act(rite, "veil_dream", "europe");

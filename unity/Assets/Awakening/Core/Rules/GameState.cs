@@ -43,7 +43,7 @@ namespace Awakening.Core.Rules
         public string ResultReason;
         /// <summary>Month from which concealment lowers world awareness again (0 = available).</summary>
         public int WorldConcealReadyAt;
-        /// <summary>Null while the run is active; then "awakened", "world_awareness", "deadline" or "conceded".</summary>
+        /// <summary>Null while the run is active; then "awakened", "contained", "world_awareness", "deadline" or "conceded".</summary>
         public string ResultCode;
         /// <summary>Run history, including choices used to resolve the agenda, independent of playtest capture.</summary>
         public Dictionary<string, int> ActionCounts = new Dictionary<string, int>();
@@ -252,7 +252,7 @@ namespace Awakening.Core.Rules
         public double Followers, Remaining;
         public bool DestroysCell;
         public int PreparationLost;
-        public double IncomeLost, ExposureAdded;
+        public double IncomeLost, ExposureAdded, AwarenessAdded;
         public bool InterruptsSite;
     }
     /// <summary>One answer to a region's threat, as it stands now.</summary>

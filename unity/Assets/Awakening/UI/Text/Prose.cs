@@ -58,6 +58,10 @@ namespace Awakening.UI
 
         public static string ActionName(OldGod god, string id) => ActionNames.TryGetValue(id, out string name) ? name : god.Actions[id].Name;
 
+        /// <summary>An order's name where it is given: evidence is intercepted at its source and faked in any other cell.</summary>
+        public static string OrderName(GameState s, string id, string regionId) =>
+            id == "intercept" && Investigation.CanDivert(s, regionId) ? "Lay a false trail" : ActionName(s.God, id);
+
         static string ActionDescription(OldGod god, string id)
         {
             switch (id)
@@ -113,8 +117,18 @@ namespace Awakening.UI
 
         public static string OtherRisk(GameState s, string id, string regionId, ActionPreview preview)
         {
-            string loss = OrderTerms(s, id, regionId, preview).loss;
+            string loss = OrderTerms(s, id, regionId, preview).loss + BrokenWatch(s, id, regionId);
             return WithAwareness(s, preview, loss);
+        }
+
+        // Dropping below three ready altars before the alignment throws away the unfinished stretch of the watch.
+        static string BrokenWatch(GameState s, string id, string regionId)
+        {
+            if (!(id == "scatter" || id == "sacrifice") || !(s.Progress is CthulhuProgress p) || s.ElapsedMonths >= Balance.PreparationMonths) return "";
+            int kept = p.Watch >= CthulhuRite.FullWatch ? 0 : p.Watch % CthulhuRite.WatchMonths;
+            return kept > 0 && Derived.ReadySites(s) == Balance.RequiredSites
+                && Derived.ReadySites(GameEngine.PerformAction(s, id, regionId).State) < Balance.RequiredSites
+                ? $" The watch of three altars breaks: {kept} mo. lost." : "";
         }
 
         internal static string WithAwareness(GameState s, ActionPreview preview, string loss) =>
@@ -162,6 +176,10 @@ namespace Awakening.UI
                     string trace = id == "recruit" ? $"+{Gain(r.Exposure, Balance.RecruitExposure)} Exposure" : preview.Ok ? Exposure() : "";
                     string shore = id == "expand" && s.Progress is CthulhuProgress && Stories.ShoreClosed(s, regionId)
                         ? $" The passage costs {preview.Influence} Influence until {Format.Date(Balance.ClosedShoreMonths)}." : "";
+                    if (id == "expand" && preview.Awareness > 0)
+                        shore += $" Past {Balance.QuietCells} cells the world notices each new one, by {Js.Num(Balance.CellAwareness)} more every time.";
+                    else if (id == "expand" && GameData.RegionIds.Count(c => s.Regions[c].Population.Followers > 0) + 1 == Balance.QuietCells)
+                        shore += $" This is the last cell the world will not notice: the next adds {Js.Num(Balance.CellAwareness)} world awareness.";
                     return (faithful + " · " + trace, faithful + (id == "expand" ? " in a hidden cell." : ".") + shore, trace == "" ? "" : trace + ".");
                 case "counter":
                 case "silence":
@@ -218,8 +236,10 @@ namespace Awakening.UI
                     string lodge = preview.Ok && r.Threat == null && Cell().Threat != null ? $" Lodge in {Cell().Threat.DueMonth - s.ElapsedMonths} mo." : "";
                     string floor = preview.Ok ? $" Exposure stays at least {Js.Num(GameEngine.EvidenceFloor(Cell()))}%." : "";
                     string timing = s.ElapsedMonths > GameEngine.LatestSiteStart(s)
-                        ? $"Allow {Forecast.NewSiteMonths(s, r)} mo with acceleration, then {CthulhuRite.RiteMonthsFor(s)} mo for the rite."
+                        ? $"Allow {Forecast.NewSiteMonths(s, r)} mo with acceleration, then {CthulhuRite.MonthsToHold(s)} mo for the rite."
                         : $"Keep local support for {GameEngine.SiteMonths(s)} mo of preparation. Madness can hasten the work.";
+                    if (s.Progress is CthulhuProgress cult && !cult.Legacy)
+                        timing += $" An altar ready before alignment holds back 1 point of the lodges’ seal every {Containment.VigilMonths} mo. Three ready together put the rite 1 mo ahead every {CthulhuRite.WatchMonths} unbroken mo.";
                     return ($"Prepare site · {tribute}", timing, tribute + "." + floor + lodge + " Missed upkeep stalls the altar.");
                 case "exploit" when preview.Ok:
                     string omen = r.Opportunity.Kind == "nightmare" ? $"+{Change(After().Dread - s.Dread)} Dread"
@@ -246,10 +266,13 @@ namespace Awakening.UI
                         ? $"{Notes.ThreatTag[r.Threat.Kind]} in {r.Threat.DueMonth - s.ElapsedMonths} mo, Vale in {s.InspectorDue - s.ElapsedMonths} mo."
                         : $"Due in {(r.Threat?.DueMonth ?? s.InspectorDue) - s.ElapsedMonths} mo.";
                     string diverted = Change(After().Regions[target].Exposure - s.Regions[target].Exposure);
-                    return ($"Divert to {name}", $"Divert {move} to {name}{site}.", $"{deadline} +{diverted} Exposure in {name}.");
+                    string cold = s.InspectorRegion == regionId && Notes.HasTrail(s) ? " The clue goes cold." : "";
+                    return ($"Divert to {name}", $"Divert {move} to {name}{site}." + cold, $"{deadline} +{diverted} Exposure in {name}.");
+                case "intercept" when preview.Ok && Investigation.CanDivert(s, regionId):
+                    return ("Vale comes here · " + Exposure(), preview.Effect, preview.OtherRisk);
                 case "corrupt" when preview.Ok:
                     string bought = $"Vale stays away for {After().InspectorDue - s.ElapsedMonths} mo";
-                    return (bought, bought + ".", r.Threat == null ? "" : "The inquiry remains.");
+                    return (bought, bought + (Notes.HasTrail(s) ? ". The clue goes cold." : "."), r.Threat == null ? "" : "The inquiry remains.");
                 case "consume" when preview.Ok:
                     string rite = $"+{After().Cthulhu().FinalProgress - s.Cthulhu().FinalProgress} mo of the rite";
                     return (rite, rite + ". The last beat still needs three standing altars.",
@@ -257,7 +280,8 @@ namespace Awakening.UI
                 case "whisper" when preview.Ok:
                     var source = GameData.RegionIds.FirstOrDefault(n => n != regionId && After().Regions[n].Madness > s.Regions[n].Madness);
                     string sender = source == null ? "" : $" +{Change(After().Regions[source].Madness - s.Regions[source].Madness)} Madness in {GameData.Regions[source].Name}.";
-                    return (Recruits(), preview.Effect, $"+{Change(Cell().Madness - r.Madness)} Madness here." + sender);
+                    return (Recruits(), preview.Effect,
+                        $"+{Change(Cell().Madness - r.Madness)} Madness here." + sender);
                 case "vision" when preview.Ok:
                     string vision = $"+{Cell().Site.Progress - r.Site.Progress} mo of altar preparation";
                     return (vision, vision + ".", $"Lodge · severity {Cell().Threat.Severity} · due in {Cell().Threat.DueMonth - s.ElapsedMonths} mo.");
@@ -266,7 +290,7 @@ namespace Awakening.UI
                     string joined = $"+{Format.Count(linked.Sum(n => After().Regions[n].Population.Followers - s.Regions[n].Population.Followers))} faithful across {linked.Length} {(linked.Length == 1 ? "cell" : "cells")}";
                     string bonus = After().Dread > s.Dread - preview.Dread ? $" +{Change(After().Dread + preview.Dread - s.Dread)} Dread." : "";
                     return (joined, joined + " · " + string.Join(", ", linked.Select(n => GameData.Regions[n].Name)) + "." + bonus,
-                        $"Up to +{Change(linked.Max(n => After().Regions[n].Exposure - s.Regions[n].Exposure))} Exposure and +{Change(linked.Max(n => After().Regions[n].Madness - s.Regions[n].Madness))} Madness per linked cell." + Vale());
+                        $"Up to +{Change(linked.Max(n => After().Regions[n].Exposure - s.Regions[n].Exposure))} Exposure and +{Change(linked.Max(n => After().Regions[n].Madness - s.Regions[n].Madness))} Madness per linked cell." + (Notes.HasTrail(s) ? " " + Investigation.DecoyRisk(s, regionId) : Vale()));
                 default:
                     return ("", preview.Effect, preview.OtherRisk);
             }
@@ -338,6 +362,7 @@ namespace Awakening.UI
             if (c.DestroysCell) effects.Add(r.Site.Invested ? "cell and altar razed" : "cell razed");
             else if (c.InterruptsSite) effects.Add("altar silenced for the final rite");
             if (c.ExposureAdded != 0) effects.Add("Exposure +" + Js.Num(c.ExposureAdded));
+            if (c.AwarenessAdded != 0) effects.Add("world awareness +" + Js.Num(Math.Round(c.AwarenessAdded, 2)));
             return string.Join(" · ", effects) + ".";
         }
 
@@ -351,8 +376,8 @@ namespace Awakening.UI
                     return F("Let them chant in the thoroughfares — merely one queer sect among a hundred. Public cells recruit ×{0} instead of ×{1}, world awareness no longer slows them, and waking eyes cease to count their numbers toward monthly awareness.",
                         Js.Num(Balance.OpenWorshipRecruitment), Js.Num(Balance.PublicRecruitment));
                 case "martyrs":
-                    return F("Every devotee the constables drag away goes smiling into the black. Followers lost to a threat yield 1 Dread for every {0}.",
-                        Js.Num(Math.Round(1.0 / Balance.MartyrDreadPerFollower)));
+                    return F("Every devotee the constables drag away goes smiling into the black. Followers lost to a threat yield 1 Dread for every {0}, and the sated hunters bring no new threat to bordering cells for {1} months.",
+                        Js.Num(Math.Round(1.0 / Balance.MartyrDreadPerFollower)), Balance.MartyrGraceMonths);
                 case "great_procession":
                     return F("Let the whole waking earth watch them march. If {0} or more realms worship in the open when the final rite begins, it requires {1} months, not {2}. While it endures, each open realm adds +{3} world awareness a month, and no procession retreats into shadow.",
                         Balance.ProcessionPublicRegions, Balance.ProcessionRiteMonths, Balance.FinalMonths, Js.Num(Balance.ProcessionAwareness));
@@ -621,6 +646,7 @@ namespace Awakening.UI
                     .Replace(" The cell and any ritual site are destroyed.", " Both cell and altar are razed to ash.")
                     .Replace(" Ritual support is interrupted.", " Support for the altar breaks.")
                     .Replace(" The martyrs feed the dark:", " Martyrs go smiling into the black:")
+                    .Replace(" The hunters are sated: neighbouring cells draw no new threat", " The hunters are sated: bordering cells stay hushed")
                     .Replace(" Scapegoats take the blame:", " Scapegoats bear the charge:");
                 detail = Regex.Replace(detail, @" Ritual loses (\d+) preparation months\.", " The defaced rite loses $1 months.");
                 return F("The {0} strikes {1}: {2} faithful are lost; tribute falls −{3}/month.{4}",

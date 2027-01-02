@@ -73,6 +73,15 @@ unity/layout-check.sh /tmp/layout                 # the 60 layout combinations o
 
 Scenarios match the Godot harness: start, consent, continue, retired, placing, guide, early, mid, late, alignment, awakening, won, lost.
 
+### D29 trials in 0.16.0
+
+A Linux development player accepts `--scenario relic` without `--shot` to start an interactive session in memory. It leaves existing saves untouched and disables playtest uploads. Pass `trail` or `trail-clear` to compare the same gathering with and without evidence. Use `revelation`, `translation`, `seal`, `seal-ahead`, `seal-threat` and `contained` for the other [D29 trials](../docs/unity/plan-contrarritual.md). Release players ignore these arguments.
+
+```bash
+unity/Build/linux-dev/the-awakening.x86_64 --scenario relic
+unity/Build/linux-dev/the-awakening.x86_64 --scenario seal
+```
+
 ## Measure web loading
 
 ```bash

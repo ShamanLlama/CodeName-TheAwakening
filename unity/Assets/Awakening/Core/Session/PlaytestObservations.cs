@@ -14,13 +14,14 @@ namespace Awakening.Core.Session
 
         internal PlaytestObservations(PlaytestCapture lab) => _lab = lab;
 
-        // Only Cthulhu is represented in the awakening-8 event schema.
+        // Only Cthulhu is represented in the awakening-9 event schema.
         bool Observing(GameState state) => state.God == OldGods.Cthulhu && _lab.Capturing();
 
         internal static CaptureState Capture(GameState s) => new CaptureState
         {
             Seed = s.Seed, Difficulty = s.Difficulty, Ruleset = s.Ruleset, Status = s.Status,
             ElapsedMonths = s.ElapsedMonths, NextLogId = s.NextLogId, IsOver = GameEngine.IsOver(s),
+            Legacy = s.Progress is CthulhuProgress progress && progress.Legacy,
         };
 
         internal static Dictionary<string, object> Spent(GameState before, GameState after) => new Dictionary<string, object>
@@ -113,11 +114,29 @@ namespace Awakening.Core.Session
             ["region"] = region, ["kind"] = threat.Kind, ["severity"] = threat.Severity, ["due_month"] = threat.DueMonth,
         };
 
+        void InvestigationChanges(GameState before, GameState after, int circles)
+        {
+            var previous = before.Cthulhu();
+            var current = after.Cthulhu();
+            // Annual snapshots track points. Only changes to the investigation or active circles need an event.
+            if (previous.Knowledge == current.Knowledge && previous.ClueRegion == current.ClueRegion
+                && previous.ClueDiverted == current.ClueDiverted && before.InspectorRegion == after.InspectorRegion
+                && before.InspectorDue == after.InspectorDue && Containment.Active(before) == circles) return;
+            _lab.EmitEvent("investigation_changed", new Dictionary<string, object>
+            {
+                ["knowledge"] = current.Knowledge, ["circles"] = circles, ["containment"] = current.Containment,
+                ["clue"] = current.ClueRegion, ["target"] = after.InspectorRegion,
+                ["due"] = after.InspectorDue, ["diverted"] = current.ClueDiverted,
+            }, Capture(after), ObservationPhase(before, after));
+        }
+
         internal void Transition(GameState before, GameState after, string response = null)
         {
             if (!Observing(after)) return;
             if (before.Status == "playing" && after.Status == "alignment")
                 _lab.EmitEvent("phase_changed", new Dictionary<string, object> { ["from_phase"] = "playing" }, Capture(after));
+            int circles = Containment.Active(after);
+            InvestigationChanges(before, after, circles);
             ThreatChanges(before, after, response);
             Page page = after.God.CurrentPage(after);
             if (page != null && before.God.CurrentPage(before)?.Id != page.Id)
@@ -162,6 +181,7 @@ namespace Awakening.Core.Session
                     ["madness"] = after.Regions.Where(pair => pair.Value.Population.Followers > 0).ToDictionary(pair => pair.Key, pair => (object)pair.Value.Madness),
                     ["madness_dread"] = GameEngine.MadnessDreadTotal(after),
                     ["quickened_sites"] = GameData.RegionIds.Count(id => GameEngine.MadnessQuickens(after, id)),
+                    ["knowledge"] = after.Cthulhu().Knowledge, ["circles"] = circles, ["containment"] = after.Cthulhu().Containment,
                 }, Capture(after), ObservationPhase(before, after));
             SpeedChanged(before, after);
             if (GameEngine.IsOver(after))

@@ -29,6 +29,14 @@ Siete pasadas de revisión sobre la misma identidad de archivo (D09). No cambian
 
 Queda por probar con personas, en un teléfono físico y de oído.
 
+## Crónicas pasadas
+
+La portada muestra **Past chronicles · N of 8 endings** desde el primer final alcanzado. El enlace
+despliega los despertares, las derrotas y los talentos de cada rama. Un final no visto aparece como
+**Not yet recorded**, sin nombre ni pista; de los talentos no vistos solo se da la cuenta. La pantalla final nombra el final y repite la cuenta
+junto a la semilla. El registro viaja en el guardado (`annals`), fuera de la captura de playtest.
+Un registro dañado se ignora entrada por entrada y la partida carga igual.
+
 ## Comparar antes de confirmar
 
 - En **Rites**, activa la comparación al pasar el puntero sobre **Sacrifice followers**,

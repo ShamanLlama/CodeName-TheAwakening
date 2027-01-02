@@ -12,7 +12,7 @@ namespace Awakening.UI
     internal static class DevelopmentScenarios
     {
         // --- Screenshot harness (development builds) -------------------------------------
-        // the-awakening.x86_64 -shot /tmp/a.png -scenario mid [-select europe] [-dialog menu]
+        // --scenario relic alone opens an interactive, in-memory trial. Add --shot /tmp/a.png for automation.
 
         internal static Dictionary<string, string> ShotArgs()
         {
@@ -20,7 +20,11 @@ namespace Awakening.UI
             string[] args = Environment.GetCommandLineArgs();
             for (int i = 0; i + 1 < args.Length; i++)
                 if (args[i].StartsWith("--", StringComparison.Ordinal) && args[i].Length > 2) parsed[args[i].Substring(2)] = args[i + 1];
-            return (parsed.ContainsKey("shot") || parsed.ContainsKey("layout-check")) && (Debug.isDebugBuild || Application.isEditor) ? parsed : new Dictionary<string, string>();
+            if (!Debug.isDebugBuild && !Application.isEditor) return new Dictionary<string, string>();
+            if (parsed.ContainsKey("shot") || parsed.ContainsKey("layout-check")) return parsed;
+            if (parsed.TryGetValue("scenario", out string scenario))
+                return new Dictionary<string, string> { ["scenario"] = scenario, ["interactive"] = "1" };
+            return new Dictionary<string, string>();
         }
 
         /// <summary>A run played by commands alone up to the month this agenda page opens, its earlier pages answered.</summary>
@@ -33,6 +37,79 @@ namespace Awakening.UI
                 Awakening.Core.Dev.Playthrough.ReadPages(() => s, (id, region) => s = GameEngine.PerformAction(s, id, region).State, new[] { "seed_shore", "inspire" });
             }
             return s;
+        }
+
+        // Match both trials down to Vale’s appointment. Only the open file differs.
+        internal static GameState InquiryState(string scenario)
+        {
+            var s = GameEngine.PlaceStartingFoothold(GameEngine.CreateGameState("normal", "relic-trial"), "africa").State;
+            s.Speed = 0;
+            s.ElapsedMonths = 96;
+            s.Influence = 200;
+            s.Dread = 120;
+            s.Awareness = 30;
+            foreach (string action in new[] { "claim_patron", "nurse_ward", "burn_canvas", "forge_census", "seal_door", "forge" })
+                s.ActionCounts[action] = 1;
+            s.Cthulhu().PainterRegion = "africa";
+            s.Cthulhu().PainterReturn = 84;
+            Ready("africa");
+            Derived.Recruit(s.Regions["oceania"], 55);
+            Derived.Recruit(s.Regions["middle_east"], 60);
+            Investigation.CheckAltar(s);
+            if (scenario == "relic") return s;
+            s = GameEngine.PerformAction(s, "allow_inquiry", "africa").State;
+            if (scenario == "trail") return s;
+            Investigation.Intercept(s);
+            if (scenario == "trail-clear")
+            {
+                Derived.AddLog(s, "The relic file is empty. Vale still plans his visit to Africa.");
+                return s;
+            }
+
+            var p = s.Cthulhu();
+            s.InspectorRegion = "";
+            s.InspectorDue = Balance.Deadline;
+            s.ElapsedMonths = 146;
+            p.EvidenceRegions.AddRange(new[] { "africa", "oceania", "africa" });
+            if (scenario == "revelation") return s;
+            s.ActionCounts["read_wire"] = 1;
+            p.EvidenceRegions.Add("oceania");
+            s.ElapsedMonths = 170;
+            p.Vigil = 74; // The first altar has stood since month 96.
+            foreach (string id in new[] { "africa", "oceania", "europe" })
+                p.CircleProgress[Array.IndexOf(GameData.RegionIds, id)] = Containment.Months;
+            if (scenario == "translation")
+            {
+                p.CircleProgress[Array.IndexOf(GameData.RegionIds, "europe")] -= 6;
+                return s;
+            }
+
+            // Isolate the two races at month 210. No random attack or phase page can steal a beat.
+            s.ElapsedMonths = 210;
+            p.Vigil = 0; // The first points of the seal spent it.
+            s.Status = "awakening";
+            s.Dread = 30;
+            foreach (string action in new[] { "let_pass", "feed_dream", "ward", "patience" }) s.ActionCounts[action] = 1;
+            Ready("oceania");
+            Ready("middle_east");
+            p.RiteSites.AddRange(new[] { "africa", "oceania", "middle_east" });
+            foreach (string id in p.RiteSites) s.Regions[id].ThreatGraceUntil = Balance.Deadline;
+            p.Containment = 30;
+            p.FinalProgress = scenario == "seal-ahead" || scenario == "seal-threat" ? 7 : 4;
+            if (scenario == "seal-threat")
+            {
+                s.Regions["africa"].Threat = new Threat { Kind = "occult", Severity = 2, DueMonth = 212 };
+                s.Dread = GameEngine.SilenceCost(s, s.Regions["africa"]);
+            }
+            Derived.AddLog(s, Containment.Report(s));
+            return scenario == "contained" ? GameEngine.AdvanceSimulation(s, 6) : s;
+
+            void Ready(string id)
+            {
+                var cell = s.Regions[id];
+                Derived.Recruit(cell, Derived.SiteRequirement(cell) + 60);
+                cell.Site = new Site { Invested = true, Progress = GameEngine.SiteMonths(s) };
+            }
         }
 
         internal static GameState TightState()
@@ -54,6 +131,9 @@ namespace Awakening.UI
             {
                 var funded = GameData.RegionIds.Select(id => s.Regions[id]).Where(r => r.Site.Invested).ToList();
                 for (int i = 2; i < funded.Count; i++) funded[i].Site = new Site();
+                // Exercise the distinction between a funded altar and a finished one.
+                funded[0].Site.Progress = GameEngine.SiteMonths(s);
+                funded[1].Site.Progress = GameEngine.SiteMonths(s) - 1;
                 foreach (var r in s.Regions.Values) { r.Opportunity = null; if (r.Figure != null) r.Figure.Revealed = true; }
             }
             return s;
@@ -83,6 +163,24 @@ namespace Awakening.UI
             controller.Settings.Hints = args.ContainsKey("hints") ? new List<string>() : new List<string> { "first_cell", "spread", "threat", "omen", "sites", "doctrine", "talents", "awareness", "unsupported", "sacrifice", "madness", Notes.TabsHintId };
             switch (scenario)
             {
+                case "relic":
+                case "trail":
+                case "trail-clear":
+                case "revelation":
+                case "translation":
+                case "seal":
+                case "seal-ahead":
+                case "seal-threat":
+                case "contained":
+                    controller.Settings.HideGoals = true;
+                    controller.State = InquiryState(scenario);
+                    controller.ShowGame();
+                    ((GameScreen)controller.CurrentScreen).ShowPendingPage();
+                    break;
+                case "lost":
+                    controller.State = Awakening.Core.Dev.Playthrough.Play("terror", "measure-22");
+                    controller.ShowGame();
+                    break;
                 case "start":
                     controller.ShowStart();
                     break;
@@ -97,6 +195,14 @@ namespace Awakening.UI
                     controller.State = Awakening.Core.Dev.Playthrough.Play("early", "rlyeh", 96);
                     controller.ShowStart();
                     if (scenario == "replace") ((StartScreen)controller.CurrentScreen).schedule.Execute(() => ((StartScreen)controller.CurrentScreen).Begin());
+                    break;
+                case "annals":
+                    // The record lives in this run's memory: screenshots never load or write the real save.
+                    controller.State = DoomedState();
+                    controller.Session.Concede();
+                    controller.State = null;
+                    controller.ShowStart();
+                    ((Action)controller.CurrentScreen.Q<Button>("open-annals").userData)();
                     break;
                 case "retired":
                     var retired = SaveData.DefaultSave();
@@ -305,9 +411,8 @@ namespace Awakening.UI
                     controller.ShowGame();
                     break;
                 default:
-                    var months = new Dictionary<string, int> { ["mid"] = 96, ["late"] = 170, ["alignment"] = 200, ["won"] = Balance.Deadline, ["lost"] = Balance.Deadline };
-                    // With alignment-10, "measure-3" awakens Cthulhu and "measure-21" loses at the deadline (month 224).
-                    string seed = scenario == "won" ? "measure-3" : scenario == "lost" ? "measure-21" : "rlyeh";
+                    var months = new Dictionary<string, int> { ["mid"] = 96, ["late"] = 170, ["alignment"] = 200, ["won"] = Balance.Deadline };
+                    string seed = scenario == "won" ? "measure-3" : "rlyeh";
                     controller.State = Awakening.Core.Dev.Playthrough.Play("early", seed, months.TryGetValue(scenario, out int m) ? m : 96);
                     controller.ShowGame();
                     break;
@@ -345,6 +450,7 @@ namespace Awakening.UI
                     else game.OpenDialog(dialog);
                 }
             }
+            if (args.ContainsKey("interactive")) yield break;
             for (int frame = 0; frame < 20; frame++) yield return null;
             if (args.ContainsKey("layout-check"))
             {

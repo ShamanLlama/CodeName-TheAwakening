@@ -12,7 +12,7 @@ namespace Awakening.Core.Playtest
     /// Queue totals are usable only when the entire record passes validation.</summary>
     internal static class PlaytestStoreContract
     {
-        static readonly string[] StoredAdapters = { "awakening-1", "awakening-2", "awakening-3", "awakening-4", "awakening-5", "awakening-6", "awakening-7", Adapter };
+        static readonly string[] StoredAdapters = { "awakening-1", "awakening-2", "awakening-3", "awakening-4", "awakening-5", "awakening-6", "awakening-7", "awakening-8", Adapter };
         static readonly string[] ExpiryFormats =
         {
             "yyyy-MM-dd'Z'", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", "yyyy-MM-dd HH:mm:ss.FFFFFFF'Z'"

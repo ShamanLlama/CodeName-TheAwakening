@@ -214,8 +214,13 @@ namespace Awakening.Core.Dev
                 output?.WriteLine("rewrote " + Path.GetFileName(path));
             }
             var runs = new List<object>();
-            foreach (var pair in new[] { new[] { "early", "rlyeh" }, new[] { "late", "dagon" }, new[] { "terror", "the-deep" }, new[] { "early", "resume" } })
-                runs.Add(new Dictionary<string, object> { ["strategy"] = pair[0], ["seed"] = pair[1], ["state"] = PlainState(Playthrough.Play(pair[0], pair[1])) });
+            // Same Normal seed for the three D29 policies so a change in the seal race stays visible.
+            foreach (var (strategy, seed) in new[]
+            {
+                ("early", "rlyeh"), ("late", "dagon"), ("terror", "the-deep"), ("early", "resume"),
+                ("secrecy", "measure-4566"), ("race", "measure-4566"), ("sabotage", "measure-4566")
+            })
+                runs.Add(new Dictionary<string, object> { ["strategy"] = strategy, ["seed"] = seed, ["state"] = PlainState(Playthrough.Play(strategy, seed)) });
             Write(Path.Combine(directory, "policy-endings.json.gz"), new Dictionary<string, object> { ["ruleset"] = Balance.Ruleset, ["runs"] = runs });
             output?.WriteLine("rewrote policy-endings.json.gz");
         }

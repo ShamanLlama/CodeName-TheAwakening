@@ -51,7 +51,7 @@ namespace Awakening.UI
             if (id == "" && !screen.Map.LayoutNorthSouthValid()) Fail("Europe and Africa labels out of geographic order");
             foreach (string stray in screen.Map.MarkerStrays())
                 Fail($"map marker outside its region without a guide: {stray} (file {id})");
-            if (!screen.Map.LayoutPicksValid()) Fail($"visible map labels or markers select the wrong region or section (file {id})");
+            if (screen.Map.LayoutWrongPick() is string wrong) Fail($"visible map labels or markers select the wrong region or section: {wrong} (file {id})");
             var shown = new List<(VisualElement node, string name)>();
             foreach (var pair in screen.LayoutOverlaysToCheck)
             {
@@ -171,7 +171,14 @@ namespace Awakening.UI
             {
                 foreach (string action in group.actions)
                 {
-                    string target = targets.FirstOrDefault(id => GameEngine.PreviewAction(s, action, id).Ok);
+                    // An open trail and a completed seal circle belong to different phases.
+                    var state = game.State = action switch
+                    {
+                        "intercept" => DevelopmentScenarios.InquiryState("trail"),
+                        "sabotage" => DevelopmentScenarios.InquiryState("seal"),
+                        _ => s
+                    };
+                    string target = targets.FirstOrDefault(id => GameEngine.PreviewAction(state, action, id).Ok);
                     if (target == null)
                     {
                         Fail("order fixture cannot exercise " + action);
@@ -182,7 +189,7 @@ namespace Awakening.UI
                     yield return Frames(2);
                     file.LayoutExplain(action);
                     yield return Frames(4);
-                    CheckOrder(file, s, action);
+                    CheckOrder(file, state, action);
                 }
             }
             game.State = original;
@@ -463,6 +470,7 @@ namespace Awakening.UI
                     Fail("dispatch row failed to recover after closing a case file");
                 var kinds = new List<string> { "menu", "regions", "settings", "abandon", "playtest", "talents", "chronicle", "guide" };
                 if (firstDispatch != null) kinds.Add("deadlines");
+                if (GameEngine.IsActive(game.State) && Notes.HasInquiry(game.State)) kinds.Add("inquiry");
                 if (game.State.God.Tree.InvokableTalentIds.Any(id => GameEngine.HasTalent(game.State, id) && GameEngine.InvokeReason(game.State, id) == ""))
                     kinds.Add("invoke");
                 if (game.State.Status == "alignment") kinds.Add("alignment");

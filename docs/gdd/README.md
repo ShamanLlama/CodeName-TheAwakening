@@ -1,6 +1,6 @@
 # The Awakening of Cthulhu — GDD
 
-**Versión documental 0.7 · 2026-12-27 · Demo 0.15.0 · Unity 6.3 LTS · `alignment-13`**
+**Versión documental 0.8 · 2027-01-01 · Demo 0.15.1 · Unity 6.3 LTS · `alignment-13`**
 
 Este es el GDD de trabajo del juego de **Lucid Labworks Studio**. Adapta las plantillas de
 Game Time Continuum y separa con claridad **lo ya implementado** de **lo planeado para el futuro**.
@@ -12,6 +12,10 @@ resolver el juego (D25).
 La [demo de itch.io](../playtests/itch-page.md) usa **0.15.1** (`alignment-13`) con participación opcional en GTC.
 En este índice, «implementado» se refiere a esa versión salvo que se indique otra. Los planes de producción
 de D26 se conservan con su contexto.
+
+**[D29 · El contrarritual y la progresión de la humanidad](02_Game_Design/Contrarritual.md)** se puede probar localmente en 0.16.0 (`alignment-14`).
+Separa la visibilidad del culto de lo que las logias han demostrado. Describe la reliquia
+del primer altar, la carrera por el sello y las decisiones que aún deben probarse.
 
 **[Seis propuestas de diseño](02_Game_Design/Propuestas_de_diseno.md)** reúne los seis informes
 independientes, sus fuentes, las 18 prioridades, la comparación y el ejemplo de apertura.
@@ -36,8 +40,9 @@ Para consultar o modificar una regla vigente, ve a su capítulo técnico (`01`�
 
 | Área adaptada de GTC | Documento de trabajo | Contenido y estado |
 | --- | --- | --- |
-| 00 — Índice y control | [Control y origen](00_Indice_y_Control/Control_y_origen.md) · [Decisiones](00_Indice_y_Control/Decisiones_pendientes.md) · [Glosario](00_Indice_y_Control/Glosario.md) | Convenciones, decisiones D01–D28 y términos vigentes |
+| 00 — Índice y control | [Control y origen](00_Indice_y_Control/Control_y_origen.md) · [Decisiones](00_Indice_y_Control/Decisiones_pendientes.md) · [Glosario](00_Indice_y_Control/Glosario.md) | Convenciones, decisiones D01–D29 y términos vigentes |
 | 01 — Información general | [Resumen y visión](01_Informacion_General/Resumen_y_vision.md) | Concepto, beta pública, objetivos y caminos de entrega |
+| 02 — Prototipo local | [El contrarritual](02_Game_Design/Contrarritual.md) | D29. Conocimiento sobrenatural, sabotaje mutuo y posible victoria de la humanidad |
 | 02 — Propuestas | [Seis direcciones de diseño](02_Game_Design/Propuestas_de_diseno.md) | Alternativas, decisiones del prototipo y prueba pendiente |
 | 02 — Game Design | [Experiencia y loops](02_Game_Design/Experiencia_y_loops.md) · [Old Gods](02_Game_Design/Old_Gods.md) | Pilares, loops, árbol de talentos, filosofía de balance y visión de los 3 Old Gods (Cthulhu implementado; Nyarlathotep y Shub-Niggurath futuros) |
 | 03 — Mapa estratégico y ritmo | [Mapa y ritmo](03_Mapa_Estrategico/Mapa_y_ritmo.md) | Regiones, adyacencias, fases y objetivo de 15–30 min |
@@ -74,11 +79,16 @@ sus mediciones de bot sigue en [Experiencia y loops](02_Game_Design/Experiencia_
 Los valores ejecutables viven en `Core/Rules/`. La [base técnica](08_Programacion_y_Technical_Design/Base_tecnica.md) explica qué define cada dios. Las fotografías fechadas del
 GDD no los reemplazan.
 
+## Plan de implementación
+
+El [plan de D29 para Unity](../unity/plan-contrarritual.md) empieza por la reliquia y las
+pistas de Vale. Luego se prueba la carrera por el sello y se conecta con las investigaciones.
+
 ## Historia y evidencia
 
 Los diseños [MVP](../archive/GDD_mvp_proposal.md) y
 [legacy](../archive/GDD_legacy_prototype.md) son antecedentes archivados. El
-[plan de implementación](../implementation-plan.md), el
+[plan de implementación original](../implementation-plan.md), el
 [registro de implementación](../implementation-checklist.md) y los
 [playtests](../playtests/) aportan contexto y evidencia fechada. Algunas pruebas anteriores
 corresponden a calendarios y economías previas: sus resultados no demuestran el balance de

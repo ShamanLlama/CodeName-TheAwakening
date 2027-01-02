@@ -106,6 +106,7 @@ namespace Awakening.Core.Rules
             if (N(state["speed"]) != 0) return false;
             // Saves without a result code predate alignment-4. An explicit code must match the reckoning.
             if (status == "won") return code == null || Equals(code, "awakened");
+            if (Equals(code, "contained")) return Integer(Get(state, "containment"), Containment.Goal) && N(state["containment"]) == Containment.Goal;
             if (Equals(code, "conceded")) return month < Balance.Deadline;
             if (N(state["awareness"]) >= 100) return code == null || Equals(code, "world_awareness");
             return month == Balance.Deadline && (code == null || Equals(code, "deadline"));

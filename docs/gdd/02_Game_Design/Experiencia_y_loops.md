@@ -65,12 +65,21 @@ El motor avanza por meses. Las acciones inmediatas no consumen meses por sí mis
 recursos, condiciones y cooldowns limitan su uso. El jugador puede planificar y actuar
 en pausa.
 
+**Prototipo local 0.16.0 · D29.** Al sostener el primer altar, una reunión puede dar a Vale
+la pista que le faltaba. El jugador decide si reúne fieles, lo atrae a otra región o
+arriesga un sueño. [El contrarritual](Contrarritual.md) explica cómo esas decisiones
+cambian lo que las logias pueden hacer durante la alineación.
+
+**Prototipo local 0.16.0 · D30.** Las cuatro primeras células pasan inadvertidas: bastan para
+una base y tres altares. Cada una después de la cuarta suma Awareness al fundarla, 2 más cada
+vez. El precio aparece en la orden y la cuarta célula avisa de la siguiente.
+
 ## Loops de apoyo y decisiones
 
 | Loop | Decisión recurrente | Ganancia y coste |
 | --- | --- | --- |
 | Crecimiento | Reclutar en secreto o hacer público el culto | Más seguidores frente a evidencia y oposición |
-| Expansión | Abrir una célula en una región conectada | Nuevo potencial económico y ritual; más frentes |
+| Expansión | Abrir una célula en una región conectada; desde la quinta, decidir si vale su Awareness (0.16.0) | Nuevo potencial económico y ritual; más frentes y +2, +4, +6 y +8 de Awareness por la quinta a la octava célula |
 | Sacrificio | Consumir seguidores y elegir dónde hacerlo | Dread inmediato y +10 de Madness en la región; menos ingreso y posible pérdida de apoyo |
 | Contención | Ocultar evidencia o enterrar el registro; ante cada amenaza, obstruir, dispersar, silenciar o aceptar el golpe. Desde `alignment-7`, obstruir o silenciar deja la región 5 meses sin amenazas nuevas | Menor presión o daño evitado, a cambio de Influence, meses de la célula, Dread y awareness, o seguidores. Ocultar baja la awareness mundial solo una vez cada 6 meses (9 en Hard): entre medio, limpia solo la evidencia local. Enterrar el registro baja 5 de awareness al momento, por una Influence que sube con cada uso (35 más por uso en Normal desde `alignment-6`) |
 | Talentos | Qué nodo tomar cuando se abre un sello y qué rama cerrar | Una regla que cambia a favor del plan elegido, a cambio de Influence creciente y de los nodos que ya no se podrán tomar. Cada rama termina en un remate que abre otra forma de ganar (`alignment-6`), y cada nodo muestra lo que rindió en la partida |
@@ -720,6 +729,10 @@ altars (Harbinger) conservan el efecto de las tres doctrinas. El árbol se descr
 [Cambios de `alignment-6`](#cambios-de-alignment-6--2026-11-22). La progresión consiste en
 ampliar la red, tomar talentos, financiar sitios y alcanzar el final; no hay desbloqueos
 permanentes entre partidas.
+
+Entre partidas solo queda un registro: qué finales de Cthulhu se alcanzaron (cuatro despertares y
+cuatro derrotas) y qué talentos se tenían al llegar a uno. Invita a probar otra rama o a buscar
+otro final. Ninguna regla lo lee y no concede ventajas (D05). Abandonar una partida no anota nada.
 
 Se gana completando el rito dentro de la ventana con suficientes sitios listos y
 apoyados: 12 meses, u 8 con The Great Procession, que Dreams of R'lyeh puede adelantar

@@ -7,8 +7,8 @@ Cada build que pueda llegar a un playtest, con o sin GTC Playtest Lab, tiene una
 Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 1. **Versión del juego** (`bundleVersion` en `unity/ProjectSettings/ProjectSettings.asset`; hasta 0.4.0, `config/version` en `godot/project.godot`): sube en cada build distribuida. Un cambio de motor sin cambio de reglas también sube la versión menor (0.5.0). Cambio de reglas o balance → versión menor (0.3.0); solo UI, texto o correcciones → parche (0.2.1).
-2. **Ruleset** (hoy `alignment-13`): cambia con cualquier modificación de reglas o valores de balance. Se envía en `run_started`/`capture_started` y se guarda en los saves.
-3. **Adaptador** (hoy `awakening-8`): cambia si cambian acciones, regiones, doctrinas, eventos o sus campos. Requiere actualizar el contrato en `GTC-page/gtc-web/contracts/playtests/`, que recibe los playtests en el dominio de GTC, y la misma versión en el paquete de referencia de `GTC-page/playtest-lab/` (`contracts/playtests/`, `adapters_builtin/`). `core-tests/check-playtest-contract.sh` comprueba ambos (con playtest-lab, además, el receptor).
+2. **Ruleset** (hoy `alignment-14`): cambia con cualquier modificación de reglas o valores de balance. Se envía en `run_started`/`capture_started` y se guarda en los saves.
+3. **Adaptador** (hoy `awakening-9`): cambia si cambian acciones, regiones, doctrinas, eventos o sus campos. Requiere actualizar el contrato en `GTC-page/gtc-web/contracts/playtests/`, que recibe los playtests en el dominio de GTC, y la misma versión en el paquete de referencia de `GTC-page/playtest-lab/` (`contracts/playtests/`, `adapters_builtin/`). `core-tests/check-playtest-contract.sh` comprueba ambos (con playtest-lab, además, el receptor).
 4. **GTC:** una build nueva exige build y ronda nuevas en el Lab. La build lleva en **cambios de esta build** un resumen de su entrada aquí (versión, fecha, commit, reglas, qué cambió y por qué) y el enlace a este registro; quienes revisan la ronda lo ven en GTC. No se comparan rondas con reglas o política de reloj distintas sin decirlo.
 5. **Entrada en este registro**, en la misma rama que el cambio: fecha, versión, commit, ruleset, adaptador, cambios, motivo y medición que lo respalda.
 
@@ -16,6 +16,7 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
+| 0.16.0 | 2027-01-01 | Cambios locales sobre `62b7835` | `alignment-14` | `awakening-9` | Sin ronda nueva | Prototipo local de D29 a D34, sin publicar |
 | 0.15.1 | 2026-12-30 | `71fa529` | `alignment-13` | `awakening-8` | [0.15.1 demo público · leer antes de decidir](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/842986f8-9220-47ca-acc6-b9411a9ff462/), cierre 2027-01-13 17:00 UTC | [Demo pública en itch.io](itch-page.md), upload `22255707` |
 | 0.15.0 | 2026-12-27 | `2a8ec18` | `alignment-13` | `awakening-8` | [0.15.0 demo público · ¿Qué congregación paga?](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/a2020451-ca62-464a-8e3e-b7b5a848a141/), cerrada el 2026-12-30 con 2 partidas | Reemplazada en itch.io por 0.15.1 el 2026-12-30 |
 | 0.14.1 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-12` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
@@ -51,6 +52,106 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 | 0.3.1 | 2026-11-02 | `2256c6c` | `alignment-2` | `awakening-1` | «0.3.1 playtest por invitación · decisiones económicas», cerrada el 2026-11-03 con 2 partidas | Reemplazada por 0.3.2 |
 | 0.3.0 | 2026-11-02 | `85f5905`; exportada desde `dbfb07f` | `alignment-2` | `awakening-1` | «0.3.0 playtest por invitación · decisiones económicas», cerrada el mismo día sin partidas | Reemplazada por 0.3.1 |
 | 0.2.0 | 2026-10-30 / 2026-10-31 | `ae38ec0`; adaptador E4–E6 en `6aa2419` | `alignment-1` | `awakening-1` | QA técnica E7 y «E7 piloto interno de gameplay» (abierta hasta 2026-11-09) | Reemplazada en itch.io por 0.3.0 el 2026-11-02 |
+
+### 0.16.0 — ¿Qué descubrió Vale?
+
+**2027-01-01 · Cambios locales sobre `62b7835` · `alignment-14` · `awakening-9`.**
+
+En partidas nuevas de Cthulhu, el primer altar abre una decisión sobre la reliquia.
+Un rastro falso puede desviar a Vale. Las pruebas verificadas permiten a las logias
+preparar círculos. Bell y el sabotaje cambian cuándo se cierra el sello. La derrota a
+100 de Awareness sigue vigente. Cada 6 meses con un altar listo antes de la alineación
+retienen un punto del sello, para no castigar al altar temprano. Las partidas anteriores se identifican como heredadas
+y conservan las reglas del final anterior. La ronda pública de 0.15.1 sigue separada.
+
+**Pregunta de prueba.** ¿La pista cambia el lugar de la siguiente reunión? Durante la
+alineación, ¿puede el jugador distinguir cuándo vale la pena gastar Dread en sabotaje?
+
+**Simulación de la versión completa.** Seis estrategias, 48 semillas y tres dificultades, 864 partidas.
+Gana 288 de 288 en Fácil, 284 en Normal y 166 en Difícil. Antes de los cuatro ajustes de abajo
+eran 288, 280 y 157. En Difícil el sabotaje no convirtió ninguna derrota en victoria y
+convirtió una victoria en derrota. Fuera de la muestra, en Normal, ayuda en `measure-4566`.
+Queda por comprobar la decisión con jugadores. Ver el [plan de prueba](../unity/plan-contrarritual.md).
+
+**Ajuste de la vigilia.** Con 192 semillas en Difícil y la estrategia *late*, financiar el primer
+altar apenas se puede ganaba 164 sin D29 y 123 con D29. Con la vigilia gana 160. En la carrera
+bajaba de 163 a 121 y ahora gana 151. Un punto cada 8 meses recupera menos (154 y 148). Uno
+cada 4 permite que un altar temprano haga imposible el sello. En *early* y *terror* no cambia
+las victorias.
+
+**Límite conocido.** Esperar al mes 125 para el primer altar aún gana más en Difícil con *late*:
+187 con D29 y 183 sin D29. Esa diferencia ya existía en las reglas base. En Normal son 189
+victorias sin esperar y 192 esperando.
+
+**Precio de expandirse (D30).** Las cuatro primeras células no suman Awareness. La quinta suma 2,
+la sexta 4, la séptima 6 y la octava 8. También rige al continuar una partida anterior. Antes, ocupar las ocho regiones era siempre el mejor plan.
+Medido con un bot que ahorra para expandirse, prueba 12 planes de reclutamiento y calendario, y
+se queda con el mejor. 96 semillas en Difícil, victorias con 4, 5, 6, 7 y 8 células:
+
+| Estrategia | Antes | Con el precio |
+| --- | --- | --- |
+| Early | 15 · 54 · 74 · 90 · 93 | 10 · 54 · 74 · 54 · 20 |
+| Late | 95 · 96 · 96 · 96 · 96 | 95 · 96 · 96 · 90 · 69 |
+| Terror | 77 · 90 · 96 · 96 · 96 | 77 · 90 · 96 · 96 · 96 |
+
+*Early* funda además una célula para la procesión. En *terror*, ocupar el mapa no mejora el
+resultado desde la sexta célula, pero tampoco lo empeora. En Normal el mejor plan todavía gana 96
+de 96 con ocho células.
+
+Descartado: un precio en Influence de hasta +60 por célula retrasa la expansión sin que deje de
+convenir. Cobrar 2 de Influence al mes por célula hundía a *early*. Con 3 puntos de Awareness en
+lugar de 2, ocho células ganan 0 de 96 en *early* y 20 en *late*.
+
+**Pregunta de prueba.** ¿En qué célula se detiene cada jugador y qué razón da?
+
+**Golpes sin responder (D31).** Una amenaza que cae en una célula sin altar suma Awareness mundial:
+nada con severidad 1, 2 con severidad 2 y 4 con severidad 3. El pronóstico lo muestra antes. Con altar
+el precio sigue siendo su preparación. Antes, dejar caer las amenazas lejos de los altares no costaba
+casi nada y salía mejor que responder.
+
+**Rastro falso (D31).** Reclutar ya no desvía a Vale, porque lo hacía gratis y sin que el jugador lo
+decidiera. *Lay a false trail* cuesta 10 Influence y 10 de Exposure en otra célula, que recibe la
+visita. Se puede usar una vez por visita. En la captura usa la acción `intercept` que ya existía.
+
+**Guardia de los tres altares (D32).** Antes de la alineación, cada 8 meses seguidos con tres altares
+listos adelantan un mes el rito, hasta 3 de 12 o 2 de 8 con la procesión. Es la quinta meta de la
+primera partida. *Scatter* y el sacrificio avisan si rompen la guardia. Da un objetivo a los meses
+entre el tercer altar y septiembre de 1924.
+
+**Martyrs (D33).** Conserva 1 Dread por cada 3 bajas. Además, cada golpe que cuesta fieles deja 8 meses
+sin amenazas nuevas a las células vecinas. 64 semillas en Difícil, mejor plan sin el talento, con
+*Open worship* y con *Martyrs*: *early* 63 · 60 · 64, *late* 64 · 62 · 64, *terror* 41 · 9 · 37.
+
+**Crónicas pasadas (D34).** La portada y el final cuentan cuántos de los ocho finales se alcanzaron, y
+la portada lista los talentos llevados a un final. Ninguna regla lee ese registro y no da ventajas (D05).
+
+**Mapa.** Cuando no queda sitio, la etiqueta con el plazo de Vale ya no tapa el marcador de una amenaza.
+Pasaba en el teléfono con el texto al 200 % y amenazas en todas las regiones con célula.
+
+**Medición conjunta.** Con todos los ajustes, 64 semillas en Difícil. Victorias del mejor plan con 4, 5,
+6, 7 y 8 células según qué amenazas responde:
+
+| Estrategia | Ninguna | Severidad 2 o 3 | Todas |
+| --- | --- | --- | --- |
+| Early | 9 · 25 · 31 · 28 · 6 | 8 · 29 · 37 · 27 · 12 | 11 · 28 · 43 · 31 · 6 |
+| Late | 64 · 62 · 61 · 48 · 21 | 64 · 64 · 63 · 55 · 37 | 63 · 64 · 61 · 45 · 21 |
+| Terror | 49 · 59 · 62 · 63 · 61 | 48 · 60 · 62 · 63 · 61 | 45 · 49 · 51 · 42 · 23 |
+
+En *early* lo mejor son seis células y en *late* pasar de seis empeora. En el promedio de los 12 planes,
+responder solo lo grave gana más que responder todo o nada en *late* con cualquier tamaño y en *early*
+desde cinco células.
+
+**Límites conocidos.** En *terror* ignorar las amenazas rinde igual y ocupar el mapa no castiga.
+En Difícil, buscar la guardia no gana más que descuidar los altares, y financiar el tercero desde el
+mes 160 gana más. Ninguno de estos ajustes se ha probado con personas.
+
+**Preguntas de prueba.** ¿Qué amenaza deja pasar cada jugador y por qué? ¿Qué hace entre el tercer
+altar y la alineación? Al terminar, ¿quiere buscar otro final?
+
+`alignment-14` no se ha distribuido, por eso todos estos ajustes entran en la misma versión y el mismo
+ruleset. Los campos de captura y el adaptador `awakening-9` no cambian. El guardado agrega `watch` y
+`annals`, ambos opcionales: las partidas anteriores cargan igual.
+Los ejecutables de `unity/Build/D29-0.16.0/` son anteriores a estos ajustes.
 
 ### 0.15.1 — Leer antes de decidir
 
