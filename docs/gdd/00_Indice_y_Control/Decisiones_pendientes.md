@@ -1,13 +1,13 @@
 # Decisiones pendientes
 
-**Versión 1.3 · 2027-01-01.** D29 está en prueba local en 0.16.0. D28 está implementada en la demo 0.15.0 y pendiente de prueba con jugadores. D07 sigue parcial.
+**Versión 1.3 · 2027-01-01.** D29 a D34 están en la demo 0.16.0, pendientes de prueba con jugadores. D28 está implementada en la demo 0.15.0 y pendiente de prueba con jugadores. D07 sigue parcial.
 
 Este registro distingue las decisiones confirmadas de las preguntas abiertas y separa lo ya
 implementado de lo planeado para etapas futuras.
 
 ## D29 · Progresión de la humanidad — 2027-01-01
 
-**Prototipo local de Cthulhu.** Separar la visibilidad del culto (*Awareness*) del conocimiento
+**En la demo 0.16.0.** Separar la visibilidad del culto (*Awareness*) del conocimiento
 sobrenatural que reúnen las logias (*Occult Knowledge*). El jugador puede impedir que
 descubran el [contrarritual](../02_Game_Design/Contrarritual.md) o sabotear sus círculos mientras
 protege sus altares. La humanidad puede ganar si restaura el sello durante la alineación.
@@ -164,12 +164,12 @@ se tratará como mejora futura (bajo D25):
 | D26 | Dos caminos de producción | Confirmada | Camino 1: solo Cthulhu, completo en itch.io (posible gratis). Camino 2: con Unity Grant $50k y equipo en Ecuador → arte/UI, audio/música, +1–2 Old Gods, eventos/redes, registro EC/US y Steam — 2026-11-25 | Visión, arte, audio, producción y negocio |
 | D27 | Agenda de eventos (`0.12.0`) | Confirmada e implementada (local) | Eventos anunciados por mes y recursos; el primero elige entre un mecenas (45) o una célula lejana y una opción excluye la otra. Amenazas y presagios los dirige el juego, con algo de azar. Etapa 2 después de una prueba con personas — 2026-12-22 | Game Design, narrativa y balance |
 | D28 | Elegir dónde pagar (`0.15.0`) | Implementada en la demo, pendiente de playtest | [Previsión, comparación y censo](../02_Game_Design/Experiencia_y_loops.md#quién-paga-el-costo). Verificar si el apoyo cambia la elección y si se recuerda quién pagó. | [Seis propuestas](../02_Game_Design/Propuestas_de_diseno.md), mapa, narrativa, economía e interfaz |
-| D29 | [Contrarritual](../02_Game_Design/Contrarritual.md) | Implementada en 0.16.0 local, pendiente de prueba con jugadores | Separar Awareness y conocimiento sobrenatural. Permitir que las logias restauren el sello si descubren cómo hacerlo — 2027-01-01 | Progresión, visibilidad, oposición, narrativa y rito final |
-| D30 | Precio de expandirse | Implementada en 0.16.0 local, pendiente de prueba con jugadores | Las cuatro primeras células son gratis en Awareness; la quinta suma 2 y cada una siguiente 2 más. Comprobar si alguien se detiene antes de las ocho y sabe decir por qué — 2027-01-01 | Economía, visibilidad, mapa y balance |
-| D31 | Golpes sin responder y rastro falso | Implementada en 0.16.0 local, pendiente de prueba con jugadores | Una amenaza de severidad 2 o 3 que cae en una célula sin altar suma 2 o 4 de Awareness. Reclutar ya no desvía a Vale: se paga un rastro falso. Comprobar si el jugador elige qué amenaza responde — 2027-01-01 | Oposición, visibilidad e investigación |
-| D32 | Guardia de los tres altares | Implementada en 0.16.0 local, pendiente de prueba con jugadores | Cada 8 meses seguidos con tres altares listos antes de la alineación adelantan un mes el rito, hasta 3. Es la quinta meta de la primera partida — 2027-01-01 | Ritmo, sitios y rito final |
-| D33 | *Martyrs* como táctica | Implementada en 0.16.0 local, pendiente de prueba con jugadores | Cada golpe que cuesta fieles protege 8 meses a las células vecinas. Comprobar si alguien lo elige y decide qué célula entregar — 2027-01-01 | Talentos y oposición |
-| D34 | Crónicas pasadas | Implementada en 0.16.0 local, pendiente de prueba con jugadores | Registro de ocho finales y de los talentos llevados a un final. Ninguna regla lo lee, conforme a D05 — 2027-01-01 | Progresión entre partidas, interfaz y guardado |
+| D29 | [Contrarritual](../02_Game_Design/Contrarritual.md) | Implementada en la demo 0.16.0, pendiente de prueba con jugadores | Separar Awareness y conocimiento sobrenatural. Permitir que las logias restauren el sello si descubren cómo hacerlo — 2027-01-01 | Progresión, visibilidad, oposición, narrativa y rito final |
+| D30 | Precio de expandirse | Implementada en la demo 0.16.0, pendiente de prueba con jugadores | Las cuatro primeras células son gratis en Awareness; la quinta suma 2 y cada una siguiente 2 más. Comprobar si alguien se detiene antes de las ocho y sabe decir por qué — 2027-01-01 | Economía, visibilidad, mapa y balance |
+| D31 | Golpes sin responder y rastro falso | Implementada en la demo 0.16.0, pendiente de prueba con jugadores | Una amenaza de severidad 2 o 3 que cae en una célula sin altar suma 2 o 4 de Awareness. Reclutar ya no desvía a Vale: se paga un rastro falso. Comprobar si el jugador elige qué amenaza responde — 2027-01-01 | Oposición, visibilidad e investigación |
+| D32 | Guardia de los tres altares | Implementada en la demo 0.16.0, pendiente de prueba con jugadores | Cada 8 meses seguidos con tres altares listos antes de la alineación adelantan un mes el rito, hasta 3. Es la quinta meta de la primera partida — 2027-01-01 | Ritmo, sitios y rito final |
+| D33 | *Martyrs* como táctica | Implementada en la demo 0.16.0, pendiente de prueba con jugadores | Cada golpe que cuesta fieles protege 8 meses a las células vecinas. Comprobar si alguien lo elige y decide qué célula entregar — 2027-01-01 | Talentos y oposición |
+| D34 | Crónicas pasadas | Implementada en la demo 0.16.0, pendiente de prueba con jugadores | Registro de ocho finales y de los talentos llevados a un final. Ninguna regla lo lee, conforme a D05 — 2027-01-01 | Progresión entre partidas, interfaz y guardado |
 
 Los problemas observados y los ítems diferidos siguen en [09 — Open problems](../09-open-problems.md).
 

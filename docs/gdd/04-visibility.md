@@ -2,7 +2,7 @@
 
 **27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
-**Prototipo local 0.16.0 · D29.** [Lo que sabe el mundo](02_Game_Design/Contrarritual.md#lo-que-sabe-el-mundo)
+**Desde 0.16.0 · D29.** [Lo que sabe el mundo](02_Game_Design/Contrarritual.md#lo-que-sabe-el-mundo)
 distingue la visibilidad de la organización de las pruebas que permiten descifrar el rito.
 La demo conserva la derrota al llegar a 100 de Awareness.
 

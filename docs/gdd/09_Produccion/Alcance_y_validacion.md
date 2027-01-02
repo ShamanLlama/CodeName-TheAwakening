@@ -9,9 +9,9 @@ poderes que se abren al preparar altares, amenazas, oportunidades, el recorrido 
 la agenda de decisiones y las tres fases del rito final. El prototipo 0.15.0 añade la
 previsión del sacrificio, la comparación en el mapa y la elección de quién paga el censo.
 
-La [demo pública](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) usa la 0.15.1
-(`alignment-13`). La captura `awakening-8` requiere el consentimiento del jugador.
-El [registro de versión](../../playtests/versiones.md) documenta 463 pruebas de .NET, la integración
+La [demo pública](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) usa la 0.16.0
+(`alignment-14`). La captura `awakening-9` requiere el consentimiento del jugador.
+El [registro de versión](../../playtests/versiones.md) documenta 513 pruebas de .NET, la integración
 de interfaz de Linux y 60 combinaciones de pantalla, escala y controles. Queda por comprobar
 con jugadores si la comparación mejora la decisión y si recuerdan a la célula que pagó.
 

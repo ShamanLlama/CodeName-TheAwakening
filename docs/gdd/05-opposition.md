@@ -5,7 +5,7 @@
 El mundo no es una IA rival independiente, sino un sistema de presión determinista
 (`Director.Tick`) que reacciona a lo visible y arriesgado que se vuelve tu culto.
 
-**Prototipo local 0.16.0 · D29.** [De las pistas al sello](02_Game_Design/Contrarritual.md#de-las-pistas-al-sello)
+**Desde 0.16.0 · D29.** [De las pistas al sello](02_Game_Design/Contrarritual.md#de-las-pistas-al-sello)
 explica cómo una prueba verificada permite a las logias descubrir cómo contener
 a Cthulhu. El jugador puede impedir el hallazgo o sabotear los círculos en el mapa.
 

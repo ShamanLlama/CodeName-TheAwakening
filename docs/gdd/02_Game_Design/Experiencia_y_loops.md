@@ -65,12 +65,12 @@ El motor avanza por meses. Las acciones inmediatas no consumen meses por sí mis
 recursos, condiciones y cooldowns limitan su uso. El jugador puede planificar y actuar
 en pausa.
 
-**Prototipo local 0.16.0 · D29.** Al sostener el primer altar, una reunión puede dar a Vale
+**Desde 0.16.0 · D29.** Al sostener el primer altar, una reunión puede dar a Vale
 la pista que le faltaba. El jugador decide si reúne fieles, lo atrae a otra región o
 arriesga un sueño. [El contrarritual](Contrarritual.md) explica cómo esas decisiones
 cambian lo que las logias pueden hacer durante la alineación.
 
-**Prototipo local 0.16.0 · D30.** Las cuatro primeras células pasan inadvertidas: bastan para
+**Desde 0.16.0 · D30.** Las cuatro primeras células pasan inadvertidas: bastan para
 una base y tres altares. Cada una después de la cuarta suma Awareness al fundarla, 2 más cada
 vez. El precio aparece en la orden y la cuarta célula avisa de la siguiente.
 

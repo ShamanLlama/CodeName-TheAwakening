@@ -6,7 +6,7 @@ Tres sitios rituales preparados y sostenidos son la base para ganar. Todo el res
 economía y la defensa existe para financiar esos sitios, mantenerlos vivos y completar el rito
 antes del cierre de la alineación.
 
-**Prototipo local 0.16.0 · D29.** [La carrera durante la alineación](02_Game_Design/Contrarritual.md#la-carrera-durante-la-alineación)
+**Desde 0.16.0 · D29.** [La carrera durante la alineación](02_Game_Design/Contrarritual.md#la-carrera-durante-la-alineación)
 describe un segundo rito que las logias solo pueden iniciar si descubren cómo restaurar
 el sello. El pronóstico compara ambos plazos y el efecto de interrumpir un círculo.
 Cada 6 meses con un altar listo antes de la alineación retienen un punto de ese sello.

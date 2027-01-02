@@ -1,10 +1,10 @@
 # Plan de implementación de D29 · El contrarritual
 
-**1 de enero de 2027 · Prototipo local 0.16.0 · `alignment-14` · `awakening-9`**
+**1 de enero de 2027 · Demo 0.16.0 · `alignment-14` · `awakening-9`**
 
 Las etapas 1 a 3 están conectadas. De la etapa 4 se implementaron Bell y la memoria de
 las decisiones en el desenlace. Siguen pendientes la prueba con personas y la evaluación
-separada de la persecución mundial. La demo pública conserva su ronda y sus reglas.
+separada de la persecución mundial. La demo pública usa estas reglas desde el 1 de enero de 2027.
 
 ### Cómo probar la primera decisión
 
@@ -37,7 +37,7 @@ interacción, los 60 perfiles de pantalla y el contrato con playtest-lab. gtc-we
 `awakening-9` desde el 1 de enero de 2027.
 
 El [registro de la versión](../playtests/versiones.md#0160--qué-descubrió-vale) resume
-las 864 simulaciones. El prototipo local tiene el envío de playtest desactivado.
+las 864 simulaciones. El repositorio tiene el envío de playtest desactivado; solo lo activa la copia exportada a itch.io.
 
 ## Plan original y criterios de prueba
 

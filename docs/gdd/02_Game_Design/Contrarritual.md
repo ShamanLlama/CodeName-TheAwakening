@@ -1,6 +1,6 @@
 # El contrarritual y la progresión de la humanidad
 
-**D29 · 1 de enero de 2027 · Prototipo local de Cthulhu 0.16.0**
+**D29 · 1 de enero de 2027 · Cthulhu, en la demo 0.16.0**
 
 **¿Prefieres que el mundo te crea un criminal o que descubra que tus rituales funcionan?**
 
@@ -16,11 +16,11 @@ completar el despertar a tiempo.
 
 **Nombre provisional del contrarritual.** *The Elder Sign*.
 
-**Estado de la demo.** En 0.15.1 (`alignment-13`) alcanzar 100 de Awareness causa derrota
-inmediata. Ya existen Vale, investigaciones ocultistas, poderes de Deep y la protección
-contra la Brecha. No hay círculos de contención ni contrarritual. La demo sigue publicada con esas reglas.
+**Estado de la demo.** La demo pública usa 0.16.0 (`alignment-14`) desde el 1 de enero de 2027, con los
+círculos de contención y el contrarritual en partidas nuevas. Hasta 0.15.1 solo existían Vale, las
+investigaciones ocultistas, los poderes de Deep y la protección contra la Brecha.
 
-## Reglas de la prueba local · 0.16.0
+## Reglas en 0.16.0
 
 En `alignment-14` las partidas nuevas de Cthulhu conservan la derrota a 100 de
 Awareness. Los guardados de `alignment-10` a `alignment-13` continúan sin D29.

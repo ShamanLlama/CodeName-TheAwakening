@@ -19,7 +19,7 @@ alineación astral o la humanidad descubra la red.
 - **Base jugable.** Unity 6.3 LTS. El prototipo incluye la agenda de Cthulhu, los poderes
   ligados a los altares y la comparación territorial del sacrificio.
 - **Distribución.** La [demo pública](https://shamanllamagames.itch.io/the-awakening-of-cthulhu)
-  ofrece la 0.15.1 con participación opcional en GTC Playtest Lab.
+  ofrece la 0.16.0 con participación opcional en GTC Playtest Lab.
 
 - **Duración actual y objetivo:** unos 7,5 minutos de simulación a 1× sin pausas; el objetivo
   confirmado es de 15 a 30 minutos por partida contando pausas y planificación (D02). En

@@ -1,6 +1,6 @@
 # Control, origen y adaptación
 
-**Revisión documental 0.8 · 2027-01-01 · Demo 0.15.1 · `alignment-13`**
+**Revisión documental 0.8 · 2027-01-01 · Demo 0.16.0 · `alignment-14`**
 **Proyecto:** The Awakening of Cthulhu · **Estudio:** Lucid Labworks Studio.
 **Responsable de aprobar visión y alcance:** dirección del proyecto.
 
@@ -14,8 +14,8 @@
 
 La versión de trabajo es Markdown en `docs/gdd/`. El [índice](../README.md) es la
 entrada canónica. El [consolidado](../../GDD_consolidado.md) reúne los capítulos para
-lectura continua. La revisión 0.8 incorpora [D29](../02_Game_Design/Contrarritual.md) como prototipo
-local 0.16.0 y conserva las reglas de la demo 0.15.1. La revisión 0.7 documenta las reglas `alignment-13` de la demo
+lectura continua. La revisión 0.8 incorpora [D29](../02_Game_Design/Contrarritual.md) y
+las decisiones D30 a D34, publicadas en la demo 0.16.0. La revisión 0.7 documenta las reglas `alignment-13` de la demo
 0.15.0. El [informe de propuestas](../02_Game_Design/Propuestas_de_diseno.md)
 conserva el diagnóstico de 0.14.1 y distingue las alternativas de la decisión D28.
 

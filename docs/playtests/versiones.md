@@ -16,8 +16,8 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 | Versión | Fecha | Commit | Ruleset | Adaptador | Ronda GTC | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.16.0 | 2027-01-01 | Cambios locales sobre `62b7835` | `alignment-14` | `awakening-9` | Sin ronda nueva | Prototipo local de D29 a D34, sin publicar |
-| 0.15.1 | 2026-12-30 | `71fa529` | `alignment-13` | `awakening-8` | [0.15.1 demo público · leer antes de decidir](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/842986f8-9220-47ca-acc6-b9411a9ff462/), cierre 2027-01-13 17:00 UTC | [Demo pública en itch.io](itch-page.md), upload `22255707` |
+| 0.16.0 | 2027-01-01 | `fc56d6f` | `alignment-14` | `awakening-9` | [0.16.0 demo público · ¿qué descubrió Vale?](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/abb668b8-b796-4411-a29a-b16a68c0befd/), cierre 2027-01-15 17:00 UTC | [Demo pública en itch.io](itch-page.md), upload `22398440` |
+| 0.15.1 | 2026-12-30 | `71fa529` | `alignment-13` | `awakening-8` | [0.15.1 demo público · leer antes de decidir](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/842986f8-9220-47ca-acc6-b9411a9ff462/), cerrada el 2027-01-01 sin partidas | Reemplazada en itch.io por 0.16.0 el 2027-01-01 |
 | 0.15.0 | 2026-12-27 | `2a8ec18` | `alignment-13` | `awakening-8` | [0.15.0 demo público · ¿Qué congregación paga?](https://www.gametimecontinuum.gg/playtests/review/projects/6480c996-eeae-4c0f-be57-a7fecf5734fe/rounds/a2020451-ca62-464a-8e3e-b7b5a848a141/), cerrada el 2026-12-30 con 2 partidas | Reemplazada en itch.io por 0.15.1 el 2026-12-30 |
 | 0.14.1 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-12` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
 | 0.14.0 | 2026-12-27 | Cambios locales sobre `b82aeba` | `alignment-12` | `awakening-8` | Sin ronda nueva | Local, sin publicar |
@@ -55,14 +55,14 @@ Todo cambio al juego se refleja en el sistema de playtest en el mismo cambio:
 
 ### 0.16.0 — ¿Qué descubrió Vale?
 
-**2027-01-01 · Cambios locales sobre `62b7835` · `alignment-14` · `awakening-9`.**
+**2027-01-01 · `fc56d6f` · `alignment-14` · `awakening-9`.**
 
 En partidas nuevas de Cthulhu, el primer altar abre una decisión sobre la reliquia.
 Un rastro falso puede desviar a Vale. Las pruebas verificadas permiten a las logias
 preparar círculos. Bell y el sabotaje cambian cuándo se cierra el sello. La derrota a
 100 de Awareness sigue vigente. Cada 6 meses con un altar listo antes de la alineación
 retienen un punto del sello, para no castigar al altar temprano. Las partidas anteriores se identifican como heredadas
-y conservan las reglas del final anterior. La ronda pública de 0.15.1 sigue separada.
+y conservan las reglas del final anterior. La ronda de 0.15.1 se cerró sin partidas.
 
 **Pregunta de prueba.** ¿La pista cambia el lugar de la siguiente reunión? Durante la
 alineación, ¿puede el jugador distinguir cuándo vale la pena gastar Dread en sabotaje?
@@ -148,10 +148,14 @@ mes 160 gana más. Ninguno de estos ajustes se ha probado con personas.
 **Preguntas de prueba.** ¿Qué amenaza deja pasar cada jugador y por qué? ¿Qué hace entre el tercer
 altar y la alineación? Al terminar, ¿quiere buscar otro final?
 
-`alignment-14` no se ha distribuido, por eso todos estos ajustes entran en la misma versión y el mismo
-ruleset. Los campos de captura y el adaptador `awakening-9` no cambian. El guardado agrega `watch` y
+Todos estos ajustes entran en la misma versión y el mismo ruleset porque `alignment-14` no se había
+distribuido antes. Los campos de captura y el adaptador `awakening-9` no cambian con ellos. El guardado agrega `watch` y
 `annals`, ambos opcionales: las partidas anteriores cargan igual.
 Los ejecutables de `unity/Build/D29-0.16.0/` son anteriores a estos ajustes.
+
+**Publicación.** En la URL de itch.io la build arranca sin errores y no envía nada antes del permiso. Con la ronda en
+pausa, **Join the playtest & play** recibió `503 collection_paused`, que confirma el contrato en GTC. Después se
+activó la recepción. Falta probarla en un teléfono físico.
 
 ### 0.15.1 — Leer antes de decidir
 

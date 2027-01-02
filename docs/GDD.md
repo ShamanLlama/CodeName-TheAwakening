@@ -1,8 +1,8 @@
 # The Awakening of Cthulhu · Documento de diseño
 
-**Demo pública 0.15.1** (`alignment-13`) · 30 de diciembre de 2026
+**Demo pública 0.16.0** (`alignment-14`) · 1 de enero de 2027
 
-- [El contrarritual y la progresión de la humanidad](gdd/02_Game_Design/Contrarritual.md) · D29, prototipo local 0.16.0 del 1 de enero de 2027.
+- [El contrarritual y la progresión de la humanidad](gdd/02_Game_Design/Contrarritual.md) · D29, en la demo 0.16.0 desde el 1 de enero de 2027.
 - [GDD consolidado](GDD_consolidado.md) para leer el diseño completo de corrido.
 - [Seis propuestas de diseño](gdd/02_Game_Design/Propuestas_de_diseno.md) con los informes de los seis agentes, sus fuentes, 18 cambios posibles, la síntesis y los primeros diez minutos.
 - [GDD modular](gdd/README.md) para consultar las reglas y mantener cada capítulo.

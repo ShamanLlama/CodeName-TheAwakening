@@ -4,8 +4,7 @@
 
 | Versión | Reglas | Alcance |
 | --- | --- | --- |
-| Prototipo local 0.16.0 | `alignment-14` | Reliquia, investigación de Vale, Bell y carrera por el sello en partidas nuevas de Cthulhu. Precio de expandirse y de ignorar amenazas, guardia de los tres altares y registro de finales (D30 a D34) |
-| [Demo de itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) 0.15.1 | `alignment-13` | Interfaz nueva sobre las reglas de 0.15.0: comparación de sacrificios y elección de quién paga el censo. Pendiente de validación con jugadores |
+| [Demo de itch.io](https://shamanllamagames.itch.io/the-awakening-of-cthulhu) 0.16.0 | `alignment-14` | Reliquia, investigación de Vale, Bell y carrera por el sello en partidas nuevas de Cthulhu. Precio de expandirse y de ignorar amenazas, guardia de los tres altares y registro de finales (D30 a D34). Pendiente de validación con jugadores |
 
 **¿Qué congregación pagará el próximo paso hacia el despertar?** En la carta puedes comparar
 el efecto de perder 40 fieles. En Rites el sacrificio genera poder. En el censo la pérdida puede
@@ -17,8 +16,8 @@ que dieron origen a D28. Allí se distinguen las ideas pendientes de las tres qu
 prototipo. Consulta también el [índice modular](gdd/README.md), los [controles](gdd/07_UI_UX/Interfaz_y_accesibilidad.md)
 y el [historial de versiones](playtests/versiones.md).
 
-El capítulo 18 recoge [D29 · El contrarritual](gdd/02_Game_Design/Contrarritual.md), disponible en la versión local 0.16.0
-para Cthulhu. Las reglas de la demo siguen en los capítulos 3 a 8.
+El capítulo 18 recoge [D29 · El contrarritual](gdd/02_Game_Design/Contrarritual.md), disponible en la demo 0.16.0
+para Cthulhu. Las demás reglas siguen en los capítulos 3 a 8.
 
 ## Índice
 
@@ -489,7 +488,7 @@ esa región se destruye por completo, incluida su inversión.
 
 **27 de diciembre de 2026 · Demo 0.15.0 · `alignment-13`**
 
-**Prototipo local 0.16.0 · D29.** [Lo que sabe el mundo](gdd/02_Game_Design/Contrarritual.md#lo-que-sabe-el-mundo)
+**Desde 0.16.0 · D29.** [Lo que sabe el mundo](gdd/02_Game_Design/Contrarritual.md#lo-que-sabe-el-mundo)
 distingue la visibilidad de la organización de las pruebas que permiten descifrar el rito.
 La demo conserva la derrota al llegar a 100 de Awareness.
 
@@ -589,7 +588,7 @@ pública puede volver a la clandestinidad.
 El mundo no es una IA rival independiente, sino un sistema de presión determinista
 (`Director.Tick`) que reacciona a lo visible y arriesgado que se vuelve tu culto.
 
-**Prototipo local 0.16.0 · D29.** [De las pistas al sello](gdd/02_Game_Design/Contrarritual.md#de-las-pistas-al-sello)
+**Desde 0.16.0 · D29.** [De las pistas al sello](gdd/02_Game_Design/Contrarritual.md#de-las-pistas-al-sello)
 explica cómo una prueba verificada permite a las logias descubrir cómo contener
 a Cthulhu. El jugador puede impedir el hallazgo o sabotear los círculos en el mapa.
 
@@ -720,7 +719,7 @@ Tres sitios rituales preparados y sostenidos son la base para ganar. Todo el res
 economía y la defensa existe para financiar esos sitios, mantenerlos vivos y completar el rito
 antes del cierre de la alineación.
 
-**Prototipo local 0.16.0 · D29.** [La carrera durante la alineación](gdd/02_Game_Design/Contrarritual.md#la-carrera-durante-la-alineación)
+**Desde 0.16.0 · D29.** [La carrera durante la alineación](gdd/02_Game_Design/Contrarritual.md#la-carrera-durante-la-alineación)
 describe un segundo rito que las logias solo pueden iniciar si descubren cómo restaurar
 el sello. El pronóstico compara ambos plazos y el efecto de interrumpir un círculo.
 Cada 6 meses con un altar listo antes de la alineación retienen un punto de ese sello.
@@ -923,7 +922,7 @@ compresión del calendario.
 
 **Versión 1.0 · 2026-12-27 · Agenda de Cthulhu (`alignment-13`, local).**
 
-**Prototipo local 0.16.0 · D29.** [El primer altar y la reliquia](gdd/02_Game_Design/Contrarritual.md#el-primer-altar-y-la-reliquia)
+**Desde 0.16.0 · D29.** [El primer altar y la reliquia](gdd/02_Game_Design/Contrarritual.md#el-primer-altar-y-la-reliquia)
 abre la investigación de Vale. *They Know His Name* anuncia el descubrimiento de Cthulhu.
 [El último manuscrito](gdd/02_Game_Design/Contrarritual.md#el-último-manuscrito) pone en juego el tercer círculo.
 
@@ -1595,7 +1594,7 @@ la interfaz y el código actuales sin comprometer todavía una localización.
 
 ## 18. El contrarritual y la progresión de la humanidad
 
-**D29 · 1 de enero de 2027 · Prototipo local de Cthulhu 0.16.0**
+**D29 · 1 de enero de 2027 · Cthulhu, en la demo 0.16.0**
 
 **¿Prefieres que el mundo te crea un criminal o que descubra que tus rituales funcionan?**
 
@@ -1611,11 +1610,11 @@ completar el despertar a tiempo.
 
 **Nombre provisional del contrarritual.** *The Elder Sign*.
 
-**Estado de la demo.** En 0.15.1 (`alignment-13`) alcanzar 100 de Awareness causa derrota
-inmediata. Ya existen Vale, investigaciones ocultistas, poderes de Deep y la protección
-contra la Brecha. No hay círculos de contención ni contrarritual. La demo sigue publicada con esas reglas.
+**Estado de la demo.** La demo pública usa 0.16.0 (`alignment-14`) desde el 1 de enero de 2027, con los
+círculos de contención y el contrarritual en partidas nuevas. Hasta 0.15.1 solo existían Vale, las
+investigaciones ocultistas, los poderes de Deep y la protección contra la Brecha.
 
-### Reglas de la prueba local · 0.16.0
+### Reglas en 0.16.0
 
 En `alignment-14` las partidas nuevas de Cthulhu conservan la derrota a 100 de
 Awareness. Los guardados de `alignment-10` a `alignment-13` continúan sin D29.
